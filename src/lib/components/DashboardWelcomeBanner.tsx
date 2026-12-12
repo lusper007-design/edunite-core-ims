@@ -59,14 +59,14 @@ export function DashboardWelcomeBanner({
   }, [currentUser?.name, currentUser?.email]);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 emis-welcome">
+    <div className="flex flex-wrap items-center justify-between gap-3 py-1">
       <div className="space-y-1">
         <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
           {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
           <span>{department}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-          Welcome, {userName}
+        <h1 className="text-2xl font-extrabold text-foreground tracking-tight break-words">
+          {userName}
         </h1>
         {subtitle && (
           <p className="text-sm sm:text-base text-muted-foreground mt-0.5 max-w-3xl">{subtitle}</p>

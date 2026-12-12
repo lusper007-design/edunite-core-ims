@@ -1,3 +1,4 @@
+import { ConnectedInbox } from "./inbox/ConnectedInbox";
 /**
  * ReportingHub — Role-aware wrapper for all EMIS reporting dashboards.
  *
@@ -127,6 +128,7 @@ export function ReportingHub() {
 
   // Build tab list based on context
   const tabs = [
+    { id: "connected", label: "Report inbox", icon: Inbox },
     { id: "my-reporting", label: "My Reporting", icon: Send },
     ...(ctx?.isVlcLead || ctx?.isHrLead || ctx?.isExecLead
       ? [
@@ -161,6 +163,7 @@ export function ReportingHub() {
         ))}
       </div>
 
+      {tab === "connected" && <ConnectedInbox />}
       {tab === "my-reporting" && <OperationalReporting />}
       {tab === "dept-inbox" && (
         <LeadInboxView category="operational" reportingWorkspace={workspace} />

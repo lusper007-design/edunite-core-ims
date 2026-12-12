@@ -62,16 +62,8 @@ export function EaOverview({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[22px] sm:text-[28px] font-bold text-foreground tracking-tight">
-          Executive Assistant Overview
-        </h1>
-        <p className="text-[14px] text-muted-foreground mt-1">
-          Pending work and communications at a glance.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      <h2 className="text-lg font-extrabold">Executive support</h2>
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {stats.map((s) => (
           <button
             key={s.label}
@@ -83,7 +75,7 @@ export function EaOverview({
               value={s.value}
               icon={s.icon}
               tone={s.tone}
-              hint="Click to open"
+
             />
           </button>
         ))}

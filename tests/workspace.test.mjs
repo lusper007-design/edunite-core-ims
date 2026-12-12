@@ -33,3 +33,33 @@ test("Finance can return from invoices to the overview from its own launcher", (
   expect(apps[0].id).toBe("finance-overview");
   expect(apps.filter((app) => app.id === "finance-overview")).toHaveLength(1);
 });
+
+import { notificationNavTarget } from "../src/lib/notification-routing.ts";
+test("Inbox notifications open the selected conversation or report on internal dashboards", () => {
+  for (const [record_type, tab] of [
+    ["inbox_chat", "inbox-chat:Sam"],
+    ["inbox_report", "inbox-reports:Sam"],
+  ]) {
+    expect(notificationNavTarget({ record_type, record_id: "Sam" }).tab).toBe(tab);
+    for (const role of [
+      "employee",
+      "vlc_lead",
+      "hr_lead",
+      "finance_lead",
+      "meal_lead",
+      "executive_director",
+      "executive_support",
+      "regional_field_trainer",
+      "system_admin",
+    ])
+      expect(canAccessTab(tab, role)).toBe(true);
+    for (const role of ["partner", "auditor", "unassigned", "suspended"])
+      expect(canAccessTab(tab, role)).toBe(false);
+  }
+  expect(notificationNavTarget({ notification_type: "leave_submission" }, { hr: true }).tab).toBe(
+    "hr-leave",
+  );
+  expect(
+    notificationNavTarget({ notification_type: "leave_confirmation" }, { hr: true }).staffSection,
+  ).toBe("leave");
+});

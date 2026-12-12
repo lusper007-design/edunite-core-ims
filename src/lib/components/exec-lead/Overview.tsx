@@ -85,15 +85,15 @@ export function Overview({
     },
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
       {cards.map((c) => (
         <button
           key={c.label}
           onClick={() => onNavigate(c.target)}
-          className={`text-left p-4 rounded-xl border border-border bg-card shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 ${c.ring}`}
+          className={`text-left p-4 rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary ${c.ring}`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-sm font-semibold text-muted-foreground">
               {c.label}
             </span>
             <c.icon className={`w-5 h-5 ${c.tone}`} />

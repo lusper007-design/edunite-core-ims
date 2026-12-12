@@ -97,13 +97,13 @@ export function StatCard({
     muted: "text-muted-foreground",
   };
   return (
-    <div className="bg-card border border-border rounded-xl min-w-0 p-4 sm:p-5 space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="bg-card border border-border rounded-xl min-w-0 h-full p-3 sm:p-4 space-y-2">
+      <div className="flex flex-wrap-reverse items-center justify-between gap-2">
         <span className="text-sm font-semibold text-muted-foreground">{label}</span>
         {Icon && <Icon className={`size-9 rounded-lg bg-muted p-2 shrink-0 ${toneText[tone]}`} />}
       </div>
       <div
-        className={`text-2xl sm:text-3xl tabular-nums break-words font-extrabold leading-tight ${toneText[tone]}`}
+        className={`text-2xl sm:text-3xl tabular-nums break-words font-extrabold leading-tight text-foreground`}
       >
         {value}
       </div>

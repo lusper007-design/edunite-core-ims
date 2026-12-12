@@ -61,16 +61,8 @@ export function VlcOverview({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[22px] sm:text-[28px] font-bold text-foreground tracking-tight">
-          VLC Lead — Overview
-        </h1>
-        <p className="text-[14px] text-muted-foreground mt-1">
-          Virtual Learning Community operational dashboard
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <h2 className="text-lg font-extrabold">Learning & engagement</h2>
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <button onClick={() => onNavigate("tasks")} className="text-left">
           <StatCard
             label="VLC Staff"

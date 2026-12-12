@@ -6,7 +6,7 @@
  * without a manual refresh. RLS on emis_notifications restricts rows to the
  * authenticated user, so no client-side filtering is needed.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTable } from "./use-realtime";
 
@@ -26,16 +26,34 @@ export function useRealtimeNotifications() {
   const [notifications, setNotifications] = useState<LiveNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const version = useRef(0);
+  const [count, setCount] = useState(0);
   const refresh = useCallback(async () => {
     try {
+      const current = ++version.current;
+      const { data: myId, error: identityError } = await supabase.rpc("emis_current_staff_id");
+      if (identityError || !myId) {
+        if (current === version.current) {
+          setCount(0);
+          setNotifications([]);
+        }
+        return;
+      }
+      const { count: unread } = await supabase
+        .from("emis_notifications")
+        .select("notification_id", { count: "exact", head: true })
+        .eq("recipient_staff_id", myId)
+        .is("read_at", null);
       const { data, error } = await supabase
         .from("emis_notifications")
         .select(
           "notification_id, notification_type, message, created_at, read_at, work_id, record_id, record_type, actor_staff_id",
         )
+        .eq("recipient_staff_id", myId)
         .order("created_at", { ascending: false })
-        .limit(20);
-      if (error) return;
+        .limit(60);
+      if (error || current !== version.current) return;
+      setCount(unread ?? 0);
       setNotifications((data ?? []) as unknown as LiveNotification[]);
     } catch {
       // silent — RLS or connectivity; the bell simply shows nothing
@@ -45,7 +63,18 @@ export function useRealtimeNotifications() {
   }, []);
 
   useEffect(() => {
-    refresh();
+    const sync = () => {
+      if (!document.hidden) void refresh();
+    };
+    sync();
+    const timer = setInterval(sync, 30000);
+    window.addEventListener("emis-inbox-read", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("emis-inbox-read", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, [refresh]);
 
   useRealtimeTable("emis_notifications", {
@@ -54,25 +83,17 @@ export function useRealtimeNotifications() {
     initialSync: false,
   });
 
-  const unreadCount = notifications.filter((n) => !n.read_at).length;
-
+  const unreadCount = count;
   const markAllRead = useCallback(async () => {
-    const unread = notifications.filter((n) => !n.read_at);
-    if (!unread.length) return;
-    // Optimistic update
-    setNotifications((prev) =>
-      prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })),
-    );
-    const ids = unread.map((n) => n.notification_id);
-    const { error } = await supabase
+    const { data: myId, error } = await supabase.rpc("emis_current_staff_id");
+    if (error || !myId) return;
+    await supabase
       .from("emis_notifications")
       .update({ read_at: new Date().toISOString() })
-      .in("notification_id", ids);
-    if (error) {
-      // Revert on failure
-      refresh();
-    }
-  }, [notifications, refresh]);
+      .eq("recipient_staff_id", myId)
+      .is("read_at", null);
+    await refresh();
+  }, [refresh]);
 
   const markRead = useCallback(
     async (notificationId: string) => {
@@ -82,13 +103,11 @@ export function useRealtimeNotifications() {
           n.notification_id === notificationId ? { ...n, read_at: n.read_at ?? nowIso } : n,
         ),
       );
-      const { error } = await supabase
+      await supabase
         .from("emis_notifications")
         .update({ read_at: nowIso })
         .eq("notification_id", notificationId);
-      if (error) {
-        refresh();
-      }
+      await refresh();
     },
     [refresh],
   );

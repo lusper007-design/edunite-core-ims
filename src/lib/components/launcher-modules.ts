@@ -224,6 +224,7 @@ export function canAccessTab(
   if (tab === "unassigned") return true;
   if (r === "unassigned" || r === "suspended") return tab === "unassigned" || tab === "policies";
 
+  if (/^inbox-(chat|reports)(:.+)?$/.test(tab)) return r !== "partner" && r !== "auditor";
   const isSuperAdmin = isSuperAdminRole(role);
   const isExec = isExecutiveRole(role);
   const isHR = isHRRole(role);

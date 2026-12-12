@@ -17,7 +17,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import {
-  PageHeader,
+
   StatCard,
   TABLES,
   useRecords,
@@ -74,12 +74,7 @@ export function RftOverview({
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Regional Field Trainer Overview"
-        description={`Welcome${ctx.staffName ? `, ${ctx.staffName}` : ""}. Here is a summary of your field activities.`}
-        icon={GraduationCap}
-      />
-
+      <h2 className="text-lg font-extrabold">Field activity</h2>
       {anyError && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 flex gap-2">
           <AlertTriangle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
@@ -91,14 +86,14 @@ export function RftOverview({
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard
-          label="Training Sessions Conducted"
+          label="Training sessions"
           value={stats.submittedTraining}
           icon={GraduationCap}
           onClick={() => onNavigate("training")}
           accent="bg-[#2696C2]/15 text-[#2696C2]"
         />
         <StatCard
-          label="Success Stories Collected"
+          label="Success stories"
           value={stats.submittedStories}
           icon={Sparkles}
           onClick={() => onNavigate("stories")}

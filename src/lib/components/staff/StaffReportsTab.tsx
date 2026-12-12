@@ -1,3 +1,4 @@
+import { ConnectedInbox } from "../inbox/ConnectedInbox";
 /**
  * StaffReportsTab — "Reports & Submissions" for the Regular Staff Dashboard.
  *
@@ -13,12 +14,13 @@ import { StaffHrForms } from "./StaffHrForms";
 import { ReportingHub } from "../ReportingHub";
 
 const TABS = [
+  { id: "inbox", label: "Report inbox", icon: Send },
   { id: "hr-forms", label: "Forms from HR", icon: FileText },
   { id: "reporting", label: "Operational Reporting", icon: Send },
 ];
 
 export function StaffReportsTab() {
-  const [tab, setTab] = useState("hr-forms");
+  const [tab, setTab] = useState("inbox");
   return (
     <div className="space-y-5">
       <SubTabs
@@ -26,6 +28,7 @@ export function StaffReportsTab() {
         active={tab}
         onChange={setTab}
       />
+      {tab === "inbox" && <ConnectedInbox />}
       {tab === "hr-forms" && <StaffHrForms />}
       {tab === "reporting" && <ReportingHub />}
     </div>
