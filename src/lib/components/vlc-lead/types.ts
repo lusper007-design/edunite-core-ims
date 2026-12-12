@@ -14,7 +14,6 @@ export const VLC_DEPT = "VLC";
 
 export interface VlcStaff {
   staff_id: string;
-  department_code?: string | null;
   full_name: string;
   position: string;
   department_name: string;
@@ -44,7 +43,6 @@ export function mapStaffRow(r: any): VlcStaff {
   return {
     staff_id: r.staff_id,
     full_name: r.full_name,
-    department_code: r.department_code,
     position: r.position,
     department_name: r.department_name,
     department_code: r.department_code ?? null,
