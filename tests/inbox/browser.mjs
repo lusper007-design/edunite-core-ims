@@ -231,7 +231,7 @@ try {
   await post("Send", "Simultaneous sessions");
   await second.getByRole("button", { name: /Messages Unread · 1/ }).click();
   await second.getByText("Sam", { exact: true }).first().click();
-  await second.getByText("Simultaneous sessions", { exact: true }).waitFor();
+  await second.getByRole("log").getByText("Simultaneous sessions", { exact: true }).waitFor();
   await second.locator("textarea").fill("Acknowledged");
   await second.getByRole("button", { name: "Send", exact: true }).click();
   await text("Acknowledged").waitFor();

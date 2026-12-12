@@ -749,3 +749,11 @@ body {
     max-width: 15rem;
   }
 }
+
+.emis-conversation {
+  height: clamp(23rem, calc(100dvh - 15rem), 52rem);
+}
+/* Leave the composer clear of the floating assistant while a staff chat is open. */
+body:has(.emis-conversation) .emis-chat-launcher-wrap {
+  display: none;
+}

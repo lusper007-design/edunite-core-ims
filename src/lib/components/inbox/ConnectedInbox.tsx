@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ChartNoAxesColumn,
+  Pin,
+  PinOff,
+  Reply,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -18,6 +22,8 @@ import {
 import { toast } from "sonner";
 import { useRealtimeTable } from "../../use-realtime";
 import {
+  isVoice,
+  type Quote,
   accept,
   channels,
   download,
@@ -35,6 +41,21 @@ import {
   type Person,
   type Report,
 } from "./transport";
+
+import { Recorder, Preview, VoiceNote } from "./VoiceNote";
+
+function Quoted({ quote, box }: { quote: Quote; box: Inbox }) {
+  return (
+    <blockquote className="my-1 min-w-0 rounded-lg border-l-4 border-teal-400 bg-black/10 px-3 py-2 text-xs">
+      <strong className="block truncate">
+        {quote.actor === box.me ? "You" : name(box, quote.actor)}
+      </strong>
+      <span className="line-clamp-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+        {quote.body.slice(0, 180) || "Attachment"}
+      </span>
+    </blockquote>
+  );
+}
 
 export type Focus = { mode: "chat" | "reports"; id?: string };
 const stamp = (iso: string) =>
@@ -140,13 +161,22 @@ function Compose({
   contact,
   done,
   entries,
+  reply,
+  clearReply,
 }: {
   box: Inbox;
   report?: Report | undefined;
   contact?: Person | undefined;
   done: (id: string) => void;
   entries: Entry[];
+  reply?: Quote | undefined;
+  clearReply?: () => void;
 }) {
+  const [recording, setRecording] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (reply) input.current?.focus();
+  }, [reply]);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -229,7 +259,7 @@ function Compose({
       </p>
     );
   async function perform(command: string) {
-    if (busy) return;
+    if (busy || recording || (contact && !body.trim() && !files.length)) return;
     setBusy(true);
     setError("");
     try {
@@ -239,13 +269,15 @@ function Compose({
         sources,
         peer: contact?.id ?? peer,
         channel,
-        body: body.trim(),
+        replyTo: reply?.id,
+        body: body.trim() || (files.some((f) => isVoice(f.name)) ? "Voice note" : ""),
         kind,
         title: title.trim(),
         from,
         to,
-        files: await upload(files),
+        files: await upload(files, !!contact),
       });
+      clearReply?.();
       setBody("");
       setFiles([]);
       setAction("comment");
@@ -400,100 +432,151 @@ function Compose({
           </label>
         )}
         {action === "forward" && picker}
-        {files.map((f, i) => (
-          <button
-            type="button"
-            className="flex max-w-full items-center gap-2 rounded-lg bg-muted px-3 py-1.5"
-            key={i}
-            onClick={() => setFiles(files.filter((_, j) => i !== j))}
-          >
-            <span className="truncate">{f.name}</span>
-            <X className="size-4 shrink-0" />
-          </button>
-        ))}
-        <textarea
-          className={field + " resize-y font-normal"}
-          aria-label={contact ? "Message" : "Report or feedback"}
-          maxLength={8000}
-          rows={fresh ? 5 : 2}
-          placeholder={
-            contact
-              ? "Type a message"
-              : fresh
-                ? "Write a summary or attach a document"
-                : "Write a note…"
-          }
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          onKeyDown={(e) => {
-            if (contact && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
+        {reply && (
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Quoted quote={reply} box={box} />
+            </div>
+            <button type="button" aria-label="Cancel reply" className="p-2" onClick={clearReply}>
+              <X className="size-5" />
+            </button>
+          </div>
+        )}
+        {files.map((f, i) =>
+          isVoice(f.name) ? (
+            <Preview key={i} file={f} remove={() => setFiles(files.filter((_, j) => i !== j))} />
+          ) : (
+            <button
+              type="button"
+              className="flex max-w-full items-center gap-2 rounded-lg bg-muted px-3 py-1.5"
+              key={i}
+              onClick={() => setFiles(files.filter((_, j) => i !== j))}
+            >
+              <span className="truncate">{f.name}</span>
+              <X className="size-4 shrink-0" />
+            </button>
+          ),
+        )}
+        <div className={contact ? "flex flex-wrap items-end gap-2" : "space-y-3"}>
+          <textarea
+            hidden={recording}
+            ref={input}
+            className={
+              contact
+                ? "min-h-11 min-w-0 flex-1 resize-none rounded-2xl bg-muted px-3 py-3 font-normal [field-sizing:content] max-h-32"
+                : field + " resize-y font-normal"
             }
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="file"
-            hidden
-            multiple
-            accept={accept}
-            ref={fileInput}
-            onChange={(e) => {
-              try {
-                const next = [...files, ...Array.from(e.target.files ?? [])];
-                validate(next);
-                setFiles(next);
-                setError("");
-              } catch (err) {
-                setError(errorText(err));
+            aria-label={contact ? "Message" : "Report or feedback"}
+            maxLength={8000}
+            rows={fresh ? 5 : contact ? 1 : 2}
+            placeholder={
+              contact
+                ? "Message"
+                : fresh
+                  ? "Write a summary or attach a document"
+                  : "Write a note…"
+            }
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            onKeyDown={(e) => {
+              if (contact && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
               }
-              e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            className="mr-auto flex items-center gap-1 rounded-lg p-2 hover:bg-muted"
-            title="Up to 5 files, 15 MB each"
-            aria-label="Attach documents"
-            onClick={() => fileInput.current?.click()}
-          >
-            <Paperclip className="size-5" />
-            <span className="hidden sm:inline">Attach</span>
-          </button>
-          {(fresh || draft) && (
-            <button type="submit" value="draft" className="rounded-lg border px-3 py-2">
-              Save draft
-            </button>
-          )}
-          <button
-            type="submit"
-            value={op}
-            className={button}
-            disabled={
-              busy ||
-              (!body.trim() && !files.length && ["send", "comment", "resubmit"].includes(op)) ||
-              (!body.trim() && ["reject", "return"].includes(op))
+          <div
+            className={
+              contact
+                ? recording
+                  ? "flex min-w-0 flex-wrap items-center gap-1"
+                  : "flex items-center gap-1"
+                : "flex flex-wrap items-center gap-2"
             }
           >
-            {busy
-              ? "Saving…"
-              : (
-                  {
-                    send: "Send",
-                    submit: "Submit",
-                    resubmit: "Resubmit",
-                    review: "Begin review",
-                    comment: "Reply",
-                    return: "Return",
-                    accept: "Accept",
-                    approve: "Approve",
-                    reject: "Reject",
-                    forward: "Forward",
-                  } as Record<string, string>
-                )[op]}
-            <Send className="size-4" />
-          </button>
+            <input
+              type="file"
+              hidden
+              multiple
+              accept={accept}
+              ref={fileInput}
+              onChange={(e) => {
+                try {
+                  const next = [...files, ...Array.from(e.target.files ?? [])];
+                  validate(next, !!contact);
+                  setFiles(next);
+                  setError("");
+                } catch (err) {
+                  setError(errorText(err));
+                }
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              className={
+                recording
+                  ? "hidden"
+                  : "mr-auto flex items-center gap-1 rounded-lg p-2 hover:bg-muted"
+              }
+              disabled={recording}
+              title="Up to 5 files, 15 MB each"
+              aria-label="Attach documents"
+              onClick={() => fileInput.current?.click()}
+            >
+              <Paperclip className="size-5" />
+              {!contact && <span className="hidden sm:inline">Attach</span>}
+            </button>
+            {contact && box.pins && !files.length && (
+              <Recorder
+                onFile={(file) => setFiles([file])}
+                onBusy={setRecording}
+                onError={setError}
+              />
+            )}
+            {(fresh || draft) && (
+              <button type="submit" value="draft" className="rounded-lg border px-3 py-2">
+                Save draft
+              </button>
+            )}
+            <button
+              type="submit"
+              value={op}
+              style={recording ? { display: "none" } : undefined}
+              aria-label={contact ? "Send" : undefined}
+              className={
+                contact
+                  ? "grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"
+                  : button
+              }
+              disabled={
+                busy ||
+                recording ||
+                (!body.trim() && !files.length && ["send", "comment", "resubmit"].includes(op)) ||
+                (!body.trim() && ["reject", "return"].includes(op))
+              }
+            >
+              {contact
+                ? null
+                : busy
+                  ? "Saving…"
+                  : (
+                      {
+                        send: "Send",
+                        submit: "Submit",
+                        resubmit: "Resubmit",
+                        review: "Begin review",
+                        comment: "Reply",
+                        return: "Return",
+                        accept: "Accept",
+                        approve: "Approve",
+                        reject: "Reject",
+                        forward: "Forward",
+                      } as Record<string, string>
+                    )[op]}
+              <Send className="size-4" />
+            </button>
+          </div>
         </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -518,6 +601,9 @@ function Thread({
   refresh: () => void;
   back: () => void;
 }) {
+  const [reply, setReply] = useState<Quote>();
+  const [pinning, setPinning] = useState(false);
+  const pinned = !!contact && box.pins?.includes(contact.id);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [earlier, setEarlier] = useState<Entry[]>([]);
@@ -563,11 +649,25 @@ function Thread({
     refresh();
   };
   return (
-    <div className="flex h-[min(76dvh,800px)] min-h-[29rem] min-w-0 flex-col">
+    <div
+      className={
+        contact
+          ? "emis-conversation flex min-w-0 flex-col"
+          : "flex h-[min(76dvh,800px)] min-h-[29rem] min-w-0 flex-col"
+      }
+    >
       <div className="flex items-center gap-2 border-b px-3 py-3">
         <button onClick={back} className="rounded-lg p-2 hover:bg-muted" aria-label="Back to list">
           <ArrowLeft className="size-5" />
         </button>
+        {contact && (
+          <span
+            aria-hidden="true"
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-100 font-bold text-teal-900"
+          >
+            {contact.name.slice(0, 1)}
+          </span>
+        )}
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold">{contact?.name ?? report?.title}</h3>
           <p className="break-words text-xs text-muted-foreground">
@@ -584,10 +684,32 @@ function Thread({
             </p>
           )}
         </div>
+        {contact && box.pins && (
+          <button
+            type="button"
+            disabled={pinning}
+            title={pinned ? "Unpin chat" : "Pin chat"}
+            aria-label={pinned ? "Unpin chat" : "Pin chat"}
+            className="ml-auto rounded-full p-3 text-primary hover:bg-muted"
+            onClick={async () => {
+              setPinning(true);
+              try {
+                await request("pin", { peer: contact.id, pinned: !pinned });
+                refresh();
+              } catch (err) {
+                toast.error(errorText(err));
+              } finally {
+                setPinning(false);
+              }
+            }}
+          >
+            {pinned ? <PinOff className="size-5" /> : <Pin className="size-5" />}
+          </button>
+        )}
       </div>
       <div
         ref={area}
-        className="min-h-28 flex-1 space-y-3 overflow-y-auto bg-muted/60 p-3 sm:p-5"
+        className="min-h-28 flex-1 space-y-3 overflow-y-auto bg-slate-100 p-3 dark:bg-slate-950 sm:p-5"
         role="log"
       >
         {contact && entries.length >= limit && hasOlder && (
@@ -618,41 +740,87 @@ function Thread({
             {ready ? "Start the conversation" : "Loading…"}
           </p>
         )}
-        {[...earlier, ...entries].map((e) => {
+        {[...earlier, ...entries].map((e, i, all) => {
           const mine = e.actor === box.me;
           return (
-            <div
-              key={e.id}
-              className={`w-fit max-w-[88%] rounded-2xl border px-3 py-2 shadow-xs sm:max-w-[78%] ${mine ? "ml-auto rounded-br-sm border-teal-200 bg-teal-50 text-slate-900 dark:border-teal-700 dark:bg-teal-900 dark:text-white" : "rounded-bl-sm bg-card"}`}
-            >
-              {e.action && (
-                <div className="mb-1 text-xs font-bold">
-                  {name(box, e.actor)} · {label[e.action]}
-                  {e.action === "forward" && e.target ? " to " + name(box, e.target) : ""}
+            <div key={e.id}>
+              {(!i ||
+                new Date(all[i - 1]!.created).toDateString() !==
+                  new Date(e.created).toDateString()) && (
+                <div className="mx-auto my-4 w-fit rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
+                  {new Date(e.created).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
                 </div>
               )}
-              <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{e.body}</p>
-              {e.files?.map((f) => (
-                <button
-                  type="button"
-                  className="my-1 flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card p-2 text-left text-sm text-foreground"
-                  key={f.path}
-                  onClick={() => void download(f).catch((err) => toast.error(errorText(err)))}
+              <div
+                data-direction={mine ? "sent" : "received"}
+                className={`flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}
+              >
+                <div
+                  className={`min-w-0 max-w-[85%] rounded-2xl border px-3.5 py-2.5 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm border-teal-800 bg-teal-800 text-white" : "rounded-bl-sm bg-card text-foreground"}`}
                 >
-                  <FileText className="size-5 shrink-0" />
-                  <span className="min-w-0 flex-1 break-all">{f.filename}</span>
-                  <Download className="size-4 shrink-0" />
-                </button>
-              ))}
-              <div className="mt-1 flex items-center justify-end gap-1 text-[11px] opacity-80">
-                {stamp(e.created)}
-                {contact &&
-                  mine &&
-                  (e.read_at ? (
-                    <CheckCheck aria-label="Read" className="size-4 text-sky-600" />
-                  ) : (
-                    <Check aria-label="Sent" className="size-4" />
-                  ))}
+                  {contact && (
+                    <strong
+                      className={`mb-1 block truncate text-xs ${mine ? "text-teal-100" : "text-primary"}`}
+                    >
+                      {mine ? "You" : contact.name}
+                    </strong>
+                  )}
+                  {e.quote && <Quoted box={box} quote={e.quote} />}
+                  {e.action && (
+                    <div className="mb-1 text-xs font-bold">
+                      {name(box, e.actor)} · {label[e.action]}
+                      {e.action === "forward" && e.target ? " to " + name(box, e.target) : ""}
+                    </div>
+                  )}
+                  {e.body && (
+                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">
+                      {e.body}
+                    </p>
+                  )}
+                  {e.files?.map((f) =>
+                    isVoice(f.path) ? (
+                      <VoiceNote key={f.path} path={f.path} />
+                    ) : (
+                      <button
+                        type="button"
+                        className="my-1 flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card p-2 text-left text-sm text-foreground"
+                        key={f.path}
+                        onClick={() => void download(f).catch((err) => toast.error(errorText(err)))}
+                      >
+                        <FileText className="size-5 shrink-0" />
+                        <span className="min-w-0 flex-1 break-all">{f.filename}</span>
+                        <Download className="size-4 shrink-0" />
+                      </button>
+                    ),
+                  )}
+                  <div className="mt-1 flex items-center justify-end gap-1 text-[11px] opacity-80">
+                    {new Date(e.created).toLocaleTimeString("en-GB", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    {contact &&
+                      mine &&
+                      (e.read_at ? (
+                        <CheckCheck aria-label="Read" className="size-4 text-cyan-200" />
+                      ) : (
+                        <Check aria-label="Sent" className="size-4" />
+                      ))}
+                  </div>
+                </div>
+                {contact && box.pins && (
+                  <button
+                    aria-label="Reply to message"
+                    title="Reply"
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-primary"
+                    onClick={() => setReply(e)}
+                  >
+                    <Reply className="size-4" />
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -660,7 +828,15 @@ function Thread({
       </div>
       {ready && (
         <div className="max-h-[48%] overflow-auto">
-          <Compose box={box} report={report} contact={contact} done={done} entries={entries} />
+          <Compose
+            reply={reply}
+            clearReply={() => setReply(undefined)}
+            box={box}
+            report={report}
+            contact={contact}
+            done={done}
+            entries={entries}
+          />
         </div>
       )}
     </div>
@@ -668,6 +844,7 @@ function Thread({
 }
 export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus }) {
   const [mode, setMode] = useState(focus.mode);
+  const [insights, showInsights] = useState(false);
   const [selected, select] = useState(focus.id ?? "");
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
@@ -705,12 +882,27 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
   const contact = chat ? box.people.find((p) => p.id === selected) : undefined;
   const report = !chat ? box.reports.find((r) => r.id === selected) : undefined;
   const stats = new Map(box.chats.map((c) => [c.person, c]));
+  const pins = new Set(box.pins);
   const people = box.people
     .filter((p) => p.id !== box.me)
-    .sort((a, b) => (stats.get(b.id)?.latest ?? "").localeCompare(stats.get(a.id)?.latest ?? ""));
+    .sort(
+      (a, b) =>
+        Number(pins.has(b.id)) - Number(pins.has(a.id)) ||
+        (stats.get(b.id)?.latest ?? "").localeCompare(stats.get(a.id)?.latest ?? ""),
+    );
   const matches = (...parts: unknown[]) =>
     parts.join(" ").toLowerCase().includes(search.trim().toLowerCase());
-  const contacts = people.filter((p) => matches(p.name, p.department, p.position));
+  const unread = (p: Person) => !!stats.get(p.id)?.unread;
+  const contacts = people.filter(
+    (p) =>
+      matches(p.name, p.department, p.position) &&
+      (filter === "All" || (filter === "Unread" ? unread(p) : pins.has(p.id))),
+  );
+  const chatFilters = [
+    ["All", people.length],
+    ["Unread", people.filter(unread).length],
+    ["Pinned", people.filter((p) => pins.has(p.id)).length],
+  ] as const;
   const reports = box.reports.filter(
     (r) =>
       matches(r.title, r.kind, name(box, r.author), name(box, r.reviewer), r.state) &&
@@ -757,8 +949,20 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
             )}
           </button>
         ))}
+        {chat && box.activity && (
+          <button
+            type="button"
+            title="My messaging activity"
+            aria-label="My messaging activity"
+            aria-expanded={insights}
+            className="ml-auto rounded-lg p-2 text-primary hover:bg-muted aria-expanded:bg-primary/10"
+            onClick={() => showInsights(!insights)}
+          >
+            <ChartNoAxesColumn className="size-5" />
+          </button>
+        )}
         <button
-          className="ml-auto rounded-lg p-2 hover:bg-muted"
+          className={`rounded-lg p-2 hover:bg-muted ${chat && box.activity ? "" : "ml-auto"}`}
           aria-label="Refresh inbox"
           onClick={refresh}
         >
@@ -771,6 +975,17 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
           </button>
         )}
       </div>
+      {chat && insights && box.activity && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b bg-muted/50 px-4 py-3 text-sm">
+          <span className="font-semibold">My last 7 days</span>
+          <span>
+            <strong>{box.activity.sent}</strong> sent
+          </span>
+          <span>
+            <strong>{box.activity.received}</strong> received
+          </span>
+        </div>
+      )}
       <div className="grid min-w-0 md:grid-cols-[minmax(16rem,30%)_minmax(0,1fr)]">
         <div className={`min-w-0 border-r ${selected ? "hidden md:block" : ""}`}>
           <div className="space-y-2 border-b p-3">
@@ -785,6 +1000,22 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
+            {chat && (
+              <div className="flex flex-wrap gap-1">
+                {chatFilters
+                  .filter(([key]) => key !== "Pinned" || box.pins)
+                  .map(([key, count]) => (
+                    <button
+                      key={key}
+                      aria-pressed={filter === key}
+                      onClick={() => setFilter(key)}
+                      className="rounded-full bg-muted px-2.5 py-2 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                    >
+                      {key} {count}
+                    </button>
+                  ))}
+              </div>
+            )}
             {!chat && (
               <div className="flex flex-wrap gap-1">
                 {["All", "To do", "Sent", "Drafts", "Closed"].map((f) => (
@@ -800,7 +1031,13 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
               </div>
             )}
           </div>
-          <div className="max-h-[62dvh] divide-y overflow-auto">
+          <div
+            className={
+              chat && selected
+                ? "max-h-[max(14rem,calc(100dvh-23rem))] divide-y overflow-auto"
+                : "max-h-[62dvh] divide-y overflow-auto"
+            }
+          >
             {chat
               ? contacts.map((p) => (
                   <button
@@ -816,9 +1053,25 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
                         .join("")}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <strong className="block truncate text-sm">{p.name}</strong>
+                      <span className="flex items-center gap-1">
+                        <strong className="truncate text-sm">{p.name}</strong>
+                        {pins.has(p.id) && (
+                          <Pin
+                            aria-label="Pinned"
+                            className="size-3 shrink-0 fill-primary text-primary"
+                          />
+                        )}
+                        {stats.get(p.id)?.latest && (
+                          <time className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+                            {stamp(stats.get(p.id)!.latest)}
+                          </time>
+                        )}
+                      </span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {p.position || p.department}
+                        {stats.get(p.id)?.preview !== undefined
+                          ? (stats.get(p.id)?.mine ? "You · " : "") +
+                            (stats.get(p.id)?.preview || "Attachment")
+                          : p.position || p.department}
                       </span>
                     </span>
                     {!!stats.get(p.id)?.unread && (
@@ -858,7 +1111,15 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
                 ))}
             {!(chat ? contacts.length : reports.length) && (
               <p className="p-6 text-center text-sm text-muted-foreground">
-                {search ? "No matches" : chat ? "No available contacts" : "No reports here yet"}
+                {search
+                  ? "No matches"
+                  : chat
+                    ? filter === "Unread"
+                      ? "All caught up"
+                      : filter === "Pinned"
+                        ? "Open a chat and tap the pin to keep it here."
+                        : "No available contacts"
+                    : "No reports here yet"}
               </p>
             )}
           </div>

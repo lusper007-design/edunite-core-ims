@@ -109,7 +109,7 @@ export async function start(port = 0) {
     }
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; frame-ancestors 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self'; connect-src 'self'; media-src blob:; style-src 'unsafe-inline'; img-src data: blob:; frame-ancestors 'none'; form-action 'none'",
     );
     res.setHeader("Cache-Control", "no-store");
     if (req.method === "GET") {
