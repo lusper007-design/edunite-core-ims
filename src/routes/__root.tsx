@@ -14,6 +14,7 @@ import { TooltipProvider } from "../components/ui/tooltip";
 import { supabase } from "../integrations/supabase/client";
 
 import appCss from "../styles.css?url";
+import { shouldReloadModule } from "../lib/module-recovery";
 import { reportVibeError } from "../lib/vibe-error-reporting";
 
 function NotFoundComponent() {
@@ -42,6 +43,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
+    try {
+      if (navigator.onLine && shouldReloadModule(error, window.sessionStorage, Date.now())) {
+        window.location.reload();
+        return;
+      }
+    } catch {
+      // If the browser denies session storage, keep the manual retry controls.
+    }
     reportVibeError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 

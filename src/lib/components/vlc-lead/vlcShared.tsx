@@ -10,6 +10,7 @@
  *
  * A failed query surfaces as an error, never a misleading zero.
  */
+import { loadInbox } from "../inbox/transport";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, SecondaryButton } from "../ui-primitives";
 import { RefreshCw } from "lucide-react";
@@ -124,33 +125,17 @@ export async function loadVlcWorkspace(): Promise<VlcWorkspaceData> {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(100),
-    (supabase.rpc as any)("emis_reporting_workspace"),
+    loadInbox(),
   ]);
 
   if (staffRes.error) throw staffRes.error;
   if (tasksRes.error) throw tasksRes.error;
   if (attRes.error) throw attRes.error;
   if (leaveRes.error) throw leaveRes.error;
-  if (reportsRes.error) throw reportsRes.error;
-
-  const ws = reportsRes.data as any;
-
-  // The emis_reporting_workspace RPC returns two separate arrays —
-  // operationalReports and executiveReports — both authored by the current
-  // staff member. The VLC Lead submits to the Executive Director through an
-  // executive route (exr.submit), so those reports live in executiveReports.
-  // Merge both so submitted reports and any review feedback are retained and
-  // visible on the dashboard (not just operational reports).
-  const oprReports = (ws?.operationalReports ?? []).map((r: any) => ({
-    ...r,
-    _kind: "operational" as const,
-  }));
-  const exrReports = (ws?.executiveReports ?? []).map((r: any) => ({
-    ...r,
-    _kind: "executive" as const,
-  }));
-  const allReports = [...oprReports, ...exrReports].sort(
-    (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+  if (reportsRes.historyError)
+    throw new Error("Earlier reports are unavailable. Refresh to retry.");
+  const allReports = reportsRes.reports.filter(
+    (r) => r.author === reportsRes.me && r.state !== "draft",
   );
 
   return {

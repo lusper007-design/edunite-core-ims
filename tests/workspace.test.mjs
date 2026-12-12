@@ -63,3 +63,25 @@ test("Inbox notifications open the selected conversation or report on internal d
     notificationNavTarget({ notification_type: "leave_confirmation" }, { hr: true }).staffSection,
   ).toBe("leave");
 });
+
+import { shouldReloadModule } from "../src/lib/module-recovery.ts";
+test("Deployment recovery retries only an asset load failure and bounds reloads", () => {
+  const cache = new Map();
+  const storage = { getItem: (k) => cache.get(k), setItem: (k, v) => cache.set(k, v) };
+  const error = new TypeError("Failed to fetch dynamically imported module: /assets/app-old.js");
+  expect(shouldReloadModule(new Error("Unauthorised"), storage, 1000)).toBe(false);
+  expect(shouldReloadModule(error, storage, 1000)).toBe(true);
+  expect(shouldReloadModule(error, storage, 2000)).toBe(false);
+  expect(shouldReloadModule(error, storage, 62000)).toBe(true);
+  expect(
+    shouldReloadModule(
+      error,
+      {
+        getItem() {
+          throw Error("Denied");
+        },
+      },
+      62000,
+    ),
+  ).toBe(false);
+});

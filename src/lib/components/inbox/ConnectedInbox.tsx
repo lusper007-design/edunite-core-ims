@@ -23,6 +23,7 @@ import {
   download,
   errorText,
   kinds,
+  loadInbox,
   needsAction,
   pending,
   request,
@@ -676,10 +677,10 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
   const refresh = useCallback(async () => {
     const token = ++serial.current;
     try {
-      const data = await request<Inbox>("list");
+      const data = await loadInbox();
       if (token === serial.current) {
         setBox(data);
-        setError("");
+        setError(data.historyError ? "Earlier reports could not be loaded. Refresh to retry." : "");
       }
     } catch (e) {
       if (token === serial.current) {
@@ -717,7 +718,8 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
         (filter === "To do" && needsAction(r, box.me)) ||
         (filter === "Sent" && r.author === box.me && r.state !== "draft") ||
         (filter === "Drafts" && r.state === "draft") ||
-        (filter === "Closed" && ["accepted", "approved", "rejected"].includes(r.state))),
+        (filter === "Closed" &&
+          ["accepted", "approved", "rejected", "closed", "reviewed"].includes(r.state))),
   );
   const tabs = [
     ["reports", "Reports", InboxIcon, box.reports.filter((r) => needsAction(r, box.me)).length],
@@ -834,7 +836,9 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs text-muted-foreground">
-                        {r.author === box.me ? "To " + name(box, r.reviewer) : name(box, r.author)}
+                        {r.author === box.me
+                          ? "To " + (r.archive?.recipient_name || name(box, r.reviewer))
+                          : name(box, r.author)}
                       </span>
                       <strong className="my-1 block truncate text-sm">{r.title}</strong>
                       <span className="flex flex-wrap items-center justify-between gap-1 text-xs">
@@ -880,6 +884,45 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
                 }}
               />
             </>
+          ) : report?.archive ? (
+            <article className="space-y-4 break-words p-5 text-sm">
+              <button onClick={() => select("")} className="flex items-center gap-2">
+                <ArrowLeft className="size-4" />
+                Back to list
+              </button>
+              <p className={muted}>
+                Earlier {report.kind.toLowerCase()} · {report.state}
+              </p>
+              <h2 className="text-xl font-bold">{report.title}</h2>
+              <p>
+                {report.archive.reference} · {report.archive.period_label} · {stamp(report.updated)}
+              </p>
+              <p>To {report.archive.recipient_name || name(box, report.reviewer)}</p>
+              {Object.entries({
+                Summary:
+                  "summary" in report.archive
+                    ? report.archive.summary
+                    : report.archive.executive_summary,
+                Achievements:
+                  "achievements" in report.archive
+                    ? report.archive.achievements
+                    : report.archive.key_achievements,
+                Challenges: report.archive.challenges,
+                ["next_steps" in report.archive ? "Next steps" : "Resource needs"]:
+                  "next_steps" in report.archive
+                    ? report.archive.next_steps
+                    : report.archive.resource_needs,
+                Feedback: report.archive.feedback,
+              }).map(
+                ([heading, value]) =>
+                  value && (
+                    <div key={heading}>
+                      <h3 className="font-bold">{heading}</h3>
+                      <p className="whitespace-pre-wrap">{value}</p>
+                    </div>
+                  ),
+              )}
+            </article>
           ) : report || contact ? (
             <Thread
               key={mode + selected}

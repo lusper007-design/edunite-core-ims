@@ -29,7 +29,9 @@ import { useVlcProgrammeWorkspace, isActivityDelayed } from "./programme/vlcProg
 export function VlcOverview({
   data,
   onNavigate,
+  onNewReport,
 }: {
+  onNewReport: () => void;
   data: VlcWorkspaceData;
   onNavigate: (v: VlcViewId) => void;
 }) {
@@ -124,7 +126,7 @@ export function VlcOverview({
           {actions.map((a) => (
             <button
               key={a.label}
-              onClick={() => onNavigate(a.view)}
+              onClick={() => (a.view === "reports" ? onNewReport() : onNavigate(a.view))}
               className="flex items-center gap-2.5 px-3.5 py-3 rounded-lg border border-border bg-muted/30 hover:bg-muted/60 transition-colors text-left"
             >
               <a.icon className="w-4 h-4 text-primary shrink-0" />
