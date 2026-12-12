@@ -1,3 +1,4 @@
+import { identities } from "./identities.mjs";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 export async function fixture() {
@@ -33,7 +34,21 @@ insert into public.emis_reporting_relationships values
  ('Tess','Noel','operational',true),('Noel','Val','operational',true),('Pat','Eden','executive',true);
 `);
   await db.exec(read("20261202155509_create_emis_messages_table_for_private.sql"));
+  await db.exec(read("20261212162314_applies_the_connected_inbox_migration.sql"));
   await db.exec(read("20261212180000_connected_inbox.sql"));
+  for (const [id, [role, title]] of Object.entries(identities)) {
+    await db.query(
+      "insert into emis_staff values($1,$1,'active','Test',$2,$3) on conflict(staff_id) do update set dashboard_key=$3",
+      [id, title, role],
+    );
+    await db.query(
+      "insert into emis_staff_auth_bindings select $1,md5($1)::uuid,true where not exists(select from emis_staff_auth_bindings where staff_id=$1)",
+      [id],
+    );
+  }
+  await db.exec(
+    "insert into emis_reporting_relationships values ('Ola','Eden','executive',true),('Grant','Finn','operational',true),('Priya','Finn','operational',true),('Cam','Eden','executive',true),('Ivy','Val','operational',true),('Enzo','Val','operational',true),('Ada','Hari','hr',true),('Other','Lea','operational',true),('Val','Hari','hr',true),('Val','Eden','operational',true)",
+  );
   async function as(person) {
     await db.query("select set_config('test.uid',md5($1)::uuid::text,false)", [person]);
     await db.exec("set role authenticated");

@@ -21,17 +21,22 @@ import { VlcTeamTasks } from "./vlc-lead/VlcTeamTasks";
 import { VlcMyAttendance } from "./vlc-lead/VlcMyAttendance";
 import { VlcFinanceRequests } from "./vlc-lead/VlcFinanceRequests";
 import { VlcLeaveRequests } from "./vlc-lead/VlcLeaveRequests";
-import { VlcTaskReports } from "./vlc-lead/VlcTaskReports";
+import { ConnectedInbox } from "./inbox/ConnectedInbox";
 import { VlcPolicies } from "./vlc-lead/VlcPolicies";
 import { VlcProgrammeHub } from "./vlc-lead/programme/VlcProgrammeHub";
 import { vlcViewFromTab, vlcTabFromView, type VlcViewId } from "./vlc-apps";
 
 export interface VlcLeadDashboardProps {
+  onNewReport?: () => void;
   activeSection?: VlcViewId;
   onSectionChange?: (view: VlcViewId) => void;
 }
 
-export function VlcLeadDashboard({ activeSection, onSectionChange }: VlcLeadDashboardProps = {}) {
+export function VlcLeadDashboard({
+  activeSection,
+  onSectionChange,
+  onNewReport,
+}: VlcLeadDashboardProps = {}) {
   const [internalView, setInternalView] = useState<VlcViewId>("overview");
   const view = activeSection ?? internalView;
   const setView = useCallback(
@@ -100,14 +105,20 @@ export function VlcLeadDashboard({ activeSection, onSectionChange }: VlcLeadDash
 
   return (
     <div className="space-y-5">
-      {view === "overview" && <VlcOverview data={data} onNavigate={nav} />}
+      {view === "overview" && (
+        <VlcOverview
+          data={data}
+          onNavigate={nav}
+          onNewReport={onNewReport ?? (() => nav("reports"))}
+        />
+      )}
       {view === "tasks" && (
         <VlcTeamTasks data={data} onNavigate={nav} onRefresh={refresh} refreshing={refreshing} />
       )}
       {view === "attendance" && <VlcMyAttendance onNavigate={nav} onRefresh={refresh} />}
       {view === "finance" && <VlcFinanceRequests />}
       {view === "leave" && <VlcLeaveRequests onNavigate={nav} onRefresh={refresh} />}
-      {view === "reports" && <VlcTaskReports onNavigate={nav} onRefresh={refresh} />}
+      {view === "reports" && <ConnectedInbox />}
       {view === "policies" && <VlcPolicies />}
       {view === "programmes" && <VlcProgrammeHub />}
     </div>

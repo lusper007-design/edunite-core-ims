@@ -1,3 +1,8 @@
+import type {
+  ReportingWorkspace,
+  OperationalReport,
+  ExecutiveReport,
+} from "../../types/reporting-framework";
 import { supabase } from "@/integrations/supabase/client";
 export type Channel = "operational" | "hr" | "executive";
 export const channels = { operational: "Department", hr: "HR", executive: "Executive" };
@@ -40,6 +45,7 @@ export type Person = {
   routes: Channel[];
 };
 export type Report = {
+  archive?: OperationalReport | ExecutiveReport;
   id: string;
   included: number;
   copied: string | null;
@@ -73,7 +79,7 @@ export type Entry = {
 export const pending = (r: Report) =>
   ["submitted", "resubmitted", "reviewing", "forwarded"].includes(r.state);
 export const needsAction = (r: Report, me: string) =>
-  r.reviewer === me ? pending(r) : r.author === me && r.state === "returned";
+  r.archive ? false : r.reviewer === me ? pending(r) : r.author === me && r.state === "returned";
 export const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Unable to connect. Please retry.";
 export async function request<T>(op: string, payload: Record<string, unknown> = {}): Promise<T> {
@@ -93,6 +99,43 @@ export async function request<T>(op: string, payload: Record<string, unknown> = 
     throw problem;
   }
   return data;
+}
+// Only the author's historical submissions are returned by this existing RPC.
+// Keep their original review workflow and never copy private content to another table.
+export async function loadInbox(): Promise<Inbox & { historyError?: boolean }> {
+  const [box, history] = await Promise.all([
+    request<Inbox>("list"),
+    Promise.resolve(supabase.rpc("emis_reporting_workspace")).catch(() => null),
+  ]);
+  if (!history) return { ...box, historyError: true };
+  const ws = history.data as unknown as ReportingWorkspace | null;
+  if (history.error || !ws || ws.staffId !== box.me) return { ...box, historyError: true };
+  const prior: Report[] = [...(ws.operationalReports ?? []), ...(ws.executiveReports ?? [])]
+    .filter((r) => r.author_staff_id === box.me && r.status !== "draft")
+    .map((r) => {
+      const channel = "executive_summary" in r ? "executive" : "operational";
+      return {
+        archive: r,
+        id: channel + "-" + r.id,
+        channel,
+        author: r.author_staff_id,
+        reviewer: r.recipient_staff_id,
+        state: r.status,
+        title: r.title,
+        kind: channels[channel] + " report",
+        updated: r.updated_at || r.created_at,
+        from_date: r.period_label,
+        to_date: "",
+        included: 0,
+        copied: null,
+      };
+    });
+  return {
+    ...box,
+    reports: [...box.reports, ...prior].sort(
+      (a, b) => Date.parse(b.updated) - Date.parse(a.updated),
+    ),
+  };
 }
 const bucket = "emis-inbox";
 const mime: Record<string, string> = {

@@ -577,8 +577,11 @@ function ShellWithAuth() {
               {effectiveTab === "self-service" && !isExecLead && <EmployeeSelfService />}
               {isVlcTab && (
                 <VlcLeadDashboard
+                  onNewReport={() => setActiveTab("inbox-reports:new")}
                   activeSection={vlcViewFromTab(effectiveTab)}
-                  onSectionChange={(v) => setActiveTab(vlcTabFromView(v))}
+                  onSectionChange={(v) =>
+                    setActiveTab(v === "reports" ? "inbox-reports" : vlcTabFromView(v))
+                  }
                 />
               )}
               {isFinanceTab && (

@@ -1,3 +1,4 @@
+import { identities } from "./identities.mjs";
 import assert from "node:assert/strict";
 import { fixture } from "./database.mjs";
 const { db, as, rpc } = await fixture();
@@ -121,20 +122,10 @@ await assert.rejects(rpc("Eden", "history", ccReport));
 await rpc("Eden", "reject", { ...summary, body: "Missing data" });
 assert.equal((await list("Val")).find((r) => r.id === summary.id).state, "rejected");
 console.log("PASS read-only copy, consolidated reports, rejection and source privacy");
-for (const sender of [
-  "Sam",
-  "Lea",
-  "Val",
-  "Eden",
-  "Hari",
-  "Mia",
-  "Finn",
-  "Tess",
-  "Noel",
-  "Pat",
-  "Other",
-]) {
+let sent = 0;
+for (const sender of Object.keys(identities)) {
   for (const peer of (await rpc(sender, "list")).people.filter((p) => p.id !== sender)) {
+    sent++;
     const body = sender + " to " + peer.id;
     await rpc(sender, "send", { peer: peer.id, body });
     assert.equal((await rpc(peer.id, "summary")).messages, 1);
@@ -142,7 +133,8 @@ for (const sender of [
     assert.equal((await rpc(peer.id, "summary")).messages, 0);
   }
 }
-console.log("PASS 110 directed conversations with unread counts");
+assert.equal(sent, Object.keys(identities).length * (Object.keys(identities).length - 1));
+console.log("PASS", sent, "directed conversations with unread counts");
 await db.exec("reset role");
 await db.exec("update emis_staff_auth_bindings set is_active=false where staff_id='Eden'");
 await assert.rejects(rpc("Eden", "list"));
