@@ -470,11 +470,7 @@ function Compose({
             maxLength={8000}
             rows={fresh ? 5 : contact ? 1 : 2}
             placeholder={
-              contact
-                ? "Message"
-                : fresh
-                  ? "Write a summary or attach a document"
-                  : "Write a note…"
+              contact ? "Message" : fresh ? "Write a summary or attach a document" : "Write a note…"
             }
             value={body}
             onChange={(e) => setBody(e.target.value)}
