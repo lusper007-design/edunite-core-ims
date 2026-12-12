@@ -1,3 +1,4 @@
+import { acceptMyInvitationFn } from "@/lib/invitation-acceptance.functions";
 import { useState, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -59,6 +60,7 @@ type Mode = "signin" | "forgot" | "reset-sent" | "reset" | "reset-done";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const acceptInvitation = useServerFn(acceptMyInvitationFn);
   const requestPasswordReset = useServerFn(requestPasswordResetFn);
   const sendPasswordChangedEmail = useServerFn(sendPasswordChangedEmailFn);
   const { isDark, toggleTheme } = useThemeToggle();
@@ -233,6 +235,9 @@ function AuthPage() {
         );
         return;
       }
+
+      // Record successful setup while the verified session is still available.
+      await acceptInvitation().catch(() => undefined); // AuthSync retries on sign-in.
 
       // Send a security notification (no password in the email).
       try {

@@ -82,6 +82,7 @@ export function IMSNavbar({
   const { currentUser, state, markNotificationRead } = useIMS();
   const liveNotifs = useRealtimeNotifications();
   const navigate = useNavigate();
+  const [logoFailed, setLogoFailed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
@@ -285,12 +286,19 @@ export function IMSNavbar({
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <WorkspaceLauncher apps={apps} />
-          <img
-            src={BRAND_LOGO_URL}
-            alt="Edunite2Serve"
-            className="h-9 min-w-0 max-w-24 object-contain dark:rounded dark:bg-white"
-          />
-          <span className="hidden sm:block text-lg font-extrabold tracking-tight">EMIS</span>
+          {!logoFailed && (
+            <img
+              onError={() => setLogoFailed(true)}
+              src={BRAND_LOGO_URL}
+              alt="Edunite2Serve"
+              className="h-9 min-w-0 max-w-24 object-contain dark:rounded dark:bg-white"
+            />
+          )}
+          <span
+            className={`${logoFailed ? "block" : "hidden sm:block"} text-lg font-extrabold tracking-tight`}
+          >
+            EMIS
+          </span>
           <span className="hidden md:block truncate border-l pl-4 text-sm font-semibold text-muted-foreground">
             {apps.find((app) => app.active)?.label ?? "Workspace"}
           </span>

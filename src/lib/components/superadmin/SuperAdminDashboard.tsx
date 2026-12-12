@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import {
   getSuperAdminOverviewFn,
-  getSuperAdminStaffListFn,
   getSecurityAuditLogsFn,
   getEmisAccessGrantsFn,
   toggleStaffAccountStatusFn,
@@ -61,7 +60,7 @@ export const SUPERADMIN_TABS: {
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   {
     id: "users",
-    label: "User Management",
+    label: "Manage staff",
     sublabel: "includes Staff Directory",
     icon: Users,
   },
@@ -120,10 +119,15 @@ export function SuperAdminDashboard({
     refreshing: false,
     error: null,
   });
-  const [invitations, setInvitations] = useState<any[]>([]);
+  const invitations = state.staffList.flatMap((s) =>
+    s.invitation
+      ? [{ ...s.invitation, canManage: s.status !== "inactive" && (!s.authUserId || s.isActive) }]
+      : [],
+  );
+  const version = useRef(0);
+  const lastTab = useRef(tab);
 
   const getOverview = useServerFn(getSuperAdminOverviewFn);
-  const getStaffList = useServerFn(getSuperAdminStaffListFn);
   const getAuditLogs = useServerFn(getSecurityAuditLogsFn);
   const getAccessGrants = useServerFn(getEmisAccessGrantsFn);
   const toggleStatus = useServerFn(toggleStaffAccountStatusFn);
@@ -131,39 +135,23 @@ export function SuperAdminDashboard({
   const requestReset = useServerFn(requestPasswordResetFn);
 
   const loadAll = useCallback(async () => {
+    const request = ++version.current;
     setState((s) => ({ ...s, refreshing: true, error: null }));
     try {
-      const [overviewR, staffR, auditR, grantsR] = await Promise.allSettled([
+      const [overviewR, auditR, grantsR] = await Promise.allSettled([
         getOverview(),
-        getStaffList(),
         getAuditLogs({ data: { limit: 100 } }),
         getAccessGrants({ data: {} }),
       ]);
 
       const overviewRes = overviewR.status === "fulfilled" ? overviewR.value : null;
-      const staffRes = staffR.status === "fulfilled" ? staffR.value : null;
+      if (request !== version.current) return;
       const auditRes = auditR.status === "fulfilled" ? auditR.value : null;
       const grantsRes = grantsR.status === "fulfilled" ? grantsR.value : null;
 
-      const staffList = (staffRes as any)?.staff ?? [];
-      // Derive invitations from staff list invitation status for the Invitations tab
-      const invList = staffList
-        .filter((s: any) => s.invitationStatus && s.invitationStatus !== "none")
-        .map((s: any) => ({
-          id: s.staffId,
-          email: s.email ?? "—",
-          staffId: s.staffId,
-          staffName: s.fullName,
-          role: s.dashboardKey,
-          departmentId: s.departmentCode,
-          deliveryStatus: s.invitationStatus === "pending" ? "pending" : "delivered",
-          activationStatus: s.invitationStatus,
-          deliveryError: null,
-          expiresAt: s.invitationExpiresAt ?? new Date().toISOString(),
-          createdAt: s.boundAt ?? new Date().toISOString(),
-        }));
-
-      const failed = [overviewR, staffR, auditR, grantsR].filter(
+      if (!overviewRes?.stats || !overviewRes.staff) throw new Error("Staff data unavailable");
+      const staffList = overviewRes.staff;
+      const failed = [overviewR, auditR, grantsR].filter(
         (r) => r.status === "rejected",
       ) as PromiseRejectedResult[];
 
@@ -179,8 +167,8 @@ export function SuperAdminDashboard({
             ? "Some data could not be loaded. Click Refresh to retry, or check your connection."
             : null,
       });
-      setInvitations(invList);
     } catch (err: any) {
+      if (request !== version.current) return;
       setState((s) => ({
         ...s,
         loading: false,
@@ -188,11 +176,43 @@ export function SuperAdminDashboard({
         error: "Unable to load dashboard data. Please refresh or try again.",
       }));
     }
-  }, [getOverview, getStaffList, getAuditLogs, getAccessGrants]);
+  }, [getOverview, getAuditLogs, getAccessGrants]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!["users", "invitations", "overview"].includes(tab) || state.refreshing || state.loading)
+      return;
+    let disposed = false;
+    let busy = false;
+    const refresh = async () => {
+      if (document.hidden || busy) return;
+      busy = true;
+      const current = version.current;
+      try {
+        const result = await getOverview();
+        if (!disposed && current === version.current && result.stats && result.staff) {
+          const { stats, staff } = result;
+          setState((previous) => ({ ...previous, stats, staffList: staff }));
+        }
+      } catch {
+        // Preserve the directory during a temporary connection failure.
+      } finally {
+        busy = false;
+      }
+    };
+    if (lastTab.current !== tab) void refresh();
+    lastTab.current = tab;
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 45000);
+    return () => {
+      disposed = true;
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, [tab, getOverview, state.refreshing, state.loading]);
 
   const handleSendInvitation = useCallback(
     async (staffId: string, email: string) => {
@@ -265,11 +285,11 @@ export function SuperAdminDashboard({
 
   const handleRevoke = useCallback(
     async (invitationId: string) => {
-      // Revoke is a status update on the invitation record (admin-only via RLS).
-      // For roster-derived invitations, we mark the staff binding inactive.
+      const staffId = invitations.find((inv) => inv.id === invitationId && inv.canManage)?.staffId;
+      if (!staffId) return { success: false, error: "Invitation unavailable." };
       try {
         const res: any = await toggleStatus({
-          data: { staffId: invitationId, setActive: false, actorId: adminEmail },
+          data: { staffId, setActive: false, actorId: adminEmail },
         });
         if (res?.ok) {
           toast.success("Invitation access revoked.");
@@ -281,17 +301,14 @@ export function SuperAdminDashboard({
         return { success: false, error: e?.message };
       }
     },
-    [toggleStatus, loadAll],
+    [invitations, toggleStatus, loadAll, adminEmail],
   );
 
   const handleResend = useCallback(
     async (invitationId: string) => {
-      // The Invitations tab passes the invitation record id. In the derived
-      // invitations list that id equals the staffId, but resolve defensively
-      // from both the invitation record and the staff roster so a resend never
-      // silently fails when the staff email was only just attached.
-      const inv = invitations.find((i) => i.id === invitationId);
-      const staffId = inv?.staffId ?? invitationId;
+      const inv = invitations.find((i) => i.id === invitationId && i.canManage);
+      const staffId = inv?.staffId;
+      if (!staffId) return { success: false, error: "Invitation unavailable." };
       const invEmail = inv?.email && inv.email !== "—" ? inv.email : undefined;
       const staff = state.staffList.find((s) => s.staffId === staffId);
       const email = invEmail ?? staff?.email;
@@ -315,7 +332,9 @@ export function SuperAdminDashboard({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 ${tab === "overview" ? "emis-welcome" : ""}`}
+      >
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
             <ShieldCheck className="size-4 text-primary" />
@@ -337,7 +356,7 @@ export function SuperAdminDashboard({
         </div>
         <div className="flex items-center gap-2">
           <button
-            className="rounded-lg border bg-card p-2.5 hover:bg-muted disabled:opacity-50"
+            className="rounded-lg border bg-card text-foreground p-2.5 hover:bg-muted disabled:opacity-50"
             aria-label="Refresh data"
             title="Refresh data"
             onClick={loadAll}
