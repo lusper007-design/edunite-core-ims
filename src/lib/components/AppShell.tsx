@@ -1,44 +1,100 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import type { Section } from "./exec-lead/execShared";
+import { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { IMSProvider, useIMS, BRAND_LOGO_URL } from "../ims-context";
 import { IMSNavbar } from "./Navigation";
-import { EmployeeSelfService } from "./EmployeeSelfService";
-import { HRLeadDashboard } from "./hr-lead/HRLeadDashboard";
 import { DashboardWelcomeBanner } from "./DashboardWelcomeBanner";
 import { hrViewFromTab, hrTabFromView } from "./hr-apps";
-import { VlcLeadDashboard } from "./VlcLeadDashboard";
 import { vlcViewFromTab, vlcTabFromView } from "./vlc-apps";
-import { FinanceLeadDashboard } from "./FinanceLeadDashboard";
 import { financeViewFromTab, financeTabFromView } from "./finance-apps";
 import type { UserRole } from "../ims-types";
-import { MEALModule } from "./MEALModule";
-import { MEALLeadDashboard } from "./MEALLeadDashboard";
 import { mealViewFromTab, mealTabFromView } from "./meal-lead-apps";
-import { EaWorkspace } from "./exec-assistant/EaWorkspace";
 import { eaViewFromTab, eaTabFromView } from "./exec-assistant-apps";
-import { RegionalFieldTrainerDashboard } from "./field-trainer/RegionalFieldTrainerDashboard";
 import { rftViewFromTab, rftTabFromView } from "./field-trainer-apps";
-import { IctMarketingLeadDashboard } from "./IctMarketingLeadDashboard";
 import { ictViewFromTab } from "./ict-marketing-apps";
-import { EnrollmentRecruitmentDashboard } from "./EnrollmentRecruitmentDashboard";
 import { enrollmentViewFromTab } from "./enrollment-apps";
-import { OperationsModule } from "./OperationsModule";
-import { GovernanceAndReports } from "./GovernanceAndReports";
-import { SuperAdminDashboard } from "./superadmin/SuperAdminDashboard";
 import { SuperAdminSetupPage } from "./SuperAdminSetupPage";
-import { MyTasksView } from "./workflow/MyTasksView";
-import { EMISWorkflowsDashboard } from "./EMISWorkflowsDashboard";
-import { ComplianceAuditView } from "./workflow/compliance/ComplianceAuditView";
 import { AuthSync, defaultTabForRole } from "./AuthSync";
 import type { LegalEntityId } from "../types/master-workflow";
-import { ReportingHub } from "./ReportingHub";
-import { ExecutiveDepartmentDashboard } from "./ExecutiveDepartmentDashboard";
-import { StaffDashboard, type StaffTab } from "./staff/StaffDashboard";
-import { DepartmentalPerformance } from "./DepartmentalPerformance";
-import { CrossDepartmentCoordination } from "./CrossDepartmentCoordination";
-import { UnifiedWorkflowPanel } from "./unified-workflow/UnifiedWorkflowPanel";
+import type { StaffTab } from "./staff/StaffDashboard";
 import { canAccessTab, isExecutiveRole, isSuperAdminRole } from "./launcher-modules";
 import { BackButton } from "./BackButton";
+
+// Load department code only when its workspace is opened.
+const EmployeeSelfService = lazy(() =>
+  import("./EmployeeSelfService").then((m) => ({ default: m.EmployeeSelfService })),
+);
+const HRLeadDashboard = lazy(() =>
+  import("./hr-lead/HRLeadDashboard").then((m) => ({ default: m.HRLeadDashboard })),
+);
+const VlcLeadDashboard = lazy(() =>
+  import("./VlcLeadDashboard").then((m) => ({ default: m.VlcLeadDashboard })),
+);
+const FinanceLeadDashboard = lazy(() =>
+  import("./FinanceLeadDashboard").then((m) => ({ default: m.FinanceLeadDashboard })),
+);
+const MEALModule = lazy(() => import("./MEALModule").then((m) => ({ default: m.MEALModule })));
+const MEALLeadDashboard = lazy(() =>
+  import("./MEALLeadDashboard").then((m) => ({ default: m.MEALLeadDashboard })),
+);
+const EaWorkspace = lazy(() =>
+  import("./exec-assistant/EaWorkspace").then((m) => ({ default: m.EaWorkspace })),
+);
+const RegionalFieldTrainerDashboard = lazy(() =>
+  import("./field-trainer/RegionalFieldTrainerDashboard").then((m) => ({
+    default: m.RegionalFieldTrainerDashboard,
+  })),
+);
+const IctMarketingLeadDashboard = lazy(() =>
+  import("./IctMarketingLeadDashboard").then((m) => ({ default: m.IctMarketingLeadDashboard })),
+);
+const EnrollmentRecruitmentDashboard = lazy(() =>
+  import("./EnrollmentRecruitmentDashboard").then((m) => ({
+    default: m.EnrollmentRecruitmentDashboard,
+  })),
+);
+const OperationsModule = lazy(() =>
+  import("./OperationsModule").then((m) => ({ default: m.OperationsModule })),
+);
+const GovernanceAndReports = lazy(() =>
+  import("./GovernanceAndReports").then((m) => ({ default: m.GovernanceAndReports })),
+);
+const SuperAdminDashboard = lazy(() =>
+  import("./superadmin/SuperAdminDashboard").then((m) => ({ default: m.SuperAdminDashboard })),
+);
+const MyTasksView = lazy(() =>
+  import("./workflow/MyTasksView").then((m) => ({ default: m.MyTasksView })),
+);
+const EMISWorkflowsDashboard = lazy(() =>
+  import("./EMISWorkflowsDashboard").then((m) => ({ default: m.EMISWorkflowsDashboard })),
+);
+const ComplianceAuditView = lazy(() =>
+  import("./workflow/compliance/ComplianceAuditView").then((m) => ({
+    default: m.ComplianceAuditView,
+  })),
+);
+const ReportingHub = lazy(() =>
+  import("./ReportingHub").then((m) => ({ default: m.ReportingHub })),
+);
+const ExecutiveDepartmentDashboard = lazy(() =>
+  import("./ExecutiveDepartmentDashboard").then((m) => ({
+    default: m.ExecutiveDepartmentDashboard,
+  })),
+);
+const StaffDashboard = lazy(() =>
+  import("./staff/StaffDashboard").then((m) => ({ default: m.StaffDashboard })),
+);
+const DepartmentalPerformance = lazy(() =>
+  import("./DepartmentalPerformance").then((m) => ({ default: m.DepartmentalPerformance })),
+);
+const CrossDepartmentCoordination = lazy(() =>
+  import("./CrossDepartmentCoordination").then((m) => ({ default: m.CrossDepartmentCoordination })),
+);
+const UnifiedWorkflowPanel = lazy(() =>
+  import("./unified-workflow/UnifiedWorkflowPanel").then((m) => ({
+    default: m.UnifiedWorkflowPanel,
+  })),
+);
 
 const STAFF_TABS: readonly StaffTab[] = [
   "overview",
@@ -66,8 +122,8 @@ function readUrlRoute(): { app: string | null; section: StaffTab | null } {
 }
 
 /** Map an exec-* tab id to the dashboard's internal section id. */
-function execSectionFromTab(tab: string): string {
-  const map: Record<string, string> = {
+function execSectionFromTab(tab: string): Section {
+  const map: Record<string, Section> = {
     "exec-overview": "overview",
     "exec-leads": "leads",
     "exec-lead-reports": "lead-reports",
@@ -153,15 +209,19 @@ function ShellWithAuth() {
 
   const setStaffSection = useCallback(
     (nextSection: StaffTab) => {
-      if (nextSection !== staffSection) {
+      if (activeTab !== "staff-dashboard" || nextSection !== staffSection) {
         setNavStack((prev) =>
-          [...prev, { app: "staff-dashboard", section: staffSection }].slice(-MAX_NAV_DEPTH),
+          [
+            ...prev,
+            { app: activeTab, section: activeTab === "staff-dashboard" ? staffSection : null },
+          ].slice(-MAX_NAV_DEPTH),
         );
       }
+      setActiveTabState("staff-dashboard");
       setStaffSectionState(nextSection);
       pushUrl("staff-dashboard", nextSection);
     },
-    [pushUrl, staffSection],
+    [activeTab, pushUrl, staffSection],
   );
 
   // Return to the previous in-app view, or the role's home dashboard when none is stacked.
@@ -209,7 +269,11 @@ function ShellWithAuth() {
       const requestedApp = initialRoute.current.app;
       // If no valid app was requested, or if it was the generic dashboard/staff-dashboard fallback,
       // route directly to the user's authorized default dashboard
-      if (!requestedApp || requestedApp === "dashboard" || requestedApp === "staff-dashboard") {
+      if (
+        !requestedApp ||
+        requestedApp === "dashboard" ||
+        (requestedApp === "staff-dashboard" && !initialRoute.current.section)
+      ) {
         setActiveTabState(defaultTab);
         pushUrl(defaultTab, defaultTab === "staff-dashboard" ? staffSection : undefined, true);
       } else if (
@@ -370,7 +434,14 @@ function ShellWithAuth() {
     <>
       <AuthSync onResolved={resolveTab} />
       <div className="min-h-screen bg-background text-foreground flex flex-col">
+        <a
+          href="#workspace"
+          className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-card focus:p-3"
+        >
+          Skip to workspace
+        </a>
         <IMSNavbar
+          homeTab={homeTab}
           activeTab={effectiveTab}
           setActiveTab={setActiveTab}
           role={role}
@@ -378,222 +449,239 @@ function ShellWithAuth() {
           onNavigateStaffSection={setStaffSection}
         />
 
-        <main className="flex-1 w-full min-w-0">
-          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+        <main id="workspace" tabIndex={-1} className="emis-workspace flex-1 w-full min-w-0">
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
             {showBack && (
               <BackButton
                 label={navStack.length > 0 ? "Back" : "Back to dashboard"}
                 onClick={goBack}
               />
             )}
-            {dashboardDepartment && <DashboardWelcomeBanner department={dashboardDepartment} />}
-            {isSuperAdminTab && (
-              <SuperAdminDashboard
-                activeModuleTab={
-                  effectiveTab === "admin-users"
-                    ? "users"
-                    : effectiveTab === "admin-org"
-                      ? "rbac"
-                      : effectiveTab === "admin-invitations"
-                        ? "invitations"
-                        : effectiveTab === "admin-workflows"
-                          ? "workflows"
-                          : effectiveTab === "admin-security"
-                            ? "audit"
-                            : effectiveTab === "admin-maintenance"
-                              ? "maintenance"
-                              : effectiveTab === "admin-settings"
-                                ? "settings"
-                                : effectiveTab === "admin-departments"
-                                  ? "departments"
-                                  : undefined
-                }
-                onNavigateModule={(tabId) => {
-                  const map: Record<string, string> = {
-                    overview: "super-admin",
-                    users: "admin-users",
-                    departments: "admin-departments",
-                    rbac: "admin-org",
-                    invitations: "admin-invitations",
-                    audit: "admin-security",
-                    settings: "admin-settings",
-                    workflows: "admin-workflows",
-                    maintenance: "admin-maintenance",
-                  };
-                  setActiveTab(map[tabId] ?? "super-admin");
-                }}
-              />
+            {dashboardDepartment && !isStaffTab && !isSuperAdminTab && (
+              <DashboardWelcomeBanner department={dashboardDepartment} />
             )}
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="rounded-xl border bg-card p-6 text-sm text-muted-foreground"
+                >
+                  Opening workspace…
+                </div>
+              }
+            >
+              {isSuperAdminTab && (
+                <SuperAdminDashboard
+                  activeModuleTab={
+                    effectiveTab === "admin-users"
+                      ? "users"
+                      : effectiveTab === "admin-org"
+                        ? "rbac"
+                        : effectiveTab === "admin-invitations"
+                          ? "invitations"
+                          : effectiveTab === "admin-workflows"
+                            ? "workflows"
+                            : effectiveTab === "admin-security"
+                              ? "audit"
+                              : effectiveTab === "admin-maintenance"
+                                ? "maintenance"
+                                : effectiveTab === "admin-settings"
+                                  ? "settings"
+                                  : effectiveTab === "admin-departments"
+                                    ? "departments"
+                                    : undefined
+                  }
+                  onNavigateModule={(tabId) => {
+                    const map: Record<string, string> = {
+                      overview: "super-admin",
+                      users: "admin-users",
+                      departments: "admin-departments",
+                      rbac: "admin-org",
+                      invitations: "admin-invitations",
+                      audit: "admin-security",
+                      settings: "admin-settings",
+                      workflows: "admin-workflows",
+                      maintenance: "admin-maintenance",
+                    };
+                    setActiveTab(map[tabId] ?? "super-admin");
+                  }}
+                />
+              )}
 
-            {isExecTab && (
-              <ExecutiveDepartmentDashboard
-                activeSection={execSectionFromTab(effectiveTab) as any}
-                onSectionChange={(sec) => {
-                  const map: Record<string, string> = {
-                    overview: "exec-overview",
-                    leads: "exec-leads",
-                    "lead-reports": "exec-lead-reports",
-                    "pending-reviews": "exec-pending-reviews",
-                    "reviewed-reports": "exec-reviewed-reports",
-                    tasks: "exec-tasks",
-                    "overdue-tasks": "exec-overdue-tasks",
-                    decisions: "exec-decisions",
-                    performance: "exec-performance",
-                    "finance-requisitions": "exec-finance-requisitions",
-                    "report-detail": "exec-report-detail",
-                  };
-                  setActiveTab(map[sec] ?? "exec-overview");
-                }}
-                onOpenReport={(reportId: string) => {
-                  setExecReportId(reportId);
-                  setActiveTab("exec-report-detail");
-                }}
-                reportId={execReportId}
-                onBackFromReport={() => setActiveTab(lastExecTabBeforeDetail ?? "exec-overview")}
-              />
-            )}
+              {isExecTab && (
+                <ExecutiveDepartmentDashboard
+                  activeSection={execSectionFromTab(effectiveTab)}
+                  onSectionChange={(sec) => {
+                    const map: Record<string, string> = {
+                      overview: "exec-overview",
+                      leads: "exec-leads",
+                      "lead-reports": "exec-lead-reports",
+                      "pending-reviews": "exec-pending-reviews",
+                      "reviewed-reports": "exec-reviewed-reports",
+                      tasks: "exec-tasks",
+                      "overdue-tasks": "exec-overdue-tasks",
+                      decisions: "exec-decisions",
+                      performance: "exec-performance",
+                      "finance-requisitions": "exec-finance-requisitions",
+                      "report-detail": "exec-report-detail",
+                    };
+                    setActiveTab(map[sec] ?? "exec-overview");
+                  }}
+                  onOpenReport={(reportId: string) => {
+                    setExecReportId(reportId);
+                    setActiveTab("exec-report-detail");
+                  }}
+                  reportId={execReportId}
+                  onBackFromReport={() => setActiveTab(lastExecTabBeforeDetail ?? "exec-overview")}
+                />
+              )}
 
-            {(effectiveTab === "operations" || effectiveTab === "dashboard") && (
-              <OperationsModule defaultSection="operations" selectedEntity={selectedEntity} />
-            )}
-            {effectiveTab === "emis-workflows" && (
-              <EMISWorkflowsDashboard onNavigate={(t: string) => setActiveTab(t)} />
-            )}
-            {effectiveTab === "my-tasks" && (
-              <MyTasksView
-                selectedEntity={selectedEntity}
-                onNavigate={(t: string) => setActiveTab(t)}
-              />
-            )}
-            {effectiveTab === "self-service" && !isExecLead && <EmployeeSelfService />}
-            {isVlcTab && (
-              <VlcLeadDashboard
-                activeSection={vlcViewFromTab(effectiveTab)}
-                onSectionChange={(v) => setActiveTab(vlcTabFromView(v))}
-              />
-            )}
-            {isFinanceTab && (
-              <FinanceLeadDashboard
-                activeSection={financeViewFromTab(effectiveTab)}
-                onSectionChange={(v) => setActiveTab(financeTabFromView(v))}
-              />
-            )}
-            {isStaffTab && (
-              <StaffDashboard activeSection={staffSection} onSectionChange={setStaffSection} />
-            )}
-            {isEaTab && (
-              <EaWorkspace
-                activeSection={eaViewFromTab(effectiveTab)}
-                onSectionChange={(v) => setActiveTab(eaTabFromView(v))}
-              />
-            )}
-            {isRftTab && (
-              <RegionalFieldTrainerDashboard
-                activeSection={rftViewFromTab(effectiveTab)}
-                onSectionChange={(v) => setActiveTab(rftTabFromView(v))}
-              />
-            )}
-            {effectiveTab === "policies" && <GovernanceAndReports view="policies" />}
-            {isHrTab && (
-              <HRLeadDashboard
-                activeSection={hrViewFromTab(effectiveTab)}
-                onSectionChange={(v) => setActiveTab(hrTabFromView(v))}
-              />
-            )}
-            {effectiveTab === "meal-module" && <MEALModule />}
-            {isIctTab && <IctMarketingLeadDashboard activeSection={ictViewFromTab(effectiveTab)} />}
-            {isEnrTab && (
-              <EnrollmentRecruitmentDashboard activeSection={enrollmentViewFromTab(effectiveTab)} />
-            )}
-            {isMealLeadTab && (
-              <MEALLeadDashboard
-                activeSection={mealViewFromTab(effectiveTab)}
-                onSectionChange={(v) => setActiveTab(mealTabFromView(v))}
-              />
-            )}
-            {effectiveTab === "procurement" && (
-              <OperationsModule defaultSection="procurement" selectedEntity={selectedEntity} />
-            )}
-            {effectiveTab === "grants-assets" && (
-              <OperationsModule defaultSection="grants-assets" />
-            )}
-            {effectiveTab === "departments" && <GovernanceAndReports view="departments" />}
-            {effectiveTab === "forms" && <GovernanceAndReports view="forms" />}
-            {effectiveTab === "audit-logs" && (
-              <div className="space-y-6">
-                <ComplianceAuditView selectedEntity={selectedEntity} />
-                <GovernanceAndReports view="audit" />
-              </div>
-            )}
-            {effectiveTab === "notifications" && <GovernanceAndReports view="notifications" />}
-            {effectiveTab === "reporting" && <ReportingHub />}
-            {effectiveTab === "dept-performance" && <DepartmentalPerformance scope="org" />}
-            {effectiveTab === "cross-dept" && (
-              <div className="space-y-6">
-                <CrossDepartmentCoordination />
-                <UnifiedWorkflowPanel />
-              </div>
-            )}
-
-            {effectiveTab === "unassigned" && (
-              <div className="bg-card border border-border rounded-xl p-8 text-center space-y-3 max-w-lg mx-auto mt-8">
-                <h3 className="text-lg font-bold text-foreground">
-                  Account Pending Role Assignment
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Your account has not yet been assigned to an EMIS department or workspace role.
-                  Contact your administrator to complete onboarding.
-                </p>
-              </div>
-            )}
-
-            {effectiveTab !== "unassigned" &&
-              effectiveTab !== "superadmin-setup" &&
-              !isSuperAdminTab &&
-              !isExecTab &&
-              !isEaTab &&
-              !isRftTab &&
-              !isIctTab &&
-              !isEnrTab &&
-              !isHrTab &&
-              !isStaffTab &&
-              effectiveTab !== "operations" &&
-              effectiveTab !== "dashboard" &&
-              effectiveTab !== "emis-workflows" &&
-              effectiveTab !== "my-tasks" &&
-              effectiveTab !== "self-service" &&
-              !isVlcTab &&
-              !isFinanceTab &&
-              !isMealLeadTab &&
-              effectiveTab !== "policies" &&
-              effectiveTab !== "meal-module" &&
-              effectiveTab !== "procurement" &&
-              effectiveTab !== "grants-assets" &&
-              effectiveTab !== "departments" &&
-              effectiveTab !== "forms" &&
-              effectiveTab !== "audit-logs" &&
-              effectiveTab !== "notifications" &&
-              effectiveTab !== "reporting" &&
-              effectiveTab !== "dept-performance" &&
-              effectiveTab !== "cross-dept" && (
-                <div className="bg-card border border-border rounded-xl p-8 text-center space-y-4">
-                  <h3 className="text-lg font-bold text-foreground">Workspace Not Found</h3>
-                  <p className="text-sm text-muted-foreground">
-                    The requested view is not available for your role.
-                  </p>
-                  <button
-                    onClick={() => setActiveTab(defaultTabForRole(role))}
-                    className="px-4 py-2 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
-                  >
-                    Go to Your Dashboard
-                  </button>
+              {(effectiveTab === "operations" || effectiveTab === "dashboard") && (
+                <OperationsModule defaultSection="operations" selectedEntity={selectedEntity} />
+              )}
+              {effectiveTab === "emis-workflows" && (
+                <EMISWorkflowsDashboard onNavigate={(t: string) => setActiveTab(t)} />
+              )}
+              {effectiveTab === "my-tasks" && (
+                <MyTasksView
+                  selectedEntity={selectedEntity}
+                  onNavigate={(t: string) => setActiveTab(t)}
+                />
+              )}
+              {effectiveTab === "self-service" && !isExecLead && <EmployeeSelfService />}
+              {isVlcTab && (
+                <VlcLeadDashboard
+                  activeSection={vlcViewFromTab(effectiveTab)}
+                  onSectionChange={(v) => setActiveTab(vlcTabFromView(v))}
+                />
+              )}
+              {isFinanceTab && (
+                <FinanceLeadDashboard
+                  activeSection={financeViewFromTab(effectiveTab)}
+                  onSectionChange={(v) => setActiveTab(financeTabFromView(v))}
+                />
+              )}
+              {isStaffTab && (
+                <StaffDashboard activeSection={staffSection} onSectionChange={setStaffSection} />
+              )}
+              {isEaTab && (
+                <EaWorkspace
+                  activeSection={eaViewFromTab(effectiveTab)}
+                  onSectionChange={(v) => setActiveTab(eaTabFromView(v))}
+                />
+              )}
+              {isRftTab && (
+                <RegionalFieldTrainerDashboard
+                  activeSection={rftViewFromTab(effectiveTab)}
+                  onSectionChange={(v) => setActiveTab(rftTabFromView(v))}
+                />
+              )}
+              {effectiveTab === "policies" && <GovernanceAndReports view="policies" />}
+              {isHrTab && (
+                <HRLeadDashboard
+                  activeSection={hrViewFromTab(effectiveTab)}
+                  onSectionChange={(v) => setActiveTab(hrTabFromView(v))}
+                />
+              )}
+              {effectiveTab === "meal-module" && <MEALModule />}
+              {isIctTab && (
+                <IctMarketingLeadDashboard activeSection={ictViewFromTab(effectiveTab)} />
+              )}
+              {isEnrTab && (
+                <EnrollmentRecruitmentDashboard
+                  activeSection={enrollmentViewFromTab(effectiveTab)}
+                />
+              )}
+              {isMealLeadTab && (
+                <MEALLeadDashboard
+                  activeSection={mealViewFromTab(effectiveTab)}
+                  onSectionChange={(v) => setActiveTab(mealTabFromView(v))}
+                />
+              )}
+              {effectiveTab === "procurement" && (
+                <OperationsModule defaultSection="procurement" selectedEntity={selectedEntity} />
+              )}
+              {effectiveTab === "grants-assets" && (
+                <OperationsModule defaultSection="grants-assets" />
+              )}
+              {effectiveTab === "departments" && <GovernanceAndReports view="departments" />}
+              {effectiveTab === "forms" && <GovernanceAndReports view="forms" />}
+              {effectiveTab === "audit-logs" && (
+                <div className="space-y-6">
+                  <ComplianceAuditView selectedEntity={selectedEntity} />
+                  <GovernanceAndReports view="audit" />
                 </div>
               )}
+              {effectiveTab === "notifications" && <GovernanceAndReports view="notifications" />}
+              {effectiveTab === "reporting" && <ReportingHub />}
+              {effectiveTab === "dept-performance" && <DepartmentalPerformance scope="org" />}
+              {effectiveTab === "cross-dept" && (
+                <div className="space-y-6">
+                  <CrossDepartmentCoordination />
+                  <UnifiedWorkflowPanel />
+                </div>
+              )}
+
+              {effectiveTab === "unassigned" && (
+                <div className="bg-card border border-border rounded-xl p-8 text-center space-y-3 max-w-lg mx-auto mt-8">
+                  <h3 className="text-lg font-bold text-foreground">
+                    Account Pending Role Assignment
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Your account has not yet been assigned to an EMIS department or workspace role.
+                    Contact your administrator to complete onboarding.
+                  </p>
+                </div>
+              )}
+
+              {effectiveTab !== "unassigned" &&
+                effectiveTab !== "superadmin-setup" &&
+                !isSuperAdminTab &&
+                !isExecTab &&
+                !isEaTab &&
+                !isRftTab &&
+                !isIctTab &&
+                !isEnrTab &&
+                !isHrTab &&
+                !isStaffTab &&
+                effectiveTab !== "operations" &&
+                effectiveTab !== "dashboard" &&
+                effectiveTab !== "emis-workflows" &&
+                effectiveTab !== "my-tasks" &&
+                effectiveTab !== "self-service" &&
+                !isVlcTab &&
+                !isFinanceTab &&
+                !isMealLeadTab &&
+                effectiveTab !== "policies" &&
+                effectiveTab !== "meal-module" &&
+                effectiveTab !== "procurement" &&
+                effectiveTab !== "grants-assets" &&
+                effectiveTab !== "departments" &&
+                effectiveTab !== "forms" &&
+                effectiveTab !== "audit-logs" &&
+                effectiveTab !== "notifications" &&
+                effectiveTab !== "reporting" &&
+                effectiveTab !== "dept-performance" &&
+                effectiveTab !== "cross-dept" && (
+                  <div className="bg-card border border-border rounded-xl p-8 text-center space-y-4">
+                    <h3 className="text-lg font-bold text-foreground">Workspace Not Found</h3>
+                    <p className="text-sm text-muted-foreground">
+                      The requested view is not available for your role.
+                    </p>
+                    <button
+                      onClick={() => setActiveTab(defaultTabForRole(role))}
+                      className="px-4 py-2 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+                    >
+                      Go to Your Dashboard
+                    </button>
+                  </div>
+                )}
+            </Suspense>
           </div>
         </main>
 
         <footer className="border-t border-border bg-card py-3 sm:py-4">
-          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1.5 text-[11px] text-muted-foreground text-center">
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1.5 text-[11px] text-muted-foreground text-center">
             <span>© {new Date().getFullYear()} Edunite2Serve — Enterprise for Wholeness</span>
             <span>Integrated Management System</span>
           </div>

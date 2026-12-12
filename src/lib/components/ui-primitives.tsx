@@ -97,14 +97,16 @@ export function StatCard({
     muted: "text-muted-foreground",
   };
   return (
-    <div className="bg-card border border-border rounded-lg p-5 space-y-2">
+    <div className="bg-card border border-border rounded-xl min-w-0 p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[14px] font-medium text-muted-foreground uppercase tracking-wide">
-          {label}
-        </span>
-        {Icon && <Icon className={`w-5 h-5 ${toneText[tone]}`} />}
+        <span className="text-sm font-semibold text-muted-foreground">{label}</span>
+        {Icon && <Icon className={`size-9 rounded-lg bg-muted p-2 shrink-0 ${toneText[tone]}`} />}
       </div>
-      <div className={`text-[26px] font-bold leading-tight ${toneText[tone]}`}>{value}</div>
+      <div
+        className={`text-2xl sm:text-3xl tabular-nums break-words font-extrabold leading-tight ${toneText[tone]}`}
+      >
+        {value}
+      </div>
       {hint && <div className="text-[13px] text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -130,7 +132,7 @@ export function PageHeader({
       <div className="space-y-1.5 min-w-0">
         <h1 className="text-[22px] sm:text-[28px] font-bold text-foreground flex items-center gap-2 sm:gap-2.5 tracking-tight">
           {Icon && <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" />}
-          <span className="truncate">{title}</span>
+          <span className="break-words min-w-0">{title}</span>
         </h1>
         {description && (
           <p className="text-[14px] sm:text-[15px] text-muted-foreground max-w-2xl">
@@ -176,11 +178,11 @@ export function SectionCard({
             {title && (
               <h3 className="font-bold text-[18px] text-foreground flex items-center gap-2">
                 {Icon && <Icon className="w-5 h-5 text-primary shrink-0" />}
-                <span className="truncate">{title}</span>
+                <span className="break-words min-w-0">{title}</span>
               </h3>
             )}
             {description && (
-              <p className="text-[14px] text-muted-foreground truncate">{description}</p>
+              <p className="text-[14px] text-muted-foreground break-words">{description}</p>
             )}
           </div>
           {actions && (
@@ -215,17 +217,19 @@ export function SubTabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex border-b border-border overflow-x-auto no-scrollbar -mx-4 sm:mx-0 px-4 sm:px-0">
+    <div className="flex border-b border-border overflow-x-auto max-w-full">
       <div className="flex gap-1">
         {tabs.map((t) => {
           const isActive = active === t.id;
           return (
             <button
               key={t.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => onChange(t.id)}
               className={`px-3 sm:px-4 py-3 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${
                 isActive
-                  ? "border-primary text-primary"
+                  ? "border-primary text-primary bg-primary/5 rounded-t-lg"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -319,7 +323,7 @@ export function PrimaryButton(props: ButtonProps) {
         : "px-4 py-2.5 text-[15px]";
   return (
     <button
-      className={`rounded-md bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 w-full sm:w-auto ${sizeClass} ${className}`}
+      className={`rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 w-full sm:w-auto ${sizeClass} ${className}`}
       {...rest}
     >
       {icon}
@@ -338,7 +342,7 @@ export function SecondaryButton(props: ButtonProps) {
         : "px-3.5 py-2 text-[15px]";
   return (
     <button
-      className={`rounded-md bg-secondary text-secondary-foreground font-semibold hover:bg-secondary/80 transition-colors flex items-center justify-center gap-1.5 w-full sm:w-auto ${sizeClass} ${className}`}
+      className={`rounded-lg border border-border bg-card text-foreground font-semibold hover:bg-muted transition-colors flex items-center justify-center gap-1.5 w-full sm:w-auto ${sizeClass} ${className}`}
       {...rest}
     >
       {icon}

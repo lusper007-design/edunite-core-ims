@@ -12,7 +12,6 @@ import {
   CalendarClock,
   CheckSquare,
   FileText,
-  Clock,
   TrendingUp,
   ArrowRight,
   ClipboardList,
@@ -229,37 +228,35 @@ export function StaffOverview({ onNavigate }: { onNavigate: (t: StaffTab) => voi
       tab: "reports" as StaffTab,
     },
     {
-      label: "HR Forms Awaiting",
+      label: "HR forms to complete",
       value: data.hrFormsAwaiting,
       icon: ClipboardList,
       color: "bg-indigo-500 text-white",
       tab: "reports" as StaffTab,
     },
     {
-      label: "Work Plan Drafts",
+      label: "Work plans to finish",
       value: data.sowDrafts,
       icon: TrendingUp,
       color: "bg-brand-green text-white",
       tab: "scope-of-work" as StaffTab,
-    },
-    {
-      label: "Attendance This Week",
-      value: data.recentAttendance.length,
-      icon: Clock,
-      color: "bg-brand-gold text-white",
-      tab: "attendance" as StaffTab,
     },
   ];
 
   return (
     <div className="space-y-5">
       {/* Greeting — verified staff name, or email-derived display name */}
-      <div className="rounded-xl border border-border bg-gradient-to-br from-brand/5 to-brand-cyan/5 p-5">
+      <div className="emis-welcome">
         {loadingProfile ? (
           <h2 className="text-xl font-extrabold text-foreground">Loading your profile…</h2>
         ) : (
           <>
-            <h2 className="text-xl font-extrabold text-foreground">{displayName}</h2>
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+              Staff workspace
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Welcome, {displayName}
+            </h1>
             <p className="text-sm text-muted-foreground mt-1">
               {profile?.position || "Staff"}
               {profile?.department_name ? ` · ${profile.department_name}` : ""}
@@ -275,13 +272,17 @@ export function StaffOverview({ onNavigate }: { onNavigate: (t: StaffTab) => voi
           <button
             key={c.label}
             onClick={() => onNavigate(c.tab)}
-            className="rounded-xl border border-border bg-card p-4 text-left hover:border-primary/40 hover:shadow-sm transition-all group"
+            className="min-w-0 rounded-xl border border-border bg-card p-4 text-left hover:border-primary/40 hover:shadow-sm transition-all group"
           >
-            <div className={`w-9 h-9 rounded-lg ${c.color} flex items-center justify-center mb-2`}>
+            <div
+              className={`float-right ml-1 w-8 h-8 rounded-lg ${c.color} flex items-center justify-center mb-2`}
+            >
               <c.icon className="w-5 h-5" />
             </div>
-            <p className="text-2xl font-extrabold text-foreground">{loading ? "—" : c.value}</p>
-            <p className="text-xs text-muted-foreground">{c.label}</p>
+            <p className="text-3xl tabular-nums font-extrabold text-foreground">
+              {loading ? "—" : c.value}
+            </p>
+            <p className="clear-both pt-1 text-sm font-semibold text-muted-foreground">{c.label}</p>
           </button>
         ))}
       </div>
@@ -375,7 +376,7 @@ function QuickAction({
   return (
     <button
       onClick={onClick}
-      className="rounded-xl border border-border bg-card p-4 text-left hover:border-primary/40 hover:shadow-sm transition-all group"
+      className="min-w-0 rounded-xl border border-border bg-card p-4 text-left hover:border-primary/40 hover:shadow-sm transition-all group"
     >
       <Icon className="w-5 h-5 text-brand mb-2 group-hover:scale-110 transition-transform" />
       <p className="text-sm font-semibold text-foreground">{label}</p>
