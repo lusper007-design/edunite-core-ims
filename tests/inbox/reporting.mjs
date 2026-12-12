@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { fixture } from "./database.mjs";
+const { db, as, rpc } = await fixture();
+const report = {
+  title: "Weekly update",
+  kind: "Weekly report",
+  from: "2026-12-06",
+  to: "2026-12-11",
+  body: "Completed activities",
+  channel: "operational",
+  peer: "Lea",
+};
+async function upload(person, ext) {
+  await as(person);
+  const path = (
+    await db.query("select auth.uid()::text||'/'||gen_random_uuid()::text||'.'||$1 as path", [ext])
+  ).rows[0].path;
+  await db.query("insert into storage.objects(bucket_id,name) values ('emis-inbox',$1)", [path]);
+  return { path, filename: "Report." + ext };
+}
+async function canRead(person, file) {
+  await as(person);
+  return (
+    (await db.query("select name from storage.objects where name=$1", [file.path])).rows.length ===
+    1
+  );
+}
+const list = async (person) => (await rpc(person, "list")).reports;
+const file = await upload("Sam", "pdf");
+const { id } = await rpc("Sam", "draft", { ...report, body: "", files: [file] });
+assert.equal((await list("Lea")).length, 0);
+assert.equal(await canRead("Lea", file), false);
+await assert.rejects(rpc("Sam", "submit", { ...report, peer: "Other" }));
+await assert.rejects(rpc("Sam", "submit", { ...report, channel: "executive" }));
+await assert.rejects(rpc("Sam", "submit", { ...report, to: "2026-01-01" }));
+await rpc("Sam", "submit", { id });
+assert.equal(await canRead("Lea", file), true);
+await assert.rejects(rpc("Other", "history", { id }));
+await assert.rejects(rpc("Sam", "approve", { id }));
+await assert.rejects(rpc("Lea", "return", { id }));
+await rpc("Lea", "review", { id });
+await rpc("Lea", "comment", { id, body: "Clarify the date" });
+await rpc("Lea", "return", { id, body: "Update date" });
+await rpc("Sam", "resubmit", { id, body: "Corrected" });
+await rpc("Lea", "forward", { id, peer: "Val", channel: "operational" });
+await assert.rejects(rpc("Lea", "approve", { id }));
+await rpc("Val", "forward", { id, peer: "Eden", channel: "executive" });
+assert.equal(await canRead("Eden", file), true);
+await rpc("Eden", "approve", { id });
+await assert.rejects(rpc("Eden", "reject", { id, body: "Duplicate" }));
+for (const person of ["Sam", "Lea", "Val", "Eden"]) {
+  assert.equal((await list(person)).find((r) => r.id === id).state, "approved");
+  assert.equal((await rpc(person, "history", { id })).length, 9);
+}
+assert.equal(await canRead("Other", file), false);
+assert.equal((await list("Other")).length, 0);
+console.log(
+  "PASS draft → supervisor → department → executive, corrections, history, document permissions",
+);
+for (const [sender, via, final, channel, kind] of [
+  ["Sam", "Hari", "Eden", "hr", "Leave report"],
+  ["Lea", "Hari", "Eden", "hr", "Attendance summary"],
+  ["Lea", "Finn", "Eden", "operational", "Financial report"],
+  ["Val", "Mia", "Eden", "operational", "MEAL data"],
+  ["Tess", "Noel", "Val", "operational", "Field report"],
+  ["Pat", "Eden", null, "executive", "Meeting minutes"],
+]) {
+  const { id } = await rpc(sender, "submit", { ...report, peer: via, channel, kind });
+  if (final)
+    await rpc(via, "forward", {
+      id,
+      peer: final,
+      channel: final === "Val" ? "operational" : "executive",
+    });
+  await rpc(final ?? via, "accept", { id });
+  assert.equal((await list(sender)).find((r) => r.id === id).state, "accepted");
+  console.log("PASS", kind, sender, via, final ?? "");
+}
+const doc = await upload("Sam", "docx");
+await assert.rejects(rpc("Other", "send", { peer: "Eden", files: [doc] }));
+await rpc("Sam", "send", { peer: "Eden", files: [doc] });
+assert.equal(await canRead("Eden", doc), true);
+assert.equal(await canRead("Lea", doc), false);
+assert.equal((await rpc("Eden", "chat", { peer: "Sam" }))[0].files[0].path, doc.path);
+assert.ok((await rpc("Sam", "chat", { peer: "Eden" }))[0].read_at);
+await rpc("Eden", "send", { peer: "Sam", body: "Received" });
+assert.equal((await rpc("Sam", "chat", { peer: "Eden" })).length, 2);
+await assert.rejects(rpc("Sam", "send", { peer: "Other", files: [doc] }));
+await db.exec("reset role");
+assert.equal(
+  (
+    await db.query(
+      "select count(*)::int n from emis_notifications where record_type='inbox_chat' and read_at is not null",
+    )
+  ).rows[0].n,
+  2,
+);
+assert.equal(
+  (
+    await db.query(
+      "select count(*)::int n from emis_notifications where recipient_staff_id='Other'",
+    )
+  ).rows[0].n,
+  0,
+);
+const ccReport = await rpc("Lea", "submit", { ...report, peer: "Val", cc: "Finn" });
+await assert.rejects(rpc("Finn", "accept", ccReport));
+assert.equal((await rpc("Finn", "history", ccReport)).length, 1);
+await rpc("Val", "accept", ccReport);
+const consolidated = {
+  ...report,
+  kind: "Consolidated report",
+  channel: "executive",
+  peer: "Eden",
+  sources: [ccReport.id],
+};
+await assert.rejects(rpc("Finn", "submit", consolidated));
+const summary = await rpc("Val", "submit", consolidated);
+assert.equal((await list("Eden")).find((r) => r.id === summary.id).included, 1);
+await assert.rejects(rpc("Eden", "history", ccReport));
+await rpc("Eden", "reject", { ...summary, body: "Missing data" });
+assert.equal((await list("Val")).find((r) => r.id === summary.id).state, "rejected");
+console.log("PASS read-only copy, consolidated reports, rejection and source privacy");
+for (const sender of [
+  "Sam",
+  "Lea",
+  "Val",
+  "Eden",
+  "Hari",
+  "Mia",
+  "Finn",
+  "Tess",
+  "Noel",
+  "Pat",
+  "Other",
+]) {
+  for (const peer of (await rpc(sender, "list")).people.filter((p) => p.id !== sender)) {
+    const body = sender + " to " + peer.id;
+    await rpc(sender, "send", { peer: peer.id, body });
+    assert.equal((await rpc(peer.id, "summary")).messages, 1);
+    assert.equal((await rpc(peer.id, "chat", { peer: sender })).at(-1).body, body);
+    assert.equal((await rpc(peer.id, "summary")).messages, 0);
+  }
+}
+console.log("PASS 110 directed conversations with unread counts");
+await db.exec("reset role");
+await db.exec("update emis_staff_auth_bindings set is_active=false where staff_id='Eden'");
+await assert.rejects(rpc("Eden", "list"));
+assert.equal(await canRead("Eden", doc), false);
+console.log("PASS chat, receipts, notifications, rollback, revoked access");
+await db.close();

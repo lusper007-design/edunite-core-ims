@@ -21,7 +21,7 @@ import {
 } from "./meal-lead/MealLeadShared";
 import { MealLeadOverview } from "./meal-lead/MealLeadOverview";
 import { MealDataCollection } from "./meal-lead/MealDataCollection";
-import { MealLeadMessages } from "./meal-lead/MealLeadMessages";
+import {PrivateMessaging} from "./staff/PrivateMessaging";
 import { MealExecutiveReports } from "./meal-lead/MealExecutiveReports";
 import { MealFarmStewAssistant } from "./meal-lead/MealFarmStewAssistant";
 import { mealViewFromTab, mealTabFromView, type MealViewId } from "./meal-lead-apps";
@@ -105,7 +105,7 @@ export function MEALLeadDashboard({ activeSection, onSectionChange }: MEALLeadDa
       {view === "data" && (
         <MealDataCollection data={data} onRefresh={refresh} refreshing={refreshing} />
       )}
-      {view === "messages" && <MealLeadMessages data={data} onRefresh={refresh} />}
+      {view === "messages" && <PrivateMessaging />}
       {view === "exec" && <MealExecutiveReports data={data} onRefresh={refresh} onNavigate={nav} />}
       {view === "assistant" && <MealFarmStewAssistant data={data} onRefresh={refresh} />}
       {view === "programme" && <MealProgrammeWorkspace />}

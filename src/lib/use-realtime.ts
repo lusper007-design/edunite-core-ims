@@ -14,7 +14,7 @@
  *  - RLS governs what rows each user can see over the channel, so no extra
  *    filtering is needed here; the subscription is scoped by the user's own
  *    auth context.
- *  - Deduplicates subscriptions by channel name to avoid duplicate event
+ *  - Isolates subscribers by channel name to avoid losing other listeners during event
  *    processing.
  *  - Cleans up all subscriptions on unmount and handles reconnects
  *    automatically (Supabase client reconnects internally).
@@ -63,7 +63,7 @@ export function useRealtimeData(tables: RealtimeTable[], options: RealtimeOption
   useEffect(() => {
     if (!tables.length) return;
 
-    const channelName = `emis-realtime-${tables.join("-")}`;
+    const channelName = `emis-realtime-${tables.join("-")}-${crypto.randomUUID()}`;
 
     let disconnected = false;
 

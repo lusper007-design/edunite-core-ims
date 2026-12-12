@@ -1,0 +1,954 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCheck,
+  FileText,
+  Inbox as InboxIcon,
+  MessagesSquare,
+  Paperclip,
+  Plus,
+  Search,
+  Send,
+  X,
+  Download,
+  RefreshCw,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useRealtimeTable } from "../../use-realtime";
+import {
+  accept,
+  channels,
+  download,
+  errorText,
+  kinds,
+  needsAction,
+  pending,
+  request,
+  upload,
+  validate,
+  type Channel,
+  type Entry,
+  type Inbox,
+  type Person,
+  type Report,
+} from "./transport";
+
+export type Focus = { mode: "chat" | "reports"; id?: string };
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+const label: Record<string, string> = {
+  submit: "Submitted",
+  draft: "Draft saved",
+  review: "Under review",
+  approve: "Approved",
+  reject: "Rejected",
+  accept: "Accepted",
+  return: "Returned",
+  comment: "Comment",
+  resubmit: "Resubmitted",
+  forward: "Forwarded",
+};
+const name = (box: Inbox, id: string) =>
+  box.people.find((p) => p.id === id)?.name ?? "Former staff member";
+const updateBell = () => window.dispatchEvent(new Event("emis-inbox-read"));
+const button =
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50";
+const field = "w-full min-w-0 rounded-lg border bg-card px-3 py-2 text-sm";
+const muted = "text-sm text-muted-foreground";
+
+function useRefresh(refresh: () => void, delay: number) {
+  useRealtimeTable("emis_notifications", {
+    onChange: refresh,
+    onReconnect: refresh,
+    initialSync: false,
+  });
+  useEffect(() => {
+    const run = () => {
+      if (!document.hidden) refresh();
+    };
+    run();
+    const id = setInterval(run, delay);
+    document.addEventListener("visibilitychange", run);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", run);
+    };
+  }, [refresh, delay]);
+}
+
+function RoutePicker({
+  box,
+  channel,
+  change,
+  peer,
+  choose,
+  exclude = [],
+}: {
+  box: Inbox;
+  channel: Channel;
+  change: (c: Channel) => void;
+  peer: string;
+  choose: (p: string) => void;
+  exclude?: string[];
+}) {
+  const people = box.people.filter((p) => p.routes.includes(channel) && !exclude.includes(p.id));
+  return (
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <label className="min-w-0">
+        Channel
+        <select
+          className={field}
+          value={channel}
+          onChange={(e) => change(e.target.value as Channel)}
+        >
+          {Object.entries(channels)
+            .filter(([key]) =>
+              box.people.some((p) => p.routes.includes(key as Channel) && !exclude.includes(p.id)),
+            )
+            .map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label className="min-w-0">
+        Send to
+        <select className={field} value={peer} onChange={(e) => choose(e.target.value)} required>
+          <option value="">Select recipient</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} · {p.position || p.department}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+function Compose({
+  box,
+  report,
+  contact,
+  done,
+  entries,
+}: {
+  box: Inbox;
+  report?: Report | undefined;
+  contact?: Person | undefined;
+  done: (id: string) => void;
+  entries: Entry[];
+}) {
+  const [body, setBody] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [action, setAction] = useState("comment");
+  const [cc, setCC] = useState("");
+  const [sources, setSources] = useState<string[]>([]);
+  const sourceOptions = box.reports.filter(
+    (r) =>
+      r.reviewer === box.me &&
+      r.channel === "operational" &&
+      ["accepted", "approved"].includes(r.state),
+  );
+  const [title, setTitle] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const reviewing = report?.reviewer === box.me && pending(report);
+  const author = report?.author === box.me;
+  const draft = author && report?.state === "draft";
+  const fresh = !contact && !report;
+  const exclude = report
+    ? [
+        report.author,
+        box.me,
+        report.copied ?? "",
+        ...entries.flatMap((e) => (e.action === "forward" ? [e.actor] : [])),
+      ]
+    : [box.me];
+  const routingBox =
+    report?.channel === "hr"
+      ? {
+          ...box,
+          people: box.people.map((person) => ({
+            ...person,
+            routes: person.routes.filter((c) => c !== "operational"),
+          })),
+        }
+      : box;
+  const eligible = routingBox.people.filter((p) => !exclude.includes(p.id) && p.routes.length);
+  const initial =
+    (Object.keys(channels) as Channel[]).find((c) => eligible.some((p) => p.routes.includes(c))) ??
+    "operational";
+  const first = (c: Channel) => {
+    const recipients = eligible.filter((p) => p.routes.includes(c));
+    return recipients.length === 1 ? recipients[0]!.id : "";
+  };
+  const [channel, setChannel] = useState<Channel>(initial);
+  const [peer, setPeer] = useState(first(initial));
+  const [kind, setKind] = useState(kinds[initial][0]!);
+  const change = (ch: Channel) => {
+    setCC("");
+    setSources([]);
+    setChannel(ch);
+    setKind(kinds[ch][0]!);
+    setPeer(first(ch));
+  };
+  const fileInput = useRef<HTMLInputElement>(null);
+  const op = contact
+    ? "send"
+    : fresh || draft
+      ? "submit"
+      : author && report?.state === "returned"
+        ? "resubmit"
+        : action;
+  if (
+    report &&
+    !reviewing &&
+    (!author || (!pending(report) && !draft && report.state !== "returned"))
+  )
+    return (
+      <div className="border-t p-4 text-center text-sm capitalize text-muted-foreground">
+        {report.state} · Read only
+      </div>
+    );
+  if (fresh && !eligible.length)
+    return (
+      <p className="p-6 text-sm">
+        No reporting relationship is configured. Ask your Super Admin to assign a recipient in
+        Organisation &amp; Access.
+      </p>
+    );
+  async function perform(command: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await request<{ id: string }>(command, {
+        id: report?.id,
+        cc,
+        sources,
+        peer: contact?.id ?? peer,
+        channel,
+        body: body.trim(),
+        kind,
+        title: title.trim(),
+        from,
+        to,
+        files: await upload(files),
+      });
+      setBody("");
+      setFiles([]);
+      setAction("comment");
+      done(saved.id);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const picker = (
+    <RoutePicker
+      box={routingBox}
+      channel={channel}
+      change={change}
+      peer={peer}
+      choose={(p) => {
+        setPeer(p);
+        setCC("");
+      }}
+      exclude={exclude}
+    />
+  );
+  return (
+    <form
+      className={fresh ? "p-4 sm:p-6" : "border-t bg-card p-3"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void perform((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") || op);
+      }}
+    >
+      <fieldset disabled={busy} className="min-w-0 space-y-3 text-sm font-semibold">
+        {fresh && (
+          <>
+            <h2 className="text-xl font-bold">New report</h2>
+            {picker}
+            {eligible.some((p) => p.id !== peer && p.routes.includes(channel)) && (
+              <label className="block">
+                Copy to
+                <select value={cc} onChange={(e) => setCC(e.target.value)} className={field}>
+                  <option value="">No additional recipient</option>
+                  {eligible
+                    .filter((p) => p.id !== peer && p.routes.includes(channel))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} · Read only
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            {channel === "executive" && sourceOptions.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-primary">
+                  Consolidate reviewed reports ({sources.length})
+                </summary>
+                <p className="my-2 text-xs text-muted-foreground">
+                  Select sources for your summary. Original files stay private.
+                </p>
+                <div className="max-h-36 overflow-auto">
+                  {sourceOptions.map((r) => (
+                    <label className="flex items-center gap-2 p-1" key={r.id}>
+                      <input
+                        type="checkbox"
+                        checked={sources.includes(r.id)}
+                        onChange={(e) =>
+                          setSources(
+                            e.target.checked
+                              ? [...sources, r.id]
+                              : sources.filter((id) => id !== r.id),
+                          )
+                        }
+                      />
+                      {r.title} · {name(box, r.author)}
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="my-2 text-primary underline"
+                  onClick={() => {
+                    setBody(
+                      sourceOptions
+                        .filter((r) => sources.includes(r.id))
+                        .map((r) => r.title + " (" + r.from_date + " – " + r.to_date + ")")
+                        .join("\n") +
+                        "\n" +
+                        body,
+                    );
+                  }}
+                >
+                  Add headings to summary
+                </button>
+              </details>
+            )}
+            <label className="block">
+              Report type
+              <select className={field} value={kind} onChange={(e) => setKind(e.target.value)}>
+                {kinds[channel].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              Title
+              <input
+                className={field}
+                required
+                minLength={2}
+                maxLength={180}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="min-w-0">
+                From
+                <input
+                  className={field}
+                  type="date"
+                  value={from}
+                  required
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label className="min-w-0">
+                To
+                <input
+                  className={field}
+                  type="date"
+                  min={from}
+                  required
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+            </div>
+          </>
+        )}
+        {reviewing && (
+          <label className="block">
+            Review action
+            <select className={field} value={action} onChange={(e) => setAction(e.target.value)}>
+              <option value="comment">Comment</option>
+              {report.state !== "reviewing" && <option value="review">Begin review</option>}
+              <option value="return">Return for correction</option>
+              <option value="accept">Accept report</option>
+              {eligible.length > 0 && <option value="forward">Forward for review</option>}
+              <option value="approve">Approve report</option>
+              <option value="reject">Reject report</option>
+            </select>
+          </label>
+        )}
+        {action === "forward" && picker}
+        {files.map((f, i) => (
+          <button
+            type="button"
+            className="flex max-w-full items-center gap-2 rounded-lg bg-muted px-3 py-1.5"
+            key={i}
+            onClick={() => setFiles(files.filter((_, j) => i !== j))}
+          >
+            <span className="truncate">{f.name}</span>
+            <X className="size-4 shrink-0" />
+          </button>
+        ))}
+        <textarea
+          className={field + " resize-y font-normal"}
+          aria-label={contact ? "Message" : "Report or feedback"}
+          maxLength={8000}
+          rows={fresh ? 5 : 2}
+          placeholder={
+            contact
+              ? "Type a message"
+              : fresh
+                ? "Write a summary or attach a document"
+                : "Write a note…"
+          }
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e) => {
+            if (contact && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="file"
+            hidden
+            multiple
+            accept={accept}
+            ref={fileInput}
+            onChange={(e) => {
+              try {
+                const next = [...files, ...Array.from(e.target.files ?? [])];
+                validate(next);
+                setFiles(next);
+                setError("");
+              } catch (err) {
+                setError(errorText(err));
+              }
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className="mr-auto flex items-center gap-1 rounded-lg p-2 hover:bg-muted"
+            title="Up to 5 files, 15 MB each"
+            aria-label="Attach documents"
+            onClick={() => fileInput.current?.click()}
+          >
+            <Paperclip className="size-5" />
+            <span className="hidden sm:inline">Attach</span>
+          </button>
+          {(fresh || draft) && (
+            <button type="submit" value="draft" className="rounded-lg border px-3 py-2">
+              Save draft
+            </button>
+          )}
+          <button
+            type="submit"
+            value={op}
+            className={button}
+            disabled={
+              busy ||
+              (!body.trim() && !files.length && ["send", "comment", "resubmit"].includes(op)) ||
+              (!body.trim() && ["reject", "return"].includes(op))
+            }
+          >
+            {busy
+              ? "Saving…"
+              : (
+                  {
+                    send: "Send",
+                    submit: "Submit",
+                    resubmit: "Resubmit",
+                    review: "Begin review",
+                    comment: "Reply",
+                    return: "Return",
+                    accept: "Accept",
+                    approve: "Approve",
+                    reject: "Reject",
+                    forward: "Forward",
+                  } as Record<string, string>
+                )[op]}
+            <Send className="size-4" />
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </fieldset>
+    </form>
+  );
+}
+
+function Thread({
+  box,
+  report,
+  contact,
+  refresh,
+  back,
+}: {
+  box: Inbox;
+  report?: Report | undefined;
+  contact?: Person | undefined;
+  refresh: () => void;
+  back: () => void;
+}) {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [error, setError] = useState("");
+  const [earlier, setEarlier] = useState<Entry[]>([]);
+  const [hasOlder, setOlder] = useState(true);
+  const limit = 60;
+  const [ready, setReady] = useState(false);
+  const area = useRef<HTMLDivElement>(null);
+  const serial = useRef(0);
+  const load = useCallback(async () => {
+    if (document.hidden) return;
+    const token = ++serial.current;
+    try {
+      const data = await request<Entry[]>(contact ? "chat" : "history", {
+        id: report?.id,
+        peer: contact?.id,
+        limit,
+      });
+      if (token !== serial.current) return;
+      setEntries((prev) => {
+        if (!contact || !prev.length || !data.length) return data;
+        const overlap = prev.findIndex((e) => e.id === data[0]?.id);
+        return overlap > 0 ? [...prev.slice(0, overlap), ...data] : data;
+      });
+      setReady(true);
+      setError("");
+    } catch (e) {
+      if (token === serial.current) setError(errorText(e));
+    }
+  }, [contact?.id, report?.id]);
+  useRefresh(load, 12000);
+  const last = entries.at(-1)?.id;
+  useEffect(() => {
+    if (ready) {
+      updateBell();
+      refresh();
+    }
+  }, [ready, refresh, last]);
+  useEffect(() => {
+    if (area.current) area.current.scrollTop = area.current.scrollHeight;
+  }, [last]);
+  const done = () => {
+    void load();
+    refresh();
+  };
+  return (
+    <div className="flex h-[min(76dvh,800px)] min-h-[29rem] min-w-0 flex-col">
+      <div className="flex items-center gap-2 border-b px-3 py-3">
+        <button onClick={back} className="rounded-lg p-2 hover:bg-muted" aria-label="Back to list">
+          <ArrowLeft className="size-5" />
+        </button>
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-bold">{contact?.name ?? report?.title}</h3>
+          <p className="break-words text-xs text-muted-foreground">
+            {contact
+              ? [contact.position, contact.department].filter(Boolean).join(" · ")
+              : report &&
+                [report.kind, report.state, report.from_date + " – " + report.to_date].join(" · ")}
+          </p>
+          {report && (
+            <p className="text-xs text-muted-foreground">
+              {name(box, report.author)} → {name(box, report.reviewer)}
+              {report.copied ? " · Copy to " + name(box, report.copied) : ""}
+              {report.included ? " · " + report.included + " sources" : ""}
+            </p>
+          )}
+        </div>
+      </div>
+      <div
+        ref={area}
+        className="min-h-28 flex-1 space-y-3 overflow-y-auto bg-muted/60 p-3 sm:p-5"
+        role="log"
+      >
+        {contact && entries.length >= limit && hasOlder && (
+          <button
+            className={muted}
+            onClick={async () => {
+              const first = earlier[0] ?? entries[0];
+              if (!first) return;
+              try {
+                const more = await request<Entry[]>("chat", {
+                  peer: contact.id,
+                  before: first.created,
+                  beforeId: first.id,
+                });
+                setEarlier([...more, ...earlier]);
+                setOlder(more.length === limit);
+              } catch (err) {
+                toast.error(errorText(err));
+              }
+            }}
+          >
+            Earlier messages
+          </button>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {!error && entries.length === 0 && (
+          <p className="py-5 text-center text-sm text-muted-foreground">
+            {ready ? "Start the conversation" : "Loading…"}
+          </p>
+        )}
+        {[...earlier, ...entries].map((e) => {
+          const mine = e.actor === box.me;
+          return (
+            <div
+              key={e.id}
+              className={`w-fit max-w-[88%] rounded-2xl border px-3 py-2 shadow-xs sm:max-w-[78%] ${mine ? "ml-auto rounded-br-sm border-teal-200 bg-teal-50 text-slate-900 dark:border-teal-700 dark:bg-teal-900 dark:text-white" : "rounded-bl-sm bg-card"}`}
+            >
+              {e.action && (
+                <div className="mb-1 text-xs font-bold">
+                  {name(box, e.actor)} · {label[e.action]}
+                  {e.action === "forward" && e.target ? " to " + name(box, e.target) : ""}
+                </div>
+              )}
+              <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{e.body}</p>
+              {e.files?.map((f) => (
+                <button
+                  type="button"
+                  className="my-1 flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card p-2 text-left text-sm text-foreground"
+                  key={f.path}
+                  onClick={() => void download(f).catch((err) => toast.error(errorText(err)))}
+                >
+                  <FileText className="size-5 shrink-0" />
+                  <span className="min-w-0 flex-1 break-all">{f.filename}</span>
+                  <Download className="size-4 shrink-0" />
+                </button>
+              ))}
+              <div className="mt-1 flex items-center justify-end gap-1 text-[11px] opacity-80">
+                {stamp(e.created)}
+                {contact &&
+                  mine &&
+                  (e.read_at ? (
+                    <CheckCheck aria-label="Read" className="size-4 text-sky-600" />
+                  ) : (
+                    <Check aria-label="Sent" className="size-4" />
+                  ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {ready && (
+        <div className="max-h-[48%] overflow-auto">
+          <Compose box={box} report={report} contact={contact} done={done} entries={entries} />
+        </div>
+      )}
+    </div>
+  );
+}
+export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus }) {
+  const [mode, setMode] = useState(focus.mode);
+  const [selected, select] = useState(focus.id ?? "");
+  const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [box, setBox] = useState<Inbox>();
+  const [error, setError] = useState("");
+  const serial = useRef(0);
+  const refresh = useCallback(async () => {
+    const token = ++serial.current;
+    try {
+      const data = await request<Inbox>("list");
+      if (token === serial.current) {
+        setBox(data);
+        setError("");
+      }
+    } catch (e) {
+      if (token === serial.current) {
+        setError(errorText(e));
+        if (e instanceof Error && e.name === "AccessDenied") setBox(undefined);
+      }
+    }
+  }, []);
+  useRefresh(refresh, 20000);
+  if (!box)
+    return (
+      <div className="rounded-xl border bg-card p-6 text-sm">
+        {error || "Opening inbox…"}
+        {error && (
+          <button className="ml-3 text-primary underline" onClick={refresh}>
+            Retry
+          </button>
+        )}
+      </div>
+    );
+  const chat = mode === "chat";
+  const contact = chat ? box.people.find((p) => p.id === selected) : undefined;
+  const report = !chat ? box.reports.find((r) => r.id === selected) : undefined;
+  const stats = new Map(box.chats.map((c) => [c.person, c]));
+  const people = box.people
+    .filter((p) => p.id !== box.me)
+    .sort((a, b) => (stats.get(b.id)?.latest ?? "").localeCompare(stats.get(a.id)?.latest ?? ""));
+  const matches = (...parts: unknown[]) =>
+    parts.join(" ").toLowerCase().includes(search.trim().toLowerCase());
+  const contacts = people.filter((p) => matches(p.name, p.department, p.position));
+  const reports = box.reports.filter(
+    (r) =>
+      matches(r.title, r.kind, name(box, r.author), name(box, r.reviewer), r.state) &&
+      (filter === "All" ||
+        (filter === "To do" && needsAction(r, box.me)) ||
+        (filter === "Sent" && r.author === box.me && r.state !== "draft") ||
+        (filter === "Drafts" && r.state === "draft") ||
+        (filter === "Closed" && ["accepted", "approved", "rejected"].includes(r.state))),
+  );
+  const tabs = [
+    ["reports", "Reports", InboxIcon, box.reports.filter((r) => needsAction(r, box.me)).length],
+    ["chat", "Messages", MessagesSquare, box.chats.reduce((n, c) => n + c.unread, 0)],
+  ] as const;
+  const row = (active: boolean) =>
+    "flex w-full min-w-0 items-center gap-3 border-l-[3px] px-3 py-3 text-left hover:bg-muted " +
+    (active ? "border-primary bg-primary/10" : "border-transparent");
+  return (
+    <section className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
+      {error && (
+        <p role="alert" className="px-4 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-1 border-b p-2">
+        {tabs.map(([id, title, Icon, count]) => (
+          <button
+            key={id}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-bold text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground sm:px-4"
+            aria-pressed={mode === id}
+            onClick={() => {
+              setMode(id);
+              select("");
+              setSearch("");
+              setFilter("All");
+            }}
+          >
+            <Icon className="size-4" />
+            {title}
+            {count > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+                {count}
+              </span>
+            )}
+          </button>
+        ))}
+        <button
+          className="ml-auto rounded-lg p-2 hover:bg-muted"
+          aria-label="Refresh inbox"
+          onClick={refresh}
+        >
+          <RefreshCw className="size-4" />
+        </button>
+        {!chat && (
+          <button className={button} onClick={() => select("new")}>
+            <Plus className="size-4" />
+            New report
+          </button>
+        )}
+      </div>
+      <div className="grid min-w-0 md:grid-cols-[minmax(16rem,30%)_minmax(0,1fr)]">
+        <div className={`min-w-0 border-r ${selected ? "hidden md:block" : ""}`}>
+          <div className="space-y-2 border-b p-3">
+            <label className="flex items-center gap-2 rounded-lg bg-muted px-3">
+              <Search className="size-4" />
+              <input
+                className="h-10 min-w-0 flex-1 bg-transparent text-sm"
+                aria-label="Search inbox"
+                type="search"
+                placeholder={chat ? "Find a colleague" : "Find a report"}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            {!chat && (
+              <div className="flex flex-wrap gap-1">
+                {["All", "To do", "Sent", "Drafts", "Closed"].map((f) => (
+                  <button
+                    className="rounded-md px-2 py-1.5 text-xs font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                    key={f}
+                    aria-pressed={filter === f}
+                    onClick={() => setFilter(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="max-h-[62dvh] divide-y overflow-auto">
+            {chat
+              ? contacts.map((p) => (
+                  <button
+                    key={p.id}
+                    className={row(p.id === selected)}
+                    onClick={() => select(p.id)}
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-100 text-sm font-extrabold text-teal-900">
+                      {p.name
+                        .split(" ")
+                        .map((w) => w[0])
+                        .slice(0, 2)
+                        .join("")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <strong className="block truncate text-sm">{p.name}</strong>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {p.position || p.department}
+                      </span>
+                    </span>
+                    {!!stats.get(p.id)?.unread && (
+                      <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
+                        {stats.get(p.id)?.unread}
+                      </span>
+                    )}
+                  </button>
+                ))
+              : reports.map((r) => (
+                  <button
+                    key={r.id}
+                    className={row(r.id === selected)}
+                    onClick={() => select(r.id)}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {r.author === box.me ? "To " + name(box, r.reviewer) : name(box, r.author)}
+                      </span>
+                      <strong className="my-1 block truncate text-sm">{r.title}</strong>
+                      <span className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                        <span
+                          className={
+                            needsAction(r, box.me)
+                              ? "font-bold text-primary capitalize"
+                              : "capitalize"
+                          }
+                        >
+                          {r.state}
+                        </span>
+                        <span className="text-muted-foreground">{stamp(r.updated)}</span>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+            {!(chat ? contacts.length : reports.length) && (
+              <p className="p-6 text-center text-sm text-muted-foreground">
+                {search ? "No matches" : chat ? "No available contacts" : "No reports here yet"}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className={`min-w-0 ${!selected ? "hidden md:block" : ""}`}>
+          {selected === "new" && !chat ? (
+            <>
+              <button
+                className="ml-4 mt-3 flex items-center gap-2 text-sm"
+                onClick={() => select("")}
+              >
+                <ArrowLeft className="size-4" />
+                Cancel
+              </button>
+              <Compose
+                box={box}
+                entries={[]}
+                done={(id) => {
+                  setFilter("All");
+                  setSearch("");
+                  refresh();
+                  select(id);
+                }}
+              />
+            </>
+          ) : report || contact ? (
+            <Thread
+              key={mode + selected}
+              contact={contact}
+              report={report}
+              box={box}
+              back={() => select("")}
+              refresh={refresh}
+            />
+          ) : (
+            <div className="flex min-h-80 flex-col items-center justify-center gap-3 p-4 text-center text-muted-foreground">
+              <MessagesSquare className="size-10" />
+              <p className="text-sm">
+                {selected
+                  ? "This item is unavailable."
+                  : chat
+                    ? "Choose a colleague to start a conversation."
+                    : "Select a report to view its history."}
+              </p>
+              {selected && (
+                <button className={button} onClick={() => select("")}>
+                  Back
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function TeamActions({ open }: { open: (to: Focus) => void }) {
+  const [counts, setCounts] = useState<number[]>([]);
+  const load = useCallback(async () => {
+    try {
+      const data = await request<{ reports: number; messages: number }>("summary");
+      setCounts([data.reports, data.messages]);
+    } catch {
+      setCounts([]);
+    }
+  }, []);
+  useRefresh(load, 60000);
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+      {(
+        [
+          ["Reports", "Awaiting action", InboxIcon, "reports", "bg-sky-100 text-sky-800"],
+          ["Messages", "Unread", MessagesSquare, "chat", "bg-teal-100 text-teal-800"],
+          ["New report", "Choose a recipient", Plus, "reports", "bg-violet-100 text-violet-800"],
+        ] as const
+      ).map(([title, desc, Icon, mode, tone], i) => (
+        <button
+          key={title}
+          onClick={() => open(i === 2 ? { mode, id: "new" } : { mode })}
+          className={`flex min-w-0 items-center gap-2 rounded-xl border bg-card p-3 text-left hover:border-primary sm:gap-3 sm:p-4 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
+        >
+          <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
+            <Icon className="size-5" />
+          </span>
+          <span className="min-w-0">
+            <strong className="block text-sm">{title}</strong>
+            <span className="block text-xs text-muted-foreground">
+              {i === 2 ? desc : counts[i] !== undefined ? desc + " · " + counts[i] : ""}
+            </span>
+          </span>
+          <ArrowRight className="ml-auto hidden size-4 text-muted-foreground sm:block" />
+        </button>
+      ))}
+    </div>
+  );
+}

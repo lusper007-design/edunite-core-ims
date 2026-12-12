@@ -3,7 +3,7 @@
  *
  * Four clickable statistics that reflect actual saved records, each navigating
  * to its application:
- *  - Data Requests Sent       — messages the MEAL Lead sent to Departmental Leads
+ *  - Messages sent       — messages the MEAL Lead sent to Departmental Leads
  *  - Responses Received       — operational reports received from Departmental Leads
  *  - Reports Awaiting Executive Review — the MEAL Lead's executive reports under review
  *  - Reports Submitted        — total executive reports the MEAL Lead has submitted
@@ -34,24 +34,13 @@ export function MealLeadOverview({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-[22px] sm:text-[28px] font-bold text-foreground tracking-tight">
-            MEAL Lead Overview
-          </h1>
-          <p className="text-[14px] text-muted-foreground mt-1">
-            Data collection, departmental messaging, executive reporting, and FARM STEW assistant
-            reporting at a glance.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <h2 className="text-lg font-extrabold">Monitoring & evaluation</h2>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <button onClick={() => onNavigate("messages")} className="text-left">
           <StatCard
-            label="Data Requests Sent"
+            label="Messages sent"
             value={data.sentMessageCount}
-            hint="Messages to Departmental Leads"
+
             icon={MessageSquare}
             tone="info"
           />

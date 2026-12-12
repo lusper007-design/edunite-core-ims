@@ -1,3 +1,4 @@
+import { ConnectedInbox, TeamActions } from "./inbox/ConnectedInbox";
 import type { Section } from "./exec-lead/execShared";
 import { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -384,6 +385,17 @@ function ShellWithAuth() {
     effectiveTab !== "superadmin-setup" &&
     (navStack.length > 0 || effectiveTab !== homeTab);
 
+  const inInbox = /^inbox-(reports|chat)(:.+)?$/.test(effectiveTab);
+  const inboxId = effectiveTab.split(":").slice(1).join(":");
+  const isHome =
+    effectiveTab === homeTab ||
+    effectiveTab.endsWith("-overview") ||
+    effectiveTab === "super-admin";
+  const showTeamActions =
+    isHome &&
+    !inInbox &&
+    (effectiveTab !== "staff-dashboard" || staffSection === "overview") &&
+    canAccessTab("inbox-reports", role);
   const isSuperAdminTab =
     isSuperAdmin && (effectiveTab === "super-admin" || effectiveTab.startsWith("admin-"));
   const isExecTab =
@@ -450,15 +462,29 @@ function ShellWithAuth() {
         />
 
         <main id="workspace" tabIndex={-1} className="emis-workspace flex-1 w-full min-w-0">
-          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
             {showBack && (
               <BackButton
                 label={navStack.length > 0 ? "Back" : "Back to dashboard"}
                 onClick={goBack}
               />
             )}
-            {dashboardDepartment && !isStaffTab && !isSuperAdminTab && (
+            {isHome && dashboardDepartment && !isStaffTab && !isSuperAdminTab && (
               <DashboardWelcomeBanner department={dashboardDepartment} />
+            )}
+            {showTeamActions && (
+              <TeamActions
+                open={({ mode, id }) => setActiveTab("inbox-" + mode + (id ? ":" + id : ""))}
+              />
+            )}
+            {inInbox && (
+              <ConnectedInbox
+                key={effectiveTab}
+                focus={{
+                  mode: effectiveTab.startsWith("inbox-chat") ? "chat" : "reports",
+                  ...(inboxId ? { id: inboxId } : {}),
+                }}
+              />
             )}
             <Suspense
               fallback={
@@ -634,7 +660,8 @@ function ShellWithAuth() {
                 </div>
               )}
 
-              {effectiveTab !== "unassigned" &&
+              {!inInbox &&
+                effectiveTab !== "unassigned" &&
                 effectiveTab !== "superadmin-setup" &&
                 !isSuperAdminTab &&
                 !isExecTab &&

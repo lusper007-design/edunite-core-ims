@@ -72,7 +72,7 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
       hint: "Needs review",
     },
     {
-      label: "Monthly Attendance Reports",
+      label: "Attendance reports",
       count: monthlyReports,
       icon: CalendarClock,
       tone: "neutral",
@@ -96,7 +96,7 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
       hint: "Form submissions",
     },
     {
-      label: "Unresolved Staff Grievances",
+      label: "Open grievances",
       count: unresolvedGrievances,
       icon: MessagesSquare,
       tone: "warning",
@@ -107,7 +107,7 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <h2 className="text-lg font-extrabold">People & attendance</h2><div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         {cards.map((c) => {
           const Icon = c.icon;
           const toneText: Record<string, string> = {
@@ -125,7 +125,7 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
             >
               <div className="flex items-center justify-between">
                 <Icon
-                  className={`w-5 h-5 sm:w-6 sm:h-6 ${toneText[c.tone] ?? "text-foreground"}`}
+                  className={`size-9 rounded-lg bg-muted p-2 ${toneText[c.tone] ?? "text-foreground"}`}
                 />
               </div>
               <div
@@ -136,7 +136,7 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
               <div className="text-sm sm:text-sm font-semibold text-muted-foreground leading-snug">
                 {c.label}
               </div>
-              <div className="text-sm text-muted-foreground/80">{c.hint}</div>
+
             </button>
           );
         })}

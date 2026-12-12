@@ -15,12 +15,24 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { useIMS, BRAND_LOGO_URL } from "../ims-context";
 import { SystemNotification, UserRole } from "../ims-types";
 import { displayNameFromEmail, initialsFromDisplayName } from "../display-name";
-import { Bell, Home, LogOut, CheckCheck, Sun, Moon, UserRound, FileText } from "lucide-react";
+import {
+  MessagesSquare,
+  Inbox,
+  Bell,
+  Home,
+  LogOut,
+  CheckCheck,
+  Sun,
+  Moon,
+  UserRound,
+  FileText,
+} from "lucide-react";
 import {
   canAccessTab,
   resolveLauncherModules,
   isRegularStaffRole,
   isExecutiveRole,
+  isHRRole,
 } from "./launcher-modules";
 import { STAFF_APPS } from "./staff-apps";
 import type { StaffTab } from "./staff/StaffDashboard";
@@ -240,12 +252,20 @@ export function IMSNavbar({
       add({ id: "policies", label: "Policies", icon: FileText, tile: "bg-amber-600 text-white" });
   }
 
+  add({ id: "inbox-reports", label: "Report inbox", icon: Inbox, tile: "bg-blue-700 text-white" });
+  if (!apps.some((a) => a.label === "Messages"))
+    add({
+      id: "inbox-chat",
+      label: "Messages",
+      icon: MessagesSquare,
+      tile: "bg-teal-700 text-white",
+    });
   // Deep-link a live (server-persisted) notification to the dashboard
   // application that holds its associated record, and mark it read. Reading
   // never deletes it — the row stays in history for auditing.
   const handleLiveNotifClick = (n: LiveNotification) => {
     liveNotifs.markRead(n.notification_id);
-    const target = notificationNavTarget(n);
+    const target = notificationNavTarget(n, { hr: isHRRole(role), executive: isExec });
     if (target.staffSection && onNavigateStaffSection) {
       onNavigateStaffSection(target.staffSection as StaffTab);
     } else {
@@ -300,7 +320,10 @@ export function IMSNavbar({
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => setNotifOpen((o) => !o)}
+                  onClick={() => {
+                    if (!notifOpen) void liveNotifs.refresh();
+                    setNotifOpen((o) => !o);
+                  }}
                   className="relative p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                   aria-label="Notifications"
                   aria-expanded={notifOpen}
@@ -382,11 +405,10 @@ export function IMSNavbar({
                 {liveNotifs.notifications.length > 0 && (
                   <div className="border-t border-border">
                     <div className="px-4 py-2 bg-muted/30 text-[10px] font-bold uppercase tracking-wide text-muted-foreground flex items-center justify-between">
-                      <span>Live Updates</span>
-                      <span className="text-primary normal-case font-semibold">Real-time</span>
+                      <span>Inbox updates</span>
                     </div>
                     <div className="divide-y divide-border">
-                      {liveNotifs.notifications.slice(0, 6).map((n) => (
+                      {liveNotifs.notifications.map((n) => (
                         <button
                           key={n.notification_id}
                           onClick={() => handleLiveNotifClick(n)}
@@ -399,14 +421,14 @@ export function IMSNavbar({
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-foreground truncate">
+                              <span className="text-xs font-bold capitalize text-foreground truncate">
                                 {n.notification_type.replace(/_/g, " ")}
                               </span>
                               <span className="text-[10px] text-muted-foreground shrink-0">
                                 {new Date(n.created_at).toLocaleDateString()}
                               </span>
                             </div>
-                            <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">
+                            <p className="text-sm text-muted-foreground line-clamp-2 mt-0.5">
                               {n.message}
                             </p>
                           </div>

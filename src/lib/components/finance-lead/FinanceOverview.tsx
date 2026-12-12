@@ -90,18 +90,8 @@ export function FinanceOverview({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-[22px] sm:text-[28px] font-bold text-foreground tracking-tight">
-            Finance Lead Overview
-          </h1>
-          <p className="text-[14px] text-muted-foreground mt-1">
-            Requisitions, budgets, expenditure, payments, income and reconciliation at a glance.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <h2 className="text-lg font-extrabold">Finance activity</h2>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <button onClick={() => onNavigate("requisitions")} className="text-left">
           <StatCard
             label="Requisitions Awaiting Review"
@@ -140,7 +130,7 @@ export function FinanceOverview({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <button onClick={() => onNavigate("budgets")} className="text-left">
           <StatCard
             label="Approved Budget"

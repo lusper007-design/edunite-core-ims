@@ -257,9 +257,5 @@ export async function sendEaMessage(
     body: body.trim(),
   });
   if (error) throw error;
-  await (supabase as any).from("emis_notifications").insert({
-    recipient_staff_id: recipientStaffId,
-    notification_type: "new_message",
-    message: `New private message from the Executive Assistant`.slice(0, 500),
-  });
+  // The inbox trigger creates the recipient notification in the same transaction.
 }

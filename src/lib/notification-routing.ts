@@ -17,13 +17,28 @@ export interface NotificationNavTarget {
   staffSection?: string;
 }
 
-export function notificationNavTarget(n: {
-  notification_type?: string | null;
-  record_type?: string | null;
-}): NotificationNavTarget {
+export function notificationNavTarget(
+  n: {
+    notification_type?: string | null;
+    record_type?: string | null;
+    record_id?: string | null;
+  },
+  viewer: { hr?: boolean; executive?: boolean } = {},
+): NotificationNavTarget {
   const type = (n.notification_type || "").toLowerCase();
   const rtype = (n.record_type || "").toLowerCase();
 
+  if (n.record_id && (rtype === "inbox_chat" || rtype === "inbox_report"))
+    return { tab: (rtype === "inbox_chat" ? "inbox-chat:" : "inbox-reports:") + n.record_id };
+  if (viewer.hr && type.endsWith("_submission")) {
+    if (type === "leave_submission") return { tab: "hr-leave" };
+    if (type === "attendance_submission") return { tab: "hr-attendance" };
+    if (type === "hr_form_submission") return { tab: "hr-forms" };
+  }
+  if (viewer.executive && rtype === "finance_requisition")
+    return { tab: "exec-finance-requisitions" };
+  if (type === "operational_report_confirmation")
+    return { tab: "staff-dashboard", staffSection: "reports" };
   // Executive reports — open the ED's pending-review queue.
   if (rtype === "executive_report" || type.includes("executive_report"))
     return { tab: "exec-pending-reviews" };
