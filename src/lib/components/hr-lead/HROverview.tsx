@@ -107,7 +107,8 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-extrabold">People & attendance</h2><div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+      <h2 className="text-lg font-extrabold">People & attendance</h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         {cards.map((c) => {
           const Icon = c.icon;
           const toneText: Record<string, string> = {
@@ -136,7 +137,6 @@ export function HROverview({ data, onNavigate }: HROverviewProps) {
               <div className="text-sm sm:text-sm font-semibold text-muted-foreground leading-snug">
                 {c.label}
               </div>
-
             </button>
           );
         })}

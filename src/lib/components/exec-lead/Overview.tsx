@@ -93,9 +93,7 @@ export function Overview({
           className={`text-left p-4 rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary ${c.ring}`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-muted-foreground">
-              {c.label}
-            </span>
+            <span className="text-sm font-semibold text-muted-foreground">{c.label}</span>
             <c.icon className={`w-5 h-5 ${c.tone}`} />
           </div>
           <div className={`text-3xl font-black mt-2 ${c.tone}`}>{c.value}</div>

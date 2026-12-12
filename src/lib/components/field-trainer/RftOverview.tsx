@@ -17,7 +17,6 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import {
-
   StatCard,
   TABLES,
   useRecords,

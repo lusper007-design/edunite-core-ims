@@ -7309,6 +7309,11 @@ export type Database = {
       }
       emis_hr_save: { Args: { p_action: string; p_data: Json }; Returns: Json }
       emis_hr_workspace: { Args: Record<PropertyKey, never>; Returns: Json }
+      emis_inbox_action: { Args: { op: string; payload?: Json }; Returns: Json }
+      emis_inbox_file: {
+        Args: { p_path: string; p_upload?: boolean }
+        Returns: boolean
+      }
       emis_is_system_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

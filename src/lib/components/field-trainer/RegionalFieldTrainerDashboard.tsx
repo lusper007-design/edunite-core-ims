@@ -1,4 +1,4 @@
-import {PrivateMessaging} from "../staff/PrivateMessaging";
+import { PrivateMessaging } from "../staff/PrivateMessaging";
 /**
  * Regional Field Trainer Dashboard root — resolves the trainer's verified
  * context once, then routes between the launcher applications. National
@@ -74,7 +74,17 @@ export function RegionalFieldTrainerDashboard({ activeSection, onSectionChange }
       {view === "stories" && <RftStories ctx={data} />}
       {view === "issues" && <RftIssues ctx={data} />}
       {view === "reports" && <RftReports ctx={data} />}
-      {view === "messages" && <><PrivateMessaging/><details><summary className="cursor-pointer text-sm font-semibold">Coordinator correspondence and drafts</summary><RftMessages ctx={data} /></details></>}
+      {view === "messages" && (
+        <>
+          <PrivateMessaging />
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">
+              Coordinator correspondence and drafts
+            </summary>
+            <RftMessages ctx={data} />
+          </details>
+        </>
+      )}
       {view === "assignments" && <RftAssignments ctx={data} />}
       {view === "coordination" &&
         (isNC ? (

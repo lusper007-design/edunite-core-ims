@@ -21,7 +21,7 @@ import {
 } from "./meal-lead/MealLeadShared";
 import { MealLeadOverview } from "./meal-lead/MealLeadOverview";
 import { MealDataCollection } from "./meal-lead/MealDataCollection";
-import {PrivateMessaging} from "./staff/PrivateMessaging";
+import { PrivateMessaging } from "./staff/PrivateMessaging";
 import { MealExecutiveReports } from "./meal-lead/MealExecutiveReports";
 import { MealFarmStewAssistant } from "./meal-lead/MealFarmStewAssistant";
 import { mealViewFromTab, mealTabFromView, type MealViewId } from "./meal-lead-apps";

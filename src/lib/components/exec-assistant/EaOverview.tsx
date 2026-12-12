@@ -70,13 +70,7 @@ export function EaOverview({
             onClick={() => onNavigate(s.view)}
             className="text-left focus:outline-none focus:ring-2 focus:ring-primary/40 rounded-lg"
           >
-            <StatCard
-              label={s.label}
-              value={s.value}
-              icon={s.icon}
-              tone={s.tone}
-
-            />
+            <StatCard label={s.label} value={s.value} icon={s.icon} tone={s.tone} />
           </button>
         ))}
       </div>

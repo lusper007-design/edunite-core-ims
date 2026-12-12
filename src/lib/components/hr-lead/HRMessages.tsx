@@ -1,1 +1,1 @@
-export {PrivateMessaging as HRMessages} from "../staff/PrivateMessaging";
+export { PrivateMessaging as HRMessages } from "../staff/PrivateMessaging";

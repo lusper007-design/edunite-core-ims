@@ -1,1 +1,1 @@
-export {PrivateMessaging as EaMessages} from "../staff/PrivateMessaging";
+export { PrivateMessaging as EaMessages } from "../staff/PrivateMessaging";
