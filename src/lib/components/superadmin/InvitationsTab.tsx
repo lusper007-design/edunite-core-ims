@@ -17,7 +17,7 @@ import type { SuperAdminInvitationItem, SuperAdminStaffItem } from "@/lib/supera
 import { validateStaffForInvitationFn } from "@/lib/superadmin-org.functions";
 
 interface InvitationsTabProps {
-  invitations: SuperAdminInvitationItem[];
+  invitations: (SuperAdminInvitationItem & { canManage?: boolean })[];
   staffList?: SuperAdminStaffItem[];
   onRefresh: () => void;
   onRevoke: (invitationId: string) => Promise<any>;
@@ -317,7 +317,7 @@ export function InvitationsTab({
                       {new Date(inv.expiresAt).toLocaleDateString()}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      {inv.activationStatus === "pending" && (
+                      {inv.activationStatus === "pending" && inv.canManage && (
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleResend(inv.id)}
@@ -375,7 +375,7 @@ export function InvitationsTab({
                 >
                   <option value="">Select staff member…</option>
                   {staffList
-                    .filter((s) => !s.authUserId)
+                    .filter((s) => !s.authUserId && s.status !== "inactive")
                     .map((s) => (
                       <option key={s.staffId} value={s.staffId}>
                         {s.fullName} ({s.staffId}) - {s.departmentName || "No Dept"}

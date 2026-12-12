@@ -967,29 +967,29 @@ export function TeamActions({ open }: { open: (to: Focus) => void }) {
   }, []);
   useRefresh(load, 60000);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+    <div className="emis-actions grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
       {(
         [
           ["Reports", "Awaiting action", InboxIcon, "reports", "bg-sky-100 text-sky-800"],
           ["Messages", "Unread", MessagesSquare, "chat", "bg-teal-100 text-teal-800"],
-          ["New report", "Choose a recipient", Plus, "reports", "bg-violet-100 text-violet-800"],
+          ["New report", "Choose a recipient", Plus, "reports", "bg-white/15 text-white"],
         ] as const
       ).map(([title, desc, Icon, mode, tone], i) => (
         <button
           key={title}
           onClick={() => open(i === 2 ? { mode, id: "new" } : { mode })}
-          className={`flex min-w-0 items-center gap-2 rounded-xl border bg-card p-3 text-left hover:border-primary sm:gap-3 sm:p-4 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
+          className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left sm:gap-3 sm:p-4 ${i === 2 ? "col-span-2 sm:col-span-1 border-transparent bg-teal-800 text-white hover:bg-teal-900" : "bg-card hover:border-primary"}`}
         >
           <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
             <Icon className="size-5" />
           </span>
           <span className="min-w-0">
             <strong className="block text-sm">{title}</strong>
-            <span className="block text-xs text-muted-foreground">
+            <span className={`block text-xs ${i === 2 ? "text-teal-50" : "text-muted-foreground"}`}>
               {i === 2 ? desc : counts[i] !== undefined ? desc + " · " + counts[i] : ""}
             </span>
           </span>
-          <ArrowRight className="ml-auto hidden size-4 text-muted-foreground sm:block" />
+          <ArrowRight className="ml-auto hidden size-4 opacity-70 sm:block" />
         </button>
       ))}
     </div>

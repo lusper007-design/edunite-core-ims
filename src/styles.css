@@ -527,19 +527,6 @@ body {
 .emis-workspace {
   scroll-margin-top: 4.5rem;
 }
-.emis-welcome {
-  background:
-    radial-gradient(
-      circle at 93% 0%,
-      color-mix(in srgb, var(--primary) 13%, transparent),
-      transparent 42%
-    ),
-    var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: clamp(1rem, 2vw, 1.6rem);
-  overflow-wrap: anywhere;
-}
 @media (max-width: 639px) {
   :is(
     .ims-input,
@@ -558,5 +545,207 @@ body {
   [role="dialog"] * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dashboard identity and priority actions */
+.emis-welcome {
+  background:
+    repeating-radial-gradient(
+      ellipse 32rem 22rem at 91% 260%,
+      transparent 0 17px,
+      #abffeb19 18px 19px
+    ),
+    linear-gradient(108deg, #073b40, #065c53 60%, #09716b);
+  color: white;
+  border-radius: 1.15rem;
+  padding: clamp(1.1rem, 2.3vw, 2rem);
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 16px #083d4014;
+}
+.emis-welcome :is(.text-muted-foreground, .text-primary) {
+  color: #baf4e5;
+}
+.emis-welcome time {
+  background: #07353755;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #ffffff30;
+  border-radius: 2rem;
+}
+.emis-welcome button.bg-primary {
+  background: white;
+  color: #07574c;
+}
+.emis-actions button {
+  border-radius: 1rem;
+  transition:
+    box-shadow 0.18s,
+    transform 0.18s,
+    background-color 0.18s;
+}
+.emis-actions button:hover {
+  box-shadow: 0 6px 16px #00393718;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .emis-actions button:hover {
+    transform: translateY(-2px);
+  }
+}
+.emis-stat {
+  --accent: var(--primary);
+  border-radius: 1rem;
+  background:
+    linear-gradient(220deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%),
+    var(--card);
+}
+.emis-stat[data-tone="info"] {
+  --accent: #0369a1;
+}
+.dark .emis-stat[data-tone="info"] {
+  --accent: #7dd3fc;
+}
+.emis-stat[data-tone="review"] {
+  --accent: #6d28d9;
+}
+.dark .emis-stat[data-tone="review"] {
+  --accent: #c4b5fd;
+}
+.emis-stat:is([data-tone="warning"], [data-tone="pending"]) {
+  --accent: #a34c08;
+}
+.dark .emis-stat:is([data-tone="warning"], [data-tone="pending"]) {
+  --accent: #fcd34d;
+}
+.emis-stat[data-tone="danger"] {
+  --accent: #be123c;
+}
+.dark .emis-stat[data-tone="danger"] {
+  --accent: #fda4af;
+}
+.emis-stat svg {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  border-radius: 0.8rem;
+}
+.account-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.28rem 0.65rem;
+  background: var(--muted);
+}
+.account-label:before {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.account-label[data-status="Active"] {
+  color: #065f46;
+  background: #d1fae5;
+}
+.account-label[data-status="Pending"] {
+  color: #92400e;
+  background: #fef3c7;
+}
+.account-label:is([data-status="Suspended"], [data-status="Revoked"]) {
+  color: #9f1239;
+  background: #ffe4e6;
+}
+.emis-directory td {
+  overflow-wrap: anywhere;
+}
+.emis-directory button {
+  min-height: 2rem;
+  min-width: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 1150px) {
+  .emis-directory,
+  .emis-directory tbody {
+    display: block;
+  }
+  .emis-directory thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .emis-directory .staff-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem;
+    padding: 1rem;
+  }
+  .emis-directory .staff-row td {
+    grid-column: 1/-1;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .emis-directory .staff-row td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .emis-directory .staff-row td:nth-child(6) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .emis-directory td[data-label] {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    font-size: 0.83rem;
+  }
+  .emis-directory td[data-label]:before {
+    content: attr(data-label);
+    color: var(--muted-foreground);
+    font-size: 0.77rem;
+  }
+  .emis-directory .staff-row td:last-child {
+    border-top: 1px solid var(--border);
+    padding-top: 0.65rem;
+    margin-top: 0.3rem;
+  }
+  .emis-directory button {
+    min-height: 2.6rem;
+    min-width: 2.6rem;
+  }
+}
+@media (max-width: 420px) {
+  .emis-actions button:not(:last-child) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .emis-welcome time {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: #d0f9ed;
+  }
+}
+.account-label {
+  white-space: nowrap;
+}
+@media (min-width: 1151px) {
+  .emis-directory :is(td, th) {
+    padding-inline: 0.65rem;
+  }
+  .emis-directory .staff-row td:last-child > div {
+    flex-wrap: nowrap;
+  }
+  .emis-directory td[data-label="Email"] {
+    word-break: normal;
+    overflow-wrap: break-word;
+    max-width: 15rem;
   }
 }

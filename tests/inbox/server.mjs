@@ -40,8 +40,13 @@ export async function start(port = 0) {
             contents: `
  const staffId=new URLSearchParams(location.search).get("person")||"Sam"
  const empty=async()=>({staff:[],logs:[],grants:[],records:[],data:[]})
+ const roster=()=>["Alex Test","Casey Test","Drew Test"].map((fullName,i)=>({
+   fullName,staffId:"QA-"+i,position:"Programme assistant",departmentCode:"VLC",departmentName:"Learning centre",dashboardKey:"staff",dashboardName:"Staff workspace",
+   email:"example.long.staff."+i+"@example.invalid",authUserId:"test-"+i,isActive:i!==2,invitationStatus:i===0|| (i===1 && window.testActivated)?"active":"pending"
+ }))
  module.exports={
- getSuperAdminOverviewFn:async()=>({stats:{departments:[],recentAuditEvents:[],accountsAwaitingConfig:0,activeAccounts:18,departmentsCount:0,failedInvitations:0,missingDashboardAssignments:0,pendingInvitations:0,securityWarnings:0,suspendedAccounts:0,totalAuditEvents:0,totalRolesCount:12,totalRosterStaff:18,twoFactorEnrolledCount:0}}),getSuperAdminStaffListFn:empty,getSecurityAuditLogsFn:empty,getEmisAccessGrantsFn:empty,listEmisRecords:empty,
+ getEmisDepartmentsFn:empty,getOrgRolesFn:empty,
+ getSuperAdminOverviewFn:async()=>({ok:true,staff:roster(),stats:{departments:[],recentAuditEvents:[],accountsAwaitingConfig:0,activeAccounts:18,departmentsCount:0,failedInvitations:0,missingDashboardAssignments:0,pendingInvitations:0,securityWarnings:0,suspendedAccounts:0,totalAuditEvents:0,totalRolesCount:12,totalRosterStaff:18,twoFactorEnrolledCount:0}}),getSuperAdminStaffListFn:async()=>({ok:true,staff:roster()}),getSecurityAuditLogsFn:empty,getEmisAccessGrantsFn:empty,listEmisRecords:empty,
  getFieldTrainerContext:async()=>({staffId,staffName:staffId,coordinator:{staffId:"Noel",name:"Noel"},isNationalCoordinator:staffId==="Noel",trainers:[]})
  }`,
             loader: "js",

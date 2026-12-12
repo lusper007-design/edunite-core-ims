@@ -152,12 +152,10 @@ export function AuthSync({ onResolved }: { onResolved?: (tab: string, role: User
       const email = (authUser.email ?? "").toLowerCase();
       lastAuthId.current = authUser.id;
 
-      // Mark this user's pending invitation as accepted (if any) and activate
-      // their staff auth binding so all workflow features gated on is_active work.
+      // Retry a failed sync on the next session event without blocking access.
       if (acceptedInvitationRef.current !== authUser.id) {
-        acceptedInvitationRef.current = authUser.id;
         try {
-          await acceptMyInvitation();
+          if ((await acceptMyInvitation()).ok) acceptedInvitationRef.current = authUser.id;
         } catch {
           // Non-fatal — invitation acceptance is best-effort on first sign-in.
         }

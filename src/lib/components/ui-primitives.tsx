@@ -97,7 +97,10 @@ export function StatCard({
     muted: "text-muted-foreground",
   };
   return (
-    <div className="bg-card border border-border rounded-xl min-w-0 h-full p-3 sm:p-4 space-y-2">
+    <div
+      data-tone={tone}
+      className="emis-stat bg-card border border-border rounded-xl min-w-0 h-full p-3 sm:p-4 space-y-2"
+    >
       <div className="flex flex-wrap-reverse items-center justify-between gap-2">
         <span className="text-sm font-semibold text-muted-foreground">{label}</span>
         {Icon && <Icon className={`size-9 rounded-lg bg-muted p-2 shrink-0 ${toneText[tone]}`} />}
@@ -131,7 +134,7 @@ export function PageHeader({
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
       <div className="space-y-1.5 min-w-0">
         <h1 className="text-[22px] sm:text-[28px] font-bold text-foreground flex items-center gap-2 sm:gap-2.5 tracking-tight">
-          {Icon && <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" />}
+          {Icon && <Icon className="size-10 rounded-xl bg-primary/10 p-2 text-primary shrink-0" />}
           <span className="break-words min-w-0">{title}</span>
         </h1>
         {description && (
@@ -177,7 +180,9 @@ export function SectionCard({
           <div className="space-y-1 min-w-0 w-full sm:w-auto">
             {title && (
               <h3 className="font-bold text-[18px] text-foreground flex items-center gap-2">
-                {Icon && <Icon className="w-5 h-5 text-primary shrink-0" />}
+                {Icon && (
+                  <Icon className="size-8 p-1.5 rounded-lg bg-primary/10 text-primary shrink-0" />
+                )}
                 <span className="break-words min-w-0">{title}</span>
               </h3>
             )}

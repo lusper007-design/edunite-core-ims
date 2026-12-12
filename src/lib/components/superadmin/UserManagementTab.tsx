@@ -1,3 +1,4 @@
+import { accountStatus } from "@/lib/staff-account-status";
 import React, { useState, useEffect, useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -137,14 +138,8 @@ export function UserManagementTab({
         (departmentFilter === "UNASSIGNED" && !s.departmentCode) ||
         s.departmentCode === departmentFilter;
 
-      const isPending =
-        !s.authUserId || s.invitationStatus === "pending" || s.invitationStatus === "failed";
-
       const matchesStatus =
-        statusFilter === "ALL" ||
-        (statusFilter === "ACTIVE" && s.isActive && s.authUserId && !isPending) ||
-        (statusFilter === "SUSPENDED" && !s.isActive && s.authUserId) ||
-        (statusFilter === "PENDING" && isPending);
+        statusFilter === "ALL" || accountStatus(s).toUpperCase() === statusFilter;
 
       return matchesSearch && matchesDept && matchesStatus;
     });
@@ -407,7 +402,7 @@ export function UserManagementTab({
           <div className="flex flex-col min-w-0">
             <h1 className="font-bold text-lg text-foreground tracking-tight">Staff Directory</h1>
             <p className="text-xs text-muted-foreground truncate">
-              {staffList.length} registered staff • Central directory &amp; access accounts
+              {staffList.length} staff members
             </p>
           </div>
         </div>
@@ -458,7 +453,8 @@ export function UserManagementTab({
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search staff name, Staff ID, or email..."
+            aria-label="Search staff"
+            placeholder="Search name, ID, role or email"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full h-9 pl-9 pr-8 bg-muted/50 text-foreground text-xs rounded-lg focus:outline-none focus:bg-background border border-border/80 focus:border-primary transition-colors"
@@ -473,12 +469,13 @@ export function UserManagementTab({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pt-0.5">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <select
+              aria-label="Department"
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="h-8 pl-3 pr-7 bg-muted/60 text-foreground font-semibold text-xs rounded-full border border-border/80 focus:outline-none focus:border-primary"
+              className="h-10 max-w-full pl-3 pr-7 bg-muted/60 text-foreground font-semibold text-xs rounded-full border border-border/80 focus:outline-none focus:border-primary"
             >
               <option value="ALL">All Depts ({staffList.length})</option>
               <option value="UNASSIGNED">
@@ -495,14 +492,18 @@ export function UserManagementTab({
             </select>
 
             <select
+              aria-label="Account status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-8 pl-3 pr-7 bg-muted/60 text-foreground font-semibold text-xs rounded-full border border-border/80 focus:outline-none focus:border-primary"
+              className="h-10 max-w-full pl-3 pr-7 bg-muted/60 text-foreground font-semibold text-xs rounded-full border border-border/80 focus:outline-none focus:border-primary"
             >
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active Account</option>
               <option value="SUSPENDED">Suspended</option>
-              <option value="PENDING">Pending Setup</option>
+              <option value="PENDING">Pending setup</option>
+              <option value="EXPIRED">Expired</option>
+              <option value="REVOKED">Revoked</option>
+              <option value="INACTIVE">Inactive</option>
             </select>
 
             <button
@@ -525,7 +526,7 @@ export function UserManagementTab({
       {/* Stitch Staff Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="emis-directory w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider h-9">
                 <th className="py-2.5 px-4">Staff ID</th>
@@ -558,23 +559,40 @@ export function UserManagementTab({
                 </tr>
               ) : (
                 filteredStaff.map((s) => {
+                  const status = accountStatus(s);
                   const hasDept = Boolean(s.departmentCode);
                   const hasDashboard = Boolean(s.dashboardKey);
 
                   return (
-                    <tr key={s.staffId} className="hover:bg-muted/30 transition-colors h-11">
+                    <tr key={s.staffId} className="staff-row hover:bg-muted/30 transition-colors">
                       <td className="py-2.5 px-4">
                         <span className="font-mono font-bold text-[11px] text-primary bg-primary/10 px-2 py-0.5 rounded">
                           {s.staffId}
                         </span>
                       </td>
                       <td className="py-2.5 px-4">
-                        <div className="font-bold text-foreground">{s.fullName}</div>
-                        <div className="text-[11px] text-muted-foreground">
-                          {s.position || "Staff Member"}
+                        <div className="flex items-center gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary"
+                          >
+                            {s.fullName
+                              .trim()
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((part) => part[0])
+                              .join("")
+                              .toUpperCase()}
+                          </span>
+                          <div>
+                            <div className="font-bold text-foreground">{s.fullName}</div>
+                            <div className="text-[11px] text-muted-foreground">
+                              {s.position || "Staff Member"}
+                            </div>
+                          </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td data-label="Department" className="py-2.5 px-4">
                         {hasDept ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-muted text-foreground border border-border/60">
                             <Building2 className="w-3 h-3 text-primary" />
@@ -586,16 +604,18 @@ export function UserManagementTab({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-xs font-mono">
+                      <td data-label="Dashboard" className="py-2.5 px-4 text-xs">
                         {hasDashboard ? (
-                          <span className="text-[#006384] font-medium">{s.dashboardName}</span>
+                          <span className="text-primary font-semibold">
+                            {s.dashboardName || s.dashboardKey}
+                          </span>
                         ) : (
                           <span className="text-muted-foreground italic">
                             {hasDept ? "Awaiting Role" : "—"}
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-xs font-mono">
+                      <td data-label="Email" className="py-2.5 px-4 text-xs">
                         {s.email ? (
                           <span className="text-foreground">{s.email}</span>
                         ) : (
@@ -603,32 +623,12 @@ export function UserManagementTab({
                         )}
                       </td>
                       <td className="py-2.5 px-4">
-                        {s.authUserId &&
-                          s.isActive &&
-                          s.invitationStatus !== "pending" &&
-                          s.invitationStatus !== "failed" && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/15 text-primary">
-                              <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                              ACTIVE
-                            </span>
-                          )}
-                        {s.authUserId && !s.isActive && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-destructive/15 text-destructive">
-                            <span className="w-1.5 h-1.5 rounded-full bg-destructive"></span>
-                            SUSPENDED
-                          </span>
-                        )}
-                        {(!s.authUserId ||
-                          s.invitationStatus === "pending" ||
-                          s.invitationStatus === "failed") && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF9EC] text-[#9C4708]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#E9AD22]"></span>
-                            PENDING
-                          </span>
-                        )}
+                        <span className="account-label" data-status={status}>
+                          {status}
+                        </span>
                       </td>
                       <td className="py-2.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
                           {/* 1. Assign / Transfer Department */}
                           <button
                             onClick={() => {
@@ -662,9 +662,11 @@ export function UserManagementTab({
                           )}
 
                           {/* 3. Send Invitation (if not already active) */}
-                          {!s.authUserId ||
-                          s.invitationStatus === "pending" ||
-                          s.invitationStatus === "failed" ? (
+                          {status === "Inactive" ? null : [
+                              "Pending",
+                              "Expired",
+                              "Revoked",
+                            ].includes(status) ? (
                             <button
                               onClick={() => handleStartInvite(s)}
                               disabled={isSubmitting}
@@ -699,7 +701,7 @@ export function UserManagementTab({
                               </button>
 
                               {/* Password Reset */}
-                              {s.email && (
+                              {status === "Active" && s.email && (
                                 <button
                                   onClick={() => onResetPassword(s.email!)}
                                   disabled={isSubmitting}

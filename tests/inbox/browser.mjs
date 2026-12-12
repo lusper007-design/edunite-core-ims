@@ -71,6 +71,35 @@ async function post(action, body) {
   if (body) await main.getByRole("log").getByText(body, { exact: true }).waitFor();
 }
 try {
+  await p.goto(srv.url + "/?person=Ada&app=admin-users");
+  const rows = main.locator(".staff-row");
+  await rows.nth(2).waitFor();
+  for (const w of [320, 390, 768, 1024, 1440]) {
+    await width(w);
+    assert.ok(
+      await main
+        .locator(".emis-directory")
+        .evaluate((table) => table.scrollWidth <= table.parentElement.clientWidth),
+    );
+  }
+  assert.deepEqual(await main.locator(".account-label").allTextContents(), [
+    "Active",
+    "Pending",
+    "Suspended",
+  ]);
+  await select("Account status", "PENDING");
+  await rows.first().getByTitle("Resend Invitation").waitFor();
+  assert.equal(await rows.count(), 1);
+  await p.evaluate(() => {
+    window.testActivated = true;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await rows.first().waitFor({ state: "detached" });
+  await select("Account status", "ACTIVE");
+  const activated = rows.filter({ hasText: "Casey Test" });
+  await activated.getByTitle("Suspend account").waitFor();
+  assert.equal(await activated.getByTitle("Resend Invitation").count(), 0);
+  console.log("PASS staff refresh, status filters, responsive directory and actions");
   const homes = {
     Ola: "Operations Management",
     Grant: "Projects, Grants & Assets",

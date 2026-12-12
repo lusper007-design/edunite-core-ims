@@ -469,9 +469,14 @@ function ShellWithAuth() {
                 onClick={goBack}
               />
             )}
-            {isHome && dashboardDepartment && !isStaffTab && !isSuperAdminTab && (
-              <DashboardWelcomeBanner department={dashboardDepartment} />
-            )}
+            {isHome &&
+              !isStaffTab &&
+              !isSuperAdminTab &&
+              (dashboardDepartment || showTeamActions) && (
+                <DashboardWelcomeBanner
+                  department={dashboardDepartment || currentUser.jobTitle || "My workspace"}
+                />
+              )}
             {showTeamActions && (
               <TeamActions
                 open={({ mode, id }) => setActiveTab("inbox-" + mode + (id ? ":" + id : ""))}
