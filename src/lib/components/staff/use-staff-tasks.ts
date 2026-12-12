@@ -1,4 +1,4 @@
-import { useState, useTransition, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   StaffTask,
@@ -11,7 +11,6 @@ import {
 const LOCAL_STORAGE_KEY = "emis_staff_tasks_offline";
 
 export function useStaffTasks() {
-  const [, startTransition] = useTransition();
   const [tasks, setTasks] = useState<StaffTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -24,17 +23,10 @@ export function useStaffTasks() {
         const { data: authData } = await supabase.auth.getUser();
         const uid = authData.user?.id;
         if (!uid || !active) return;
-        setCurrentUserId(uid);
-
-        const { data: binding } = await supabase
-          .from("emis_staff_auth_bindings")
-          .select("staff_id")
-          .eq("auth_user_id", uid)
-          .eq("is_active", true)
-          .maybeSingle();
-
-        if (active && binding?.staff_id) {
-          setCurrentStaffId(binding.staff_id as string);
+        const { data: staffId, error } = await supabase.rpc("emis_current_staff_id");
+        if (active && !error && staffId) {
+          setCurrentStaffId(staffId);
+          setCurrentUserId(uid);
         }
       } catch (err) {
         console.warn("Could not load auth binding", err);
@@ -45,7 +37,12 @@ export function useStaffTasks() {
     };
   }, []);
 
+  const cacheKey = LOCAL_STORAGE_KEY + ":" + currentUserId + ":" + currentStaffId;
   const loadTasks = async () => {
+    if (!currentUserId || !currentStaffId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -55,33 +52,43 @@ export function useStaffTasks() {
         .order("created_at", { ascending: false });
 
       if (error) {
-        loadLocalFallback();
+        if (error.code === "42501" || error.code?.startsWith("PGRST")) {
+          setTasks([]);
+          localStorage.removeItem(cacheKey);
+        } else loadLocalFallback();
       } else if (data && data.length > 0) {
-        const mapped: StaffTask[] = (data as any[]).map((row) => ({
-          task_id: row.task_id,
-          title: row.title,
-          description: row.description || "",
-          progression: (row.progression || "todo") as ProgressionStage,
-          priority: (row.priority || "medium") as any,
-          start_date: row.start_date ?? null,
-          due_date: row.due_date ?? null,
-          jira_key: row.jira_key,
-          jira_issue_type: row.jira_issue_type || "Task",
-          position: row.position ?? 0,
-          tags: Array.isArray(row.tags) ? row.tags : [],
-          estimated_hours: row.estimated_hours,
-          completed_at: row.completed_at,
-          created_at: row.created_at || new Date().toISOString(),
-          reminder_state: row.reminder_state ?? null,
-          attachments: Array.isArray(row.attachments) ? row.attachments : [],
-          linked_report_id: row.linked_report_id ?? null,
-          review_feedback: row.review_feedback ?? null,
-        }));
+        const mapped: StaffTask[] = (data as any[])
+          .filter((row) =>
+            (row.assigned_to_staff_id ?? row.staff_id)
+              ? (row.assigned_to_staff_id ?? row.staff_id) === currentStaffId
+              : row.user_id === currentUserId,
+          )
+          .map((row) => ({
+            task_id: row.task_id,
+            assigned_to_staff_id: row.assigned_to_staff_id ?? null,
+            title: row.title,
+            description: row.description || "",
+            progression: (row.progression || "todo") as ProgressionStage,
+            priority: (row.priority || "medium") as any,
+            start_date: row.start_date ?? null,
+            due_date: row.due_date ?? null,
+            jira_key: row.jira_key,
+            jira_issue_type: row.jira_issue_type || "Task",
+            position: row.position ?? 0,
+            tags: Array.isArray(row.tags) ? row.tags : [],
+            estimated_hours: row.estimated_hours,
+            completed_at: row.completed_at,
+            created_at: row.created_at || new Date().toISOString(),
+            reminder_state: row.reminder_state ?? null,
+            attachments: Array.isArray(row.attachments) ? row.attachments : [],
+            linked_report_id: row.linked_report_id ?? null,
+            review_feedback: row.review_feedback ?? null,
+          }));
         setTasks(mapped);
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(mapped));
+        localStorage.setItem(cacheKey, JSON.stringify(mapped));
       } else {
         setTasks([]);
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
+        localStorage.removeItem(cacheKey);
       }
     } catch {
       loadLocalFallback();
@@ -92,7 +99,7 @@ export function useStaffTasks() {
 
   const loadLocalFallback = () => {
     try {
-      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      const raw = localStorage.getItem(cacheKey);
       if (raw) {
         setTasks(JSON.parse(raw));
         return;
@@ -103,7 +110,7 @@ export function useStaffTasks() {
 
   useEffect(() => {
     void loadTasks();
-  }, [currentUserId]);
+  }, [currentUserId, currentStaffId]);
 
   // ── Due-date reminder notifications ─────────────────────────────────────────
   // On load (and whenever tasks change), surface a single in-app reminder for
@@ -152,7 +159,7 @@ export function useStaffTasks() {
       });
       if (changed) {
         setTasks(next);
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(cacheKey, JSON.stringify(next));
         for (const t of next) {
           if (
             !t.task_id.startsWith("starter-") &&
@@ -167,7 +174,7 @@ export function useStaffTasks() {
         }
       }
     })();
-  }, [tasks, currentStaffId]);
+  }, [tasks, currentStaffId, cacheKey]);
 
   const saveTask = async (
     editingTask: StaffTask | null,
@@ -191,143 +198,51 @@ export function useStaffTasks() {
     if (data.progression === "done") {
       return;
     }
-    if (editingTask) {
-      const updated = {
-        ...data,
-        completed_at: null,
-        updated_at: new Date().toISOString(),
-        attachments: data.attachments ?? editingTask.attachments ?? [],
-      };
-      const next = tasks.map((t) => (t.task_id === editingTask.task_id ? { ...t, ...updated } : t));
-      setTasks(next);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-
-      if (
-        !editingTask.task_id.startsWith("starter-") &&
-        !editingTask.task_id.startsWith("local-")
-      ) {
-        await supabase
-          .from("emis_staff_tasks" as any)
-          .update({
-            title: updated.title,
-            description: updated.description,
-            progression: updated.progression,
-            priority: updated.priority,
-            start_date: updated.start_date,
-            due_date: updated.due_date,
-            jira_key: updated.jira_key,
-            jira_issue_type: updated.jira_issue_type,
-            tags: updated.tags,
-            estimated_hours: updated.estimated_hours,
-            completed_at: updated.completed_at,
-            updated_at: updated.updated_at,
-            attachments: updated.attachments ?? [],
-          })
-          .eq("task_id", editingTask.task_id);
-      }
-    } else {
-      const newTask: StaffTask = {
-        task_id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title: data.title,
-        description: data.description,
-        progression: data.progression,
-        priority: data.priority,
-        start_date: data.start_date,
-        due_date: data.due_date,
-        jira_key: data.jira_key,
-        jira_issue_type: data.jira_issue_type,
-        position: tasks.filter((t) => t.progression === data.progression).length,
-        tags: data.tags,
-        estimated_hours: data.estimated_hours,
-        completed_at: null,
-        created_at: new Date().toISOString(),
-        reminder_state: {},
-        attachments: data.attachments ?? [],
-      };
-      const next = [newTask, ...tasks];
-      setTasks(next);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-
-      const { data: dbData } = await (supabase as any)
-        .from("emis_staff_tasks")
-        .insert({
+    if (!currentStaffId || !currentUserId)
+      throw Object.assign(new Error("Missing staff binding"), { code: "42501" });
+    const values = {
+      ...data,
+      attachments: data.attachments ?? editingTask?.attachments ?? [],
+      completed_at: null,
+    };
+    const table = supabase.from("emis_staff_tasks" as any);
+    const write = editingTask
+      ? table
+          .update({ ...values, updated_at: new Date().toISOString() })
+          .eq("task_id", editingTask.task_id)
+      : table.insert({
+          ...values,
           user_id: currentUserId,
           staff_id: currentStaffId,
-          title: newTask.title,
-          description: newTask.description,
-          progression: newTask.progression,
-          priority: newTask.priority,
-          start_date: newTask.start_date,
-          due_date: newTask.due_date,
-          jira_key: newTask.jira_key,
-          jira_issue_type: newTask.jira_issue_type,
-          position: newTask.position,
-          tags: newTask.tags,
-          estimated_hours: newTask.estimated_hours,
-          completed_at: newTask.completed_at,
-          reminder_state: newTask.reminder_state ?? {},
-          attachments: newTask.attachments ?? [],
-        })
-        .select("task_id")
-        .maybeSingle();
-
-      const createdId = (dbData as any)?.task_id;
-      if (createdId) {
-        setTasks((prev) =>
-          prev.map((t) => (t.task_id === newTask.task_id ? { ...t, task_id: createdId } : t)),
-        );
-      }
-    }
+          position: tasks.filter((t) => t.progression === data.progression).length,
+        });
+    const { error } = await write.select("task_id").single();
+    if (error) throw error;
+    await loadTasks();
   };
 
   const deleteTask = async (taskId: string) => {
-    const next = tasks.filter((t) => t.task_id !== taskId);
-    setTasks(next);
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-
-    if (!taskId.startsWith("starter-") && !taskId.startsWith("local-")) {
-      await supabase
-        .from("emis_staff_tasks" as any)
-        .delete()
-        .eq("task_id", taskId);
-    }
+    const { error } = await supabase
+      .from("emis_staff_tasks" as any)
+      .delete()
+      .eq("task_id", taskId)
+      .select("task_id")
+      .single();
+    if (error) throw error;
+    await loadTasks();
   };
 
   const moveTask = async (taskId: string, targetCol: ProgressionStage) => {
     const task = tasks.find((t) => t.task_id === taskId);
-    if (!task || task.progression === targetCol) return;
-
-    // Lead-only completion rule: staff cannot move a task directly to Done.
-    // Only the assigned reviewer (Lead) may mark work complete. The staff UI
-    // may move tasks up to Pending Review to submit work for review.
-    if (targetCol === "done") {
-      return;
-    }
-
-    startTransition(() => {
-      const next = tasks.map((t) =>
-        t.task_id === taskId
-          ? {
-              ...t,
-              progression: targetCol,
-              completed_at: null,
-            }
-          : t,
-      );
-      setTasks(next);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-    });
-
-    if (!taskId.startsWith("starter-") && !taskId.startsWith("local-")) {
-      await supabase
-        .from("emis_staff_tasks" as any)
-        .update({
-          progression: targetCol,
-          completed_at: null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("task_id", taskId);
-    }
+    if (!task || task.progression === targetCol || targetCol === "done") return;
+    const { error } = await supabase
+      .from("emis_staff_tasks" as any)
+      .update({ progression: targetCol, completed_at: null, updated_at: new Date().toISOString() })
+      .eq("task_id", taskId)
+      .select("task_id")
+      .single();
+    if (error) throw error;
+    await loadTasks();
   };
 
   return {

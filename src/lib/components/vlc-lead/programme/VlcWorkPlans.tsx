@@ -1,3 +1,4 @@
+import { taskRecipient, taskError } from "@/lib/task-write";
 /**
  * VlcWorkPlans — activity register for work plans. Leads create and assign
  * activities, request updates, return work, and verify completion. Responsible
@@ -8,7 +9,6 @@ import { SectionCard, PrimaryButton, SecondaryButton, StatusBadge } from "../../
 import { fmtDate, todayISO } from "../vlcShared";
 import {
   db,
-  errText,
   labelOf,
   ACTIVITY_STATUSES,
   MEMBER_ACTIVITY_STATUSES,
@@ -98,6 +98,7 @@ export function VlcWorkPlans({
         throw new Error("Deadline cannot be before the start date.");
       }
       const responsible = ws.staff.find((s) => s.staff_id === form.responsible_staff_id) ?? null;
+      const recipient = form.add_to_tasks && responsible ? taskRecipient(responsible) : null;
       const { data, error } = await db
         .from("vlc_activities")
         .insert({
@@ -120,13 +121,11 @@ export function VlcWorkPlans({
         .single();
       if (error) throw error;
 
-      if (form.add_to_tasks && responsible) {
+      if (recipient) {
         const { error: taskErr } = await db.from("emis_staff_tasks").insert({
           title: form.title.trim(),
           description: `${data.reference}${form.expected_outcome.trim() ? ` — ${form.expected_outcome.trim()}` : ""}`,
-          staff_id: responsible.staff_id,
-          assigned_to_staff_id: responsible.staff_id,
-          department_code: "VLCD",
+          ...recipient,
           progression: "todo",
           priority: "medium",
           start_date: form.start_date || null,
@@ -137,9 +136,10 @@ export function VlcWorkPlans({
           attachments: [],
         });
         if (taskErr) {
-          throw new Error(
-            `${data.reference} was saved, but the team task could not be created: ${errText(taskErr)}`,
-          );
+          setForm(EMPTY_FORM);
+          setShowForm(false);
+          await reload();
+          throw new Error(`Activity ${data.reference} was saved. ${taskError(taskErr)}`);
         }
       }
       setForm(EMPTY_FORM);

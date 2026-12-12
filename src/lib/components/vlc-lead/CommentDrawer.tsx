@@ -1,3 +1,4 @@
+import { taskError } from "@/lib/task-write";
 /**
  * CommentDrawer — VLC Lead views a task and posts comments on it.
  */
@@ -55,7 +56,9 @@ export function CommentDrawer({
       const { error: upErr } = await (supabase as any)
         .from("emis_staff_tasks")
         .update({ comments: nextComments, updated_at: new Date().toISOString() })
-        .eq("task_id", task.task_id);
+        .eq("task_id", task.task_id)
+        .select("task_id")
+        .single();
       if (upErr) throw upErr;
       setLocalComments(nextComments);
       setText("");
@@ -74,7 +77,7 @@ export function CommentDrawer({
       }
       onSaved();
     } catch (e: any) {
-      setErr(e?.message ?? "Could not post comment.");
+      setErr(taskError(e));
     } finally {
       setPosting(false);
     }

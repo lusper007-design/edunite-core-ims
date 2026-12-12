@@ -13,6 +13,7 @@ export interface TaskAttachment {
 }
 
 export interface StaffTask {
+  assigned_to_staff_id?: string | null;
   task_id: string;
   title: string;
   description: string;

@@ -1,3 +1,4 @@
+import { taskRecipient, taskError } from "@/lib/task-write";
 /**
  * FinanceManagerTasks — CFO assigns tasks to the Finance Manager and reviews
  * completion. Stages: To Do → In Progress → Pending Review → Done.
@@ -29,7 +30,6 @@ import {
 import type { FinanceWorkspaceData, FinanceStaff, FinanceTask } from "./FinanceShared";
 import type { FinanceViewId } from "../finance-apps";
 import { fmtDate, inputCls, todayISO } from "./FinanceShared";
-import { FINANCE_DEPT } from "./FinanceShared";
 
 const STAGES = ["todo", "in_progress", "pending_review", "done"] as const;
 const STAGE_LABELS: Record<string, string> = {
@@ -92,14 +92,7 @@ export function FinanceManagerTasks({
           updated_at: new Date().toISOString(),
         };
         if (target === "done") patch["completed_at"] = new Date().toISOString();
-        const { error } = await (supabase as any)
-          .from("emis_staff_tasks")
-          .update(patch)
-          .eq("task_id", task.task_id);
-        if (error) throw error;
-
         if (target === "in_progress" && feedback?.trim()) {
-          const existing = Array.isArray(task.comments) ? task.comments : [];
           const comment = {
             id: `c-${Date.now()}`,
             author: "Finance Lead (CFO)",
@@ -107,12 +100,15 @@ export function FinanceManagerTasks({
             text: feedback.trim(),
             createdAt: new Date().toISOString(),
           };
-          await (supabase as any)
-            .from("emis_staff_tasks")
-            .update({ comments: [...existing, comment] })
-            .eq("task_id", task.task_id);
+          patch["comments"] = [...(task.comments ?? []), comment];
         }
-
+        const { error } = await (supabase as any)
+          .from("emis_staff_tasks")
+          .update(patch)
+          .eq("task_id", task.task_id)
+          .select("task_id")
+          .single();
+        if (error) throw error;
         const recipient = task.assigned_to_staff_id ?? task.staff_id;
         if (recipient) {
           let nmsg = "";
@@ -134,7 +130,7 @@ export function FinanceManagerTasks({
         setOpenTask(null);
         onRefresh();
       } catch (e: any) {
-        setErr(e?.message ?? "Could not update the task.");
+        setErr(taskError(e));
       } finally {
         setBusy(false);
       }
@@ -357,7 +353,6 @@ function AssignTaskModal({
     }
     setBusy(true);
     try {
-      const self = await resolveSelf();
       const { error } = await (supabase as any).from("emis_staff_tasks").insert({
         title: title.trim(),
         description: description.trim(),
@@ -365,10 +360,7 @@ function AssignTaskModal({
         priority,
         start_date: startDate || null,
         due_date: dueDate || null,
-        assigned_to_staff_id: assignedTo,
-        staff_id: assignedTo,
-        department_code: FINANCE_DEPT,
-        user_id: self?.auth_user_id ?? null,
+        ...taskRecipient(managers.find((m) => m.staff_id === assignedTo)),
         comments: [],
       });
       if (error) throw error;
@@ -387,7 +379,7 @@ function AssignTaskModal({
 
       onSaved();
     } catch (e: any) {
-      setErr(e?.message ?? "Could not assign the task.");
+      setErr(taskError(e));
     } finally {
       setBusy(false);
     }
@@ -479,20 +471,6 @@ function AssignTaskModal({
       </div>
     </div>
   );
-}
-
-async function resolveSelf() {
-  const { data: authData } = await supabase.auth.getUser();
-  const uid = authData.user?.id ?? null;
-  if (!uid) return { staffId: null, auth_user_id: null };
-  const { data: binding } = await supabase
-    .from("emis_staff_auth_bindings")
-    .select("staff_id")
-    .eq("auth_user_id", uid)
-    .eq("is_active", true)
-    .maybeSingle();
-  const staffId = (binding?.staff_id as string) ?? null;
-  return { staffId, auth_user_id: uid };
 }
 
 function TaskDetail({

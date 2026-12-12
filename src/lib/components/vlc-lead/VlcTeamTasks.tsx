@@ -1,3 +1,4 @@
+import { taskError } from "@/lib/task-write";
 /**
  * VlcTeamTasks — VLC Lead task assignment, Kanban tracking, and review.
  *
@@ -113,13 +114,6 @@ export function VlcTeamTasks({
           updated_at: new Date().toISOString(),
         };
         if (target === "done") patch["completed_at"] = new Date().toISOString();
-        const { error } = await (supabase as any)
-          .from("emis_staff_tasks")
-          .update(patch)
-          .eq("task_id", task.task_id);
-        if (error) throw error;
-
-        // Append feedback as a comment when returning for correction.
         if (target === "in_progress" && feedback?.trim()) {
           const comment = {
             id: `c-${Date.now()}`,
@@ -128,13 +122,15 @@ export function VlcTeamTasks({
             text: feedback.trim(),
             createdAt: new Date().toISOString(),
           };
-          await (supabase as any)
-            .from("emis_staff_tasks")
-            .update({ comments: [...(task.comments ?? []), comment] })
-            .eq("task_id", task.task_id);
+          patch["comments"] = [...(task.comments ?? []), comment];
         }
-
-        // Notify the assigned staff member.
+        const { error } = await (supabase as any)
+          .from("emis_staff_tasks")
+          .update(patch)
+          .eq("task_id", task.task_id)
+          .select("task_id")
+          .single();
+        if (error) throw error;
         const recipient = task.assigned_to_staff_id ?? task.staff_id;
         if (recipient) {
           let msg = "";
@@ -156,7 +152,7 @@ export function VlcTeamTasks({
         }
         onRefresh();
       } catch (e: any) {
-        setErr(e?.message ?? "Could not update the task.");
+        setErr(taskError(e));
       } finally {
         setBusy(false);
       }

@@ -21,6 +21,7 @@ After the build, run the following from the repository root. The browser suite s
 ```sh
 bun test tests
 node tests/inbox/reporting.mjs
+node tests/inbox/tasks.mjs
 npm exec --prefix tests/inbox -- playwright install chromium
 node tests/inbox/browser.mjs
 node tests/inbox/chat.mjs
@@ -35,3 +36,7 @@ The chat suite uses a simulated microphone in Chromium and tests playback, priva
 3. Confirm active staff bindings and reporting relationships in staging. Ensure the private bucket allows the intended document types and has a 15 MB limit.
 4. Use designated staging accounts to confirm push updates, notification links, permissions, downloads after sign-out and sign-in, and access denial for unrelated accounts. Confirm VLC’s Sent view shows both earlier submissions and new ones. The existing history API returns up to 50 operational and 50 executive records per author. Prior records remain read-only in this view.
 5. Verify native leave and finance approvals separately. A report approval does not authorise a leave request or payment. Retain all existing database records and objects on rollback.
+
+## Staff task access
+
+Apply `20261213001500_staff_task_access.sql` once in a transaction after the staff role lifecycle migration. Verify the lead has an active assignment scoped to the intended department or a valid work.assign grant. A dashboard label alone does not grant task access. Test a task with designated lead and staff accounts, refresh both boards, submit for review and confirm the lead can record a decision. Check that an unrelated department cannot see the task. No role grants or staff data are seeded by this migration.

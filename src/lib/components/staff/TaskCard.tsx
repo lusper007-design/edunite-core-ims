@@ -153,13 +153,15 @@ export function TaskCard({
           >
             {PRIORITY_STYLES[task.priority]?.label ?? task.priority}
           </span>
-          <button
-            onClick={(e) => onDelete(task.task_id, e)}
-            className="opacity-0 group-hover:opacity-100 h-5 w-5 rounded flex items-center justify-center text-muted-foreground hover:text-rose-600 transition-opacity"
-            title="Delete task"
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
+          {!task.assigned_to_staff_id && (
+            <button
+              onClick={(e) => onDelete(task.task_id, e)}
+              className="opacity-0 group-hover:opacity-100 h-5 w-5 rounded flex items-center justify-center text-muted-foreground hover:text-rose-600 transition-opacity"
+              title="Delete task"
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          )}
         </div>
       </div>
 

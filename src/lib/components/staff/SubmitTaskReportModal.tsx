@@ -155,14 +155,23 @@ export function SubmitTaskReportModal({
 
       // 2. Link the report to the task and move the task to Pending Review.
       if (reportId && !task.task_id.startsWith("local-")) {
-        await supabase
+        const { error: linkError } = await supabase
           .from("emis_staff_tasks" as any)
           .update({
             progression: "pending_review",
             linked_report_id: reportId,
             updated_at: new Date().toISOString(),
           })
-          .eq("task_id", task.task_id);
+          .eq("task_id", task.task_id)
+          .select("task_id")
+          .single();
+        if (linkError) {
+          setMsg(
+            "Report submitted. The task could not be updated. Refresh your board and contact your lead before resubmitting.",
+          );
+          onSubmitted();
+          return;
+        }
       }
 
       // 3. Notify the Lead in-app + email (staffId resolved from the session
@@ -301,7 +310,7 @@ export function SubmitTaskReportModal({
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={busy || routes.length === 0}
+            disabled={busy || !!msg || routes.length === 0}
             className="bg-primary text-primary-foreground"
           >
             <Send className="w-4 h-4" />
