@@ -15,7 +15,6 @@ import {
   Activity,
   GitFork,
   Wrench,
-  ChevronRight,
 } from "lucide-react";
 import {
   getSuperAdminOverviewFn,
@@ -27,7 +26,7 @@ import {
 } from "@/lib/superadmin.functions";
 import { requestPasswordResetFn } from "@/lib/password-reset.functions";
 import { useIMS } from "@/lib/ims-context";
-import { displayNameFromEmail, initialsFromDisplayName } from "@/lib/display-name";
+import { displayNameFromEmail } from "@/lib/display-name";
 import { OrgSettingsPanel } from "../admin/OrgSettingsPanel";
 import { OverviewTab } from "./OverviewTab";
 import { UserManagementTab } from "./UserManagementTab";
@@ -87,8 +86,6 @@ export function SuperAdminDashboard({
   const { currentUser } = useIMS();
   const adminEmail = currentUser?.email ?? "system administrator";
   // Derive display name dynamically from the authenticated email — never hard-coded.
-  const adminName = displayNameFromEmail(adminEmail);
-  const adminInitials = initialsFromDisplayName(adminName);
   const [authEmail, setAuthEmail] = useState<string | null>(adminEmail);
   const [internalTab, setInternalTab] = useState<SuperAdminTab>("overview");
 
@@ -108,7 +105,6 @@ export function SuperAdminDashboard({
 
   const effectiveEmail = authEmail ?? adminEmail;
   const effectiveName = displayNameFromEmail(effectiveEmail);
-  const effectiveInitials = initialsFromDisplayName(effectiveName);
 
   const tab = activeModuleTab ?? internalTab;
   const setTab = (newTab: SuperAdminTab) => {
@@ -319,35 +315,45 @@ export function SuperAdminDashboard({
 
   return (
     <div className="space-y-4">
-      {/* Stitch Super Admin Identity Strip */}
-      <div className="w-full emis-welcome">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative flex-shrink-0">
-              <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-bold text-lg tracking-tight shadow-xs">
-                {effectiveInitials}
-              </div>
-            </div>
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h2 className="font-bold text-lg text-foreground truncate">{effectiveName}</h2>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold text-xs">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Super Admin
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground truncate">{effectiveEmail}</p>
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <ShieldCheck className="size-4 text-primary" />
+            Super Admin
+            <span aria-hidden="true">/</span>
+            {tab === "overview" ? (
+              <span className="truncate">{effectiveName}</span>
+            ) : (
+              <button className="text-primary hover:underline" onClick={() => setTab("overview")}>
+                Overview
+              </button>
+            )}
           </div>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {tab === "overview"
+              ? "Organisation overview"
+              : SUPERADMIN_TABS.find((t) => t.id === tab)?.label}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
           <button
+            className="rounded-lg border bg-card p-2.5 hover:bg-muted disabled:opacity-50"
+            aria-label="Refresh data"
+            title="Refresh data"
             onClick={loadAll}
             disabled={state.refreshing}
-            aria-label="Refresh Data"
-            title="Refresh Data"
-            className="w-9 h-9 rounded-lg flex items-center justify-center bg-muted text-primary hover:bg-muted/80 active:scale-95 transition-all disabled:opacity-60 shrink-0"
           >
-            <RefreshCw className={`w-4 h-4 ${state.refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`size-4 ${state.refreshing ? "animate-spin" : ""}`} />
           </button>
+          {tab === "overview" && (
+            <button
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+              onClick={() => setTab("users")}
+            >
+              <Users className="size-4" />
+              Manage staff
+            </button>
+          )}
         </div>
       </div>
 
@@ -357,29 +363,9 @@ export function SuperAdminDashboard({
         </div>
       )}
 
-      {/* Active application breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
-        <button
-          onClick={() => setTab("overview")}
-          className="font-medium text-primary hover:underline"
-        >
-          Overview
-        </button>
-        {tab !== "overview" && (
-          <>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span className="font-semibold text-foreground">
-              {SUPERADMIN_TABS.find((t) => t.id === tab)?.label ?? tab}
-            </span>
-          </>
-        )}
-      </div>
-
       {/* Tab content */}
       <div className="min-h-[400px]">
-        {tab === "overview" && (
-          <OverviewTab stats={state.stats} onSelectTab={(t: any) => setTab(t)} />
-        )}
+        {tab === "overview" && <OverviewTab stats={state.stats} onSelectTab={setTab} />}
 
         {tab === "users" && (
           <UserManagementTab
