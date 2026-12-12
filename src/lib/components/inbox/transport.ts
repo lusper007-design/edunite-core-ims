@@ -63,10 +63,14 @@ export type Inbox = {
   me: string;
   people: Person[];
   reports: Report[];
-  chats: { person: string; latest: string; unread: number }[];
+  pins?: string[];
+  activity?: { sent: number; received: number };
+  chats: { preview?: string; mine?: boolean; person: string; latest: string; unread: number }[];
 };
 export type Attachment = { path: string; filename: string };
+export type Quote = { id: string; actor: string; body: string };
 export type Entry = {
+  quote?: Quote;
   id: string;
   actor: string;
   target?: string;
@@ -147,15 +151,27 @@ const mime: Record<string, string> = {
   jpeg: "image/jpeg",
   png: "image/png",
 };
+export const voiceTypes: Record<string, string> = {
+  webm: "audio/webm",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+};
+export const isVoice = (path: string) => /\.(webm|m4a|ogg)$/.test(path);
+export async function voiceBlob(path: string) {
+  const { data, error } = await supabase.storage.from(bucket).download(path);
+  if (error || !data) throw new Error("Voice note unavailable. Check your connection and retry.");
+  return data.slice(0, data.size, voiceTypes[path.split(".").pop()!]);
+}
 export const accept = Object.keys(mime)
   .map((k) => "." + k)
   .join(",");
 const ext = (file: File) => file.name.split(".").pop()?.toLowerCase() || "";
-export function validate(files: File[]) {
+export function validate(files: File[], voice = false) {
   if (files.length > 5) throw new Error("Choose up to five files.");
   for (const file of files) {
     if (
-      !Object.hasOwn(mime, ext(file)) ||
+      (!Object.hasOwn(mime, ext(file)) &&
+        !(voice && Object.hasOwn(voiceTypes, ext(file)) && voiceTypes[ext(file)] === file.type)) ||
       !file.size ||
       file.size > 15 * 1024 * 1024 ||
       file.name.length > 180
@@ -165,8 +181,8 @@ export function validate(files: File[]) {
       );
   }
 }
-export async function upload(files: File[]) {
-  validate(files);
+export async function upload(files: File[], voice = false) {
+  validate(files, voice);
   const result: Attachment[] = [];
   if (!files.length) return result;
   const { data } = await supabase.auth.getUser();
@@ -175,7 +191,7 @@ export async function upload(files: File[]) {
     const path = data.user.id + "/" + crypto.randomUUID() + "." + ext(f);
     const { error } = await supabase.storage
       .from(bucket)
-      .upload(path, f, { contentType: mime[ext(f)]!, upsert: false });
+      .upload(path, f, { contentType: mime[ext(f)] ?? voiceTypes[ext(f)]!, upsert: false });
     if (error) throw new Error("Upload failed. Your message has not been sent.");
     result.push({ path, filename: f.name });
   }

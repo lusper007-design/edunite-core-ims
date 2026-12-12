@@ -136,8 +136,26 @@ for (const sender of Object.keys(identities)) {
 assert.equal(sent, Object.keys(identities).length * (Object.keys(identities).length - 1));
 console.log("PASS", sent, "directed conversations with unread counts");
 await db.exec("reset role");
+const voice = await upload("Sam", "webm");
+const original = await rpc("Sam", "send", { peer: "Eden", body: "Voice note", files: [voice] });
+await assert.rejects(
+  rpc("Sam", "send", { peer: "Val", body: "Wrong thread", replyTo: original.id }),
+);
+await assert.rejects(
+  rpc("Val", "send", { peer: "Sam", body: "Wrong actor", replyTo: original.id }),
+);
+await rpc("Eden", "send", { peer: "Sam", body: "Thanks", replyTo: original.id });
+assert.equal((await rpc("Sam", "chat", { peer: "Eden", limit: 1 }))[0].quote.id, original.id);
+await rpc("Sam", "pin", { peer: "Eden", pinned: true });
+assert.deepEqual((await rpc("Sam", "list")).pins, ["Eden"]);
+assert.deepEqual((await rpc("Eden", "list")).pins, []);
+assert.ok(await canRead("Eden", voice));
+assert.ok(!(await canRead("Val", voice)));
+console.log("PASS private voice note, pin isolation and cross-chat reply restrictions");
+await db.exec("reset role");
 await db.exec("update emis_staff_auth_bindings set is_active=false where staff_id='Eden'");
 await assert.rejects(rpc("Eden", "list"));
 assert.equal(await canRead("Eden", doc), false);
+assert.equal(await canRead("Eden", voice), false);
 console.log("PASS chat, receipts, notifications, rollback, revoked access");
 await db.close();

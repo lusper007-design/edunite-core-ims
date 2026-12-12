@@ -23,13 +23,15 @@ bun test tests
 node tests/inbox/reporting.mjs
 npm exec --prefix tests/inbox -- playwright install chromium
 node tests/inbox/browser.mjs
+node tests/inbox/chat.mjs
 ```
 
-The fixture runs the messages and both inbox migrations against PGlite in order. Local object storage holds bytes in memory and checks database access policies on download. BroadcastChannel substitutes for Supabase Realtime. The notification list and read actions use a local recipient filter. Unrelated dashboard data, previous submissions, server functions and authentication use fixtures. The suite covers reporting and chat, not unrelated departmental transactions, provider delivery or real staff permissions.
+The chat suite uses a simulated microphone in Chromium and tests playback, private pins, replies and responsive layouts. The fixture runs the messages and inbox migrations against PGlite in order. Local object storage holds bytes in memory and checks database access policies on download. BroadcastChannel substitutes for Supabase Realtime. The notification list and read actions use a local recipient filter. Unrelated dashboard data, previous submissions, server functions and authentication use fixtures. The suite covers reporting and chat, not unrelated departmental transactions, provider delivery or real staff permissions.
 
 ## Release checks
 
 1. Check migration history before deployment. GHL recorded the inbox DDL as `20261212162314_applies_the_connected_inbox_migration.sql`. The later `20261212180000_connected_inbox.sql` now verifies the objects without recreating them. Never replay the DDL on an existing inbox. If a database has only the later version recorded or a partial schema, reconcile its history against the installed objects before applying migrations.
-2. Confirm active staff bindings and reporting relationships in staging. Ensure the private bucket allows the intended document types and has a 15 MB limit.
-3. Use designated staging accounts to confirm push updates, notification links, permissions, downloads after sign-out and sign-in, and access denial for unrelated accounts. Confirm VLC’s Sent view shows both earlier submissions and new ones. The existing history API returns up to 50 operational and 50 executive records per author. Prior records remain read-only in this view.
-4. Verify native leave and finance approvals separately. A report approval does not authorise a leave request or payment. Retain all existing database records and objects on rollback.
+2. Apply `20261212232000_chat_features.sql` once in a transaction after the connected inbox is installed. This keeps existing messages and adds private pins, linked replies and audio formats in the private bucket. Confirm the list response includes pins and activity before publishing. The new controls stay hidden on older databases.
+3. Confirm active staff bindings and reporting relationships in staging. Ensure the private bucket allows the intended document types and has a 15 MB limit.
+4. Use designated staging accounts to confirm push updates, notification links, permissions, downloads after sign-out and sign-in, and access denial for unrelated accounts. Confirm VLC’s Sent view shows both earlier submissions and new ones. The existing history API returns up to 50 operational and 50 executive records per author. Prior records remain read-only in this view.
+5. Verify native leave and finance approvals separately. A report approval does not authorise a leave request or payment. Retain all existing database records and objects on rollback.
