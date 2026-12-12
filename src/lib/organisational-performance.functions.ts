@@ -126,21 +126,29 @@ export const getOrganisationalPerformance = createServerFn({ method: "GET" })
       .from("emis_financial_requests")
       .select("amount, currency, status");
     const commitmentStatuses = new Set([
-      "ED Approved", "Approved by Executive Director", "Forwarded to Executive Director",
+      "ED Approved",
+      "Approved by Executive Director",
+      "Forwarded to Executive Director",
     ]);
     if (commitmentsError) return { ok: false, error: "Commitments could not be loaded." } as any;
-    const financialCommitments = (finRows ?? []).filter((f: any) =>
-      (f.currency ?? "MWK") === "MWK" && commitmentStatuses.has(f.status)
-    ).reduce((sum: number, f: any) => sum + (Number(f.amount) || 0), 0);
+    const financialCommitments = (finRows ?? [])
+      .filter((f: any) => (f.currency ?? "MWK") === "MWK" && commitmentStatuses.has(f.status))
+      .reduce((sum: number, f: any) => sum + (Number(f.amount) || 0), 0);
 
     // Verified indicators that have reached an actual target.
     const { data: indicators, error: indicatorsError } = await admin
       .from("meal_indicators")
       .select("target, actual, verification_status");
     if (indicatorsError) return { ok: false, error: "MEAL indicators could not be loaded." } as any;
-    const verifiedIndicators = (indicators ?? []).filter((i: any) => i.verification_status === "verified");
-    const mealIndicatorAchievements = verifiedIndicators.filter((i: any) =>
-      i.target != null && Number(i.target) > 0 && i.actual != null && Number(i.actual) >= Number(i.target)
+    const verifiedIndicators = (indicators ?? []).filter(
+      (i: any) => i.verification_status === "verified",
+    );
+    const mealIndicatorAchievements = verifiedIndicators.filter(
+      (i: any) =>
+        i.target != null &&
+        Number(i.target) > 0 &&
+        i.actual != null &&
+        Number(i.actual) >= Number(i.target),
     ).length;
 
     // Build per-department performance rows.
@@ -181,13 +189,24 @@ export const getOrganisationalPerformance = createServerFn({ method: "GET" })
     // Work-plan completion is the fraction of non-cancelled VLC activities completed.
     const measurableActivities = (vlcActivities ?? []).filter((a: any) => a.status !== "cancelled");
     const completeActivities = measurableActivities.filter((a: any) => a.status === "completed");
-    const workPlanCompletionPct = measurableActivities.length > 0
-      ? Math.round((completeActivities.length / measurableActivities.length) * 100) : 0;
+    const workPlanCompletionPct =
+      measurableActivities.length > 0
+        ? Math.round((completeActivities.length / measurableActivities.length) * 100)
+        : 0;
 
-    const programmeImplementationPct = measurableActivities.length > 0
-      ? Math.round(measurableActivities.reduce((sum: number, a: any) =>
-          sum + (a.status === "completed" ? 100 : Math.min(100, Math.max(0, Number(a.progress) || 0))), 0
-        ) / measurableActivities.length) : 0;
+    const programmeImplementationPct =
+      measurableActivities.length > 0
+        ? Math.round(
+            measurableActivities.reduce(
+              (sum: number, a: any) =>
+                sum +
+                (a.status === "completed"
+                  ? 100
+                  : Math.min(100, Math.max(0, Number(a.progress) || 0))),
+              0,
+            ) / measurableActivities.length,
+          )
+        : 0;
 
     const pendingDepartmentalReports =
       (execReports ?? []).filter((r: any) => r.status === "submitted").length +

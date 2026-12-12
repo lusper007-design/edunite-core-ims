@@ -140,11 +140,23 @@ export function ExecutiveFinanceRequisitions() {
 
   const notifyCfoAndVlc = (req: FinanceRequisition, message: string) => {
     void dispatch({
-      data: { departmentCode: FINANCE_DEPT, type: "cross_dept_update", recordId: req.id, recordType: "finance_requisition", message },
+      data: {
+        departmentCode: FINANCE_DEPT,
+        type: "cross_dept_update",
+        recordId: req.id,
+        recordType: "finance_requisition",
+        message,
+      },
     }).catch(() => {});
     if (req.created_by_staff_id) {
       void dispatch({
-        data: { recipients: [req.created_by_staff_id], type: "cross_dept_update", recordId: req.id, recordType: "finance_requisition", message },
+        data: {
+          recipients: [req.created_by_staff_id],
+          type: "cross_dept_update",
+          recordId: req.id,
+          recordType: "finance_requisition",
+          message,
+        },
       }).catch(() => {});
     }
   };

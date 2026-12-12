@@ -73,7 +73,10 @@ export async function resolveCallerStaffContext(userId: string): Promise<StaffAu
       .from("emis_staff_role_assignments")
       .select("role_code, is_active")
       .eq("staff_id", staffId),
-    admin.from("emis_access_grants").select("permission, expires_at, scope_type").eq("staff_id", staffId),
+    admin
+      .from("emis_access_grants")
+      .select("permission, expires_at, scope_type")
+      .eq("staff_id", staffId),
   ]);
 
   if (!staff || staff["status"] !== "active") {

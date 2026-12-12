@@ -5,8 +5,19 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { SectionCard, PrimaryButton, SecondaryButton, Field, EmptyState } from "../../ui-primitives";
-import { insertRow, todayISO, type MealProgrammeData, type MealDataForm } from "../MealProgrammeData";
+import {
+  SectionCard,
+  PrimaryButton,
+  SecondaryButton,
+  Field,
+  EmptyState,
+} from "../../ui-primitives";
+import {
+  insertRow,
+  todayISO,
+  type MealProgrammeData,
+  type MealDataForm,
+} from "../MealProgrammeData";
 import { inputCls, type AfterFn } from "../MealProgrammeShared";
 
 interface EvidenceItem {
@@ -60,15 +71,24 @@ export function MealDataCollectorForm({
         setStaffName(staff.full_name);
       }
     })().catch((err: unknown) => {
-      if (alive) setIdentityError(err instanceof Error ? err.message : "Staff verification failed.");
+      if (alive)
+        setIdentityError(err instanceof Error ? err.message : "Staff verification failed.");
     });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const available = useMemo(() => data.dataForms.filter((form) =>
-    form.status === "approved" && !!staffId &&
-    (!form.assigned_collector_ids?.length || form.assigned_collector_ids.includes(staffId)),
-  ), [data.dataForms, staffId]);
+  const available = useMemo(
+    () =>
+      data.dataForms.filter(
+        (form) =>
+          form.status === "approved" &&
+          !!staffId &&
+          (!form.assigned_collector_ids?.length || form.assigned_collector_ids.includes(staffId)),
+      ),
+    [data.dataForms, staffId],
+  );
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -121,52 +141,95 @@ export function MealDataCollectorForm({
   return (
     <SectionCard title="Complete a published data-collection form">
       {identityError && <p className="text-sm text-destructive">{identityError}</p>}
-      {!staffId && !identityError && <p className="text-sm text-muted-foreground">Verifying your staff assignment...</p>}
+      {!staffId && !identityError && (
+        <p className="text-sm text-muted-foreground">Verifying your staff assignment...</p>
+      )}
       {!selected ? (
         available.length ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {available.map((form) => (
-              <button key={form.id} type="button" onClick={() => setSelected(form)}
-                className="text-left rounded-lg border border-border p-3 hover:border-primary">
+              <button
+                key={form.id}
+                type="button"
+                onClick={() => setSelected(form)}
+                className="text-left rounded-lg border border-border p-3 hover:border-primary"
+              >
                 <strong className="block text-sm">{form.title}</strong>
-                <span className="text-xs text-muted-foreground">{form.reference} · {form.questions.length} questions</span>
+                <span className="text-xs text-muted-foreground">
+                  {form.reference} · {form.questions.length} questions
+                </span>
               </button>
             ))}
           </div>
-        ) : <EmptyState message="No published forms are assigned to your account." />
+        ) : (
+          <EmptyState message="No published forms are assigned to your account." />
+        )
       ) : (
-        <form onSubmit={(event) => { void submit(event); }} className="space-y-3">
+        <form
+          onSubmit={(event) => {
+            void submit(event);
+          }}
+          className="space-y-3"
+        >
           <div className="flex items-center justify-between gap-2">
             <strong>{selected.title}</strong>
-            <SecondaryButton type="button" onClick={() => setSelected(null)}>Close form</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => setSelected(null)}>
+              Close form
+            </SecondaryButton>
           </div>
           <Field label="Collection date" required>
-            <input className={inputCls} type="date" value={collectionDate} required
-              onChange={(e) => setCollectionDate(e.target.value)} />
+            <input
+              className={inputCls}
+              type="date"
+              value={collectionDate}
+              required
+              onChange={(e) => setCollectionDate(e.target.value)}
+            />
           </Field>
           {selected.questions.map((q) => (
             <Field key={q.id} label={q.title + (q.required ? " *" : "")}>
               {q.type === "paragraph" ? (
-                <textarea className={inputCls} rows={3} required={q.required}
+                <textarea
+                  className={inputCls}
+                  rows={3}
+                  required={q.required}
                   value={answers[q.id] ?? ""}
-                  onChange={(e) => setAnswers((v) => ({ ...v, [q.id]: e.target.value }))} />
+                  onChange={(e) => setAnswers((v) => ({ ...v, [q.id]: e.target.value }))}
+                />
               ) : q.type === "select" ? (
-                <select className={inputCls} required={q.required} value={answers[q.id] ?? ""}
-                  onChange={(e) => setAnswers((v) => ({ ...v, [q.id]: e.target.value }))}>
+                <select
+                  className={inputCls}
+                  required={q.required}
+                  value={answers[q.id] ?? ""}
+                  onChange={(e) => setAnswers((v) => ({ ...v, [q.id]: e.target.value }))}
+                >
                   <option value="">Select an answer</option>
-                  {(q.options ?? []).map((option) =>
-                    <option key={option} value={option}>{option}</option>)}
+                  {(q.options ?? []).map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
                 </select>
               ) : q.type === "file_upload" ? (
-                <input className={inputCls} type="file" required={q.required}
-                  onChange={(e) => setFiles((v) => ({
-                    ...v, [q.id]: e.target.files?.[0] ?? null,
-                  }))} />
+                <input
+                  className={inputCls}
+                  type="file"
+                  required={q.required}
+                  onChange={(e) =>
+                    setFiles((v) => ({
+                      ...v,
+                      [q.id]: e.target.files?.[0] ?? null,
+                    }))
+                  }
+                />
               ) : (
-                <input className={inputCls} required={q.required}
+                <input
+                  className={inputCls}
+                  required={q.required}
                   type={q.type === "number" ? "number" : q.type === "date" ? "date" : "text"}
                   value={answers[q.id] ?? ""}
-                  onChange={(e) => setAnswers((v) => ({ ...v, [q.id]: e.target.value }))} />
+                  onChange={(e) => setAnswers((v) => ({ ...v, [q.id]: e.target.value }))}
+                />
               )}
             </Field>
           ))}

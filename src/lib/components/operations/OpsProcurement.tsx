@@ -495,18 +495,18 @@ function AdvanceForm({
           )}
           {has("budget_ref") && (
             <Labeled label="Approved Finance budget" required>
-              <select
-                required className={inputCls}
-                value={v.budget_id}
-                onChange={set("budget_id")}
-              >
+              <select required className={inputCls} value={v.budget_id} onChange={set("budget_id")}>
                 <option value="">Select a verified budget allocation</option>
                 {ws.approvedBudgets
-                  .filter((b) => b.currency === request.currency &&
-                    (!b.department_code || b.department_code === request.department_code))
+                  .filter(
+                    (b) =>
+                      b.currency === request.currency &&
+                      (!b.department_code || b.department_code === request.department_code),
+                  )
                   .map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.title} · {b.fiscal_year} · {b.currency} {Number(b.approved_limit).toLocaleString()}
+                      {b.title} · {b.fiscal_year} · {b.currency}{" "}
+                      {Number(b.approved_limit).toLocaleString()}
                     </option>
                   ))}
               </select>
@@ -596,15 +596,23 @@ function AdvanceForm({
           )}
           {has("pay_ref") && (
             <Labeled label="Confirmed Finance payment" required>
-              <select required className={inputCls}
-                value={v.payment_id} onChange={set("payment_id")}>
+              <select
+                required
+                className={inputCls}
+                value={v.payment_id}
+                onChange={set("payment_id")}
+              >
                 <option value="">Select a confirmed payment, not a typed reference</option>
                 {ws.confirmedPayments
-                  .filter((p) => p.currency === request.currency &&
-                    Number(p.amount) >= Number(request.invoice_amount ?? 0))
+                  .filter(
+                    (p) =>
+                      p.currency === request.currency &&
+                      Number(p.amount) >= Number(request.invoice_amount ?? 0),
+                  )
                   .map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.payment_ref} · {p.currency} {Number(p.amount).toLocaleString()} · {p.payment_reference}
+                      {p.payment_ref} · {p.currency} {Number(p.amount).toLocaleString()} ·{" "}
+                      {p.payment_reference}
                     </option>
                   ))}
               </select>

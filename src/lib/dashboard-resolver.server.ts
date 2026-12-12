@@ -37,13 +37,23 @@ export function resolveDashboardForStaff(input: {
     return { dashboardKey: "personal_assistant", dashboardName: "Executive Assistant Dashboard" };
   }
   if (pos.includes("national coordinator")) {
-    return { dashboardKey: "national_coordinator", dashboardName: "National Coordinator Dashboard" };
+    return {
+      dashboardKey: "national_coordinator",
+      dashboardName: "National Coordinator Dashboard",
+    };
   }
   if (pos.includes("regional field trainer") || pos.includes("field trainer")) {
-    return { dashboardKey: "regional_field_trainer", dashboardName: "Regional Field Trainer Dashboard" };
+    return {
+      dashboardKey: "regional_field_trainer",
+      dashboardName: "Regional Field Trainer Dashboard",
+    };
   }
-  if (pos.includes("executive director") || pos.includes("executive lead") ||
-      pos.includes("chief executive officer") || pos === "ceo") {
+  if (
+    pos.includes("executive director") ||
+    pos.includes("executive lead") ||
+    pos.includes("chief executive officer") ||
+    pos === "ceo"
+  ) {
     return { dashboardKey: "executive-dashboard", dashboardName: "Executive Lead Dashboard" };
   }
   if (pos.includes("hr") || pos.includes("human")) {

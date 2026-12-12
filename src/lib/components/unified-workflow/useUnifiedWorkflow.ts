@@ -247,7 +247,9 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
         if (error) throw error;
       } catch (err) {
         console.error("[EMIS audit history] insert failed", err);
-        toast.error("The record was saved, but audit history could not be written. Contact support.");
+        toast.error(
+          "The record was saved, but audit history could not be written. Contact support.",
+        );
       }
     },
     [],
@@ -329,7 +331,8 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
       await notify(
         input.receiving_department_code,
         `New unified request ${ref}: ${input.title.slice(0, 140)}`,
-        undefined, created.id,
+        undefined,
+        created.id,
       );
       toast.success(`Request ${ref} created.`);
       await reload();
@@ -364,7 +367,8 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
       await notify(
         req.originating_department_code,
         `Request ${req.reference} advanced to ${status}.`,
-        undefined, req.id,
+        undefined,
+        req.id,
       );
       toast.success(`Request moved to ${status}.`);
       await reload();
@@ -389,7 +393,8 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
       await notify(
         req.originating_department_code,
         `Request ${req.reference} was rejected: ${reason.trim().slice(0, 120)}`,
-        undefined, req.id,
+        undefined,
+        req.id,
       );
       toast.success("Request rejected.");
       await reload();
@@ -414,7 +419,8 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
       await notify(
         req.originating_department_code,
         `Request ${req.reference} returned for correction: ${notes.trim().slice(0, 120)}`,
-        undefined, req.id,
+        undefined,
+        req.id,
       );
       toast.success("Request returned for correction.");
       await reload();
@@ -448,7 +454,11 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
         supporting_docs: (req.supporting_docs ?? []) as Json[],
         comments: (req.comments ?? []) as Json[],
       };
-      const { data: forwarded, error } = await supabase.from(WORKFLOW_TABLE).insert(payload).select("id").single();
+      const { data: forwarded, error } = await supabase
+        .from(WORKFLOW_TABLE)
+        .insert(payload)
+        .select("id")
+        .single();
       if (error) {
         toast.error(error.message);
         return false;
@@ -465,7 +475,8 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
       await notify(
         toDept,
         `Request ${req.reference} forwarded to your department: ${req.title.slice(0, 120)}`,
-        undefined, forwarded?.id,
+        undefined,
+        forwarded?.id,
       );
       toast.success(`Request forwarded to ${toDept} as ${ref}.`);
       await reload();
@@ -576,7 +587,8 @@ export function useUnifiedWorkflow(): UnifiedWorkflowState & {
         `Reminder for ${req.reference}: ${
           message || "Deadline approaching — please action this request."
         }`,
-        undefined, req.id,
+        undefined,
+        req.id,
       );
       await logHistory(
         req.id,

@@ -226,11 +226,13 @@ export function StaffAttendanceTab() {
                 .from("emis_attendance_records")
                 .update(item.payload as TablesUpdate<"emis_attendance_records">)
                 .eq("attendance_id", item.attendanceId)
-                .select("attendance_id").single()
+                .select("attendance_id")
+                .single()
             : await supabase
                 .from("emis_attendance_records")
                 .insert(item.payload as TablesInsert<"emis_attendance_records">)
-                .select("attendance_id").single();
+                .select("attendance_id")
+                .single();
         if (res.error) return { ok: false, error: res.error.message };
         // Notify on successful delayed sync
         void notifyStaffSubmissionFn({

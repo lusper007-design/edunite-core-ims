@@ -161,20 +161,24 @@ export function CrossDepartmentCoordination({
       return;
     }
     const ref = `XDR-${Date.now().toString(36).toUpperCase()}`;
-    const { data: createdRequest, error: iErr } = await supabase.from("emis_cross_dept_requests").insert({
-      reference: ref,
-      originating_department_code: myDepartmentId,
-      receiving_department_code: form.receiving_department_id,
-      responsible_officer: form.responsible_officer || null,
-      priority: form.priority,
-      title: form.title.trim(),
-      description: form.description.trim(),
-      status: "Submitted",
-      due_date: form.due_date || null,
-      created_by_staff_id: myStaffId || null,
-      supporting_docs: [],
-      comments: [],
-    }).select("id").single();
+    const { data: createdRequest, error: iErr } = await supabase
+      .from("emis_cross_dept_requests")
+      .insert({
+        reference: ref,
+        originating_department_code: myDepartmentId,
+        receiving_department_code: form.receiving_department_id,
+        responsible_officer: form.responsible_officer || null,
+        priority: form.priority,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        status: "Submitted",
+        due_date: form.due_date || null,
+        created_by_staff_id: myStaffId || null,
+        supporting_docs: [],
+        comments: [],
+      })
+      .select("id")
+      .single();
     if (iErr) {
       toast.error(iErr.message);
       return;

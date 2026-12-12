@@ -140,11 +140,13 @@ function NewRequestForm({
             onChange={(e) => setForm((f) => ({ ...f, assigned_reviewer: e.target.value }))}
           >
             <option value="">Select a receiving department staff member</option>
-            {wf.staff.filter((s) => s.department_code === form.receiving_department_code).map((s) => (
-              <option key={s.staff_id} value={s.staff_id}>
-                {s.full_name} ({s.position})
-              </option>
-            ))}
+            {wf.staff
+              .filter((s) => s.department_code === form.receiving_department_code)
+              .map((s) => (
+                <option key={s.staff_id} value={s.staff_id}>
+                  {s.full_name} ({s.position})
+                </option>
+              ))}
           </select>
         </Field>
         <Field label="Request Category">

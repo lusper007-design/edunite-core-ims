@@ -31,11 +31,16 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
   useEffect(() => {
     let active = true;
     void (async () => {
-      const { data: staff, error } = await supabase.from("emis_staff")
-        .select("staff_id,full_name").eq("status","active").order("full_name");
+      const { data: staff, error } = await supabase
+        .from("emis_staff")
+        .select("staff_id,full_name")
+        .eq("status", "active")
+        .order("full_name");
       if (active && !error) setStaffChoices(staff ?? []);
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   const addQ = (type: MealFormQuestion["type"]) =>
@@ -76,9 +81,17 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
               <span className="flex gap-2 items-center">
                 {data.dataResponses.filter((r) => r.form_id === f.id).length}
                 {f.status === "draft" && (
-                  <SecondaryButton size="sm" onClick={async () =>
-                    after(await updateRow("meal_data_forms", f.id, { status: "approved" }), "Form published.")
-                  }>Publish</SecondaryButton>
+                  <SecondaryButton
+                    size="sm"
+                    onClick={async () =>
+                      after(
+                        await updateRow("meal_data_forms", f.id, { status: "approved" }),
+                        "Form published.",
+                      )
+                    }
+                  >
+                    Publish
+                  </SecondaryButton>
                 )}
               </span>,
             ])}
@@ -93,19 +106,24 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
               e.preventDefault();
               const fd = new FormData(e.target as HTMLFormElement);
               const title = fd.get("title") as string;
-              if (!title || questions.length === 0 || questions.some((q) =>
-                  !q.title.trim() || (q.type === "select" && !(q.options ?? []).length))) {
+              if (
+                !title ||
+                questions.length === 0 ||
+                questions.some(
+                  (q) => !q.title.trim() || (q.type === "select" && !(q.options ?? []).length),
+                )
+              ) {
                 toast.error("Complete the form title, questions and answer choices.");
                 return;
               }
               const result = await insertRow("meal_data_forms", {
-                  reference: nextRef("MEAL-FORM"),
-                  title,
-                  description: (fd.get("description") as string) || null,
-                  questions: questions as unknown as Record<string, unknown>,
-                  assigned_collector_ids: assignedIds,
-                  status: "draft",
-                });
+                reference: nextRef("MEAL-FORM"),
+                title,
+                description: (fd.get("description") as string) || null,
+                questions: questions as unknown as Record<string, unknown>,
+                assigned_collector_ids: assignedIds,
+                status: "draft",
+              });
               await after(result, "Data collection form created.");
               if (result.error) return;
               setAssignedIds([]);
@@ -138,7 +156,13 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
                       "file_upload",
                     ] as const
                   ).map((t) => (
-                    <SecondaryButton key={t} type="button" size="sm" onClick={() => addQ(t)} title={t}>
+                    <SecondaryButton
+                      key={t}
+                      type="button"
+                      size="sm"
+                      onClick={() => addQ(t)}
+                      title={t}
+                    >
                       <Plus className="w-3 h-3" /> {t.replace("_", " ")}
                     </SecondaryButton>
                   ))}
@@ -175,11 +199,27 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
                     placeholder="Question text"
                   />
                   {q.type === "select" && (
-                    <textarea className={inputCls} rows={2} placeholder="One choice per line"
+                    <textarea
+                      className={inputCls}
+                      rows={2}
+                      placeholder="One choice per line"
                       value={(q.options ?? []).join("\n")}
-                      onChange={(e) => setQuestions((p) => p.map((item) =>
-                        item.id === q.id ? { ...item, options: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) } : item
-                      ))} />
+                      onChange={(e) =>
+                        setQuestions((p) =>
+                          p.map((item) =>
+                            item.id === q.id
+                              ? {
+                                  ...item,
+                                  options: e.target.value
+                                    .split("\n")
+                                    .map((x) => x.trim())
+                                    .filter(Boolean),
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
                   )}
                   <label className="flex items-center gap-2 text-xs">
                     <input
@@ -199,13 +239,23 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
 
             <div className="space-y-2">
               <p className="text-xs font-semibold">Assigned collectors (optional)</p>
-              <p className="text-xs text-muted-foreground">Leave empty to permit authorized MEAL staff.</p>
+              <p className="text-xs text-muted-foreground">
+                Leave empty to permit authorized MEAL staff.
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-40 overflow-y-auto">
                 {staffChoices.map((staff) => (
                   <label key={staff.staff_id} className="flex gap-2 text-xs items-center">
-                    <input type="checkbox" checked={assignedIds.includes(staff.staff_id)}
-                      onChange={() => setAssignedIds((ids) => ids.includes(staff.staff_id)
-                        ? ids.filter((id) => id !== staff.staff_id) : [...ids, staff.staff_id])} />
+                    <input
+                      type="checkbox"
+                      checked={assignedIds.includes(staff.staff_id)}
+                      onChange={() =>
+                        setAssignedIds((ids) =>
+                          ids.includes(staff.staff_id)
+                            ? ids.filter((id) => id !== staff.staff_id)
+                            : [...ids, staff.staff_id],
+                        )
+                      }
+                    />
                     {staff.full_name}
                   </label>
                 ))}
@@ -231,7 +281,9 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
               <RefChip>{r.form_reference ?? "—"}</RefChip>,
               <details>
                 <summary className="cursor-pointer">{r.collector_name ?? "—"}</summary>
-                <pre className="text-xs whitespace-pre-wrap">{JSON.stringify(r.responses, null, 2)}</pre>
+                <pre className="text-xs whitespace-pre-wrap">
+                  {JSON.stringify(r.responses, null, 2)}
+                </pre>
                 <MealEvidenceActions responseId={r.id} evidence={r.evidence ?? []} />
               </details>,
               <span className="text-muted-foreground">{fmtDate(r.collection_date)}</span>,

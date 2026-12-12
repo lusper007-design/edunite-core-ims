@@ -535,8 +535,10 @@ function PolicyForm({
               onChange={set("responsible_department")}
             >
               {ws.departments.map((d) => (
-                  <option key={d.code} value={d.code}>{d.name}</option>
-                ))}
+                <option key={d.code} value={d.code}>
+                  {d.name}
+                </option>
+              ))}
             </select>
           </Labeled>
           <Labeled label="Policy owner">

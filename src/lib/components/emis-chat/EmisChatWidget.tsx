@@ -57,7 +57,10 @@ export function EmisChatWidget() {
   }, [showTeaser]);
 
   const pushMessage = (role: Role, body: string) => {
-    setMessages((prev) => [...prev, { id: `m${idRef.current++}`, role, text: body, ts: Date.now() }]);
+    setMessages((prev) => [
+      ...prev,
+      { id: `m${idRef.current++}`, role, text: body, ts: Date.now() },
+    ]);
   };
 
   /**

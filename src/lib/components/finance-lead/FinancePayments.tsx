@@ -235,13 +235,21 @@ function PaymentForm({
   onDone: (m: string) => void;
   onError: (e: string) => void;
 }) {
-  const [paymentRef, setPaymentRef] = useState(`PMT-${crypto.randomUUID().slice(0, 12).toUpperCase()}`);
+  const [paymentRef, setPaymentRef] = useState(
+    `PMT-${crypto.randomUUID().slice(0, 12).toUpperCase()}`,
+  );
   const [requisitionId, setRequisitionId] = useState("");
   const [procurementId, setProcurementId] = useState("");
-  const [procurementChoices, setProcurementChoices] = useState<Array<{
-    id: string; reference: string; title: string; department_code: string | null;
-    invoice_amount: number; currency: string;
-  }>>([]);
+  const [procurementChoices, setProcurementChoices] = useState<
+    Array<{
+      id: string;
+      reference: string;
+      title: string;
+      department_code: string | null;
+      invoice_amount: number;
+      currency: string;
+    }>
+  >([]);
   const [procurementError, setProcurementError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -251,7 +259,9 @@ function PaymentForm({
       if (error) setProcurementError("Finance-linked procurement options are not available.");
       else setProcurementChoices(data ?? []);
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, []);
   const [voucherRef, setVoucherRef] = useState("");
   const [payee, setPayee] = useState("");
@@ -322,7 +332,9 @@ function PaymentForm({
             </select>
           </Field>
           <Field label="Linked procurement request (optional)">
-            <select className={inputCls} value={procurementId}
+            <select
+              className={inputCls}
+              value={procurementId}
               onChange={(e) => {
                 const id = e.target.value;
                 setProcurementId(id);
@@ -331,11 +343,13 @@ function PaymentForm({
                   setCurrency(selected.currency);
                   setAmount(String(selected.invoice_amount));
                 }
-              }}>
+              }}
+            >
               <option value="">No linked procurement request</option>
               {procurementChoices.map((p) => (
                 <option value={p.id} key={p.id}>
-                  {p.reference} — {p.title.slice(0, 50)} ({p.currency} {Number(p.invoice_amount).toLocaleString()})
+                  {p.reference} — {p.title.slice(0, 50)} ({p.currency}{" "}
+                  {Number(p.invoice_amount).toLocaleString()})
                 </option>
               ))}
             </select>

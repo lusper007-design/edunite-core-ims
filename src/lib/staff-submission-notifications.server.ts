@@ -7,7 +7,8 @@ import { sendMail } from "./mail.server";
 import { notificationEmail } from "./mail-templates.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type StaffSubmissionKind = "attendance" | "leave" | "hr_request" | "hr_form" | "operational_report";
+export type StaffSubmissionKind =
+  "attendance" | "leave" | "hr_request" | "hr_form" | "operational_report";
 export type StaffCategory = "hr" | "operational" | "executive";
 
 type StaffRow = {
@@ -52,8 +53,12 @@ export async function notifyStaffSubmission(opts: {
   recordType?: string;
 }): Promise<StaffNotificationOutcome> {
   const outcome: StaffNotificationOutcome = {
-    ok: false, recipientCount: 0, inAppSaved: 0,
-    emailAccepted: 0, emailFailed: 0, issues: [],
+    ok: false,
+    recipientCount: 0,
+    inAppSaved: 0,
+    emailAccepted: 0,
+    emailFailed: 0,
+    issues: [],
   };
   const category = opts.category ?? CATEGORY_FOR_KIND[opts.kind];
   const recordType = opts.recordType ?? opts.kind;
@@ -63,7 +68,8 @@ export async function notifyStaffSubmission(opts: {
   const { data: sender, error: senderError } = await opts.adminClient
     .from("emis_staff")
     .select("staff_id, full_name, email, department_name, status")
-    .eq("staff_id", opts.staffId).maybeSingle();
+    .eq("staff_id", opts.staffId)
+    .maybeSingle();
   if (senderError || !sender || sender.status !== "active") {
     throw new Error("Active sender could not be resolved for this notification.");
   }
@@ -76,15 +82,20 @@ export async function notifyStaffSubmission(opts: {
     .eq("is_active", true);
   if (routesError) throw new Error("Configured reporting relationships could not be loaded.");
 
-  const recipientIds = [...new Set((relationships ?? [])
-    .map((r) => r.recipient_staff_id)
-    .filter((id) => !!id && id !== opts.staffId))];
+  const recipientIds = [
+    ...new Set(
+      (relationships ?? [])
+        .map((r) => r.recipient_staff_id)
+        .filter((id) => !!id && id !== opts.staffId),
+    ),
+  ];
   let recipients: StaffRow[] = [];
   if (recipientIds.length) {
     const { data: resolved, error: recipientError } = await opts.adminClient
       .from("emis_staff")
       .select("staff_id, full_name, email, department_name, status")
-      .in("staff_id", recipientIds).eq("status", "active");
+      .in("staff_id", recipientIds)
+      .eq("status", "active");
     if (recipientError) throw new Error("Report recipients could not be verified.");
     recipients = (resolved ?? []) as StaffRow[];
   }
@@ -128,8 +139,11 @@ export async function notifyStaffSubmission(opts: {
     const { staff, isSender } = party;
     const message = isSender
       ? "Your " + label.toLowerCase() + " has been submitted successfully. " + opts.summary
-      : senderName + " has submitted a " + label.toLowerCase() +
-        " for your review. " + opts.summary;
+      : senderName +
+        " has submitted a " +
+        label.toLowerCase() +
+        " for your review. " +
+        opts.summary;
 
     const notification: Record<string, unknown> = {
       recipient_staff_id: staff.staff_id,
@@ -140,9 +154,14 @@ export async function notifyStaffSubmission(opts: {
     };
     if (opts.recordId) notification["record_id"] = opts.recordId;
     const { error: notificationError } = await opts.adminClient
-      .from("emis_notifications").insert(notification);
-    await recordAttempt(staff.staff_id, "in_app", notificationError ? "failed" : "saved",
-      notificationError?.message);
+      .from("emis_notifications")
+      .insert(notification);
+    await recordAttempt(
+      staff.staff_id,
+      "in_app",
+      notificationError ? "failed" : "saved",
+      notificationError?.message,
+    );
     if (notificationError) {
       outcome.issues.push("A participant's in-app notification could not be stored.");
     } else {
@@ -164,7 +183,9 @@ export async function notifyStaffSubmission(opts: {
     });
     try {
       const response = await sendMail({
-        to: staff.email, subject: template.subject, html: template.html,
+        to: staff.email,
+        subject: template.subject,
+        html: template.html,
       });
       if (response.success) {
         outcome.emailAccepted++;
@@ -177,8 +198,12 @@ export async function notifyStaffSubmission(opts: {
     } catch (error) {
       outcome.emailFailed++;
       outcome.issues.push("An email dispatch attempt failed.");
-      await recordAttempt(staff.staff_id, "email", "failed",
-        error instanceof Error ? error.message : "Mail transport exception");
+      await recordAttempt(
+        staff.staff_id,
+        "email",
+        "failed",
+        error instanceof Error ? error.message : "Mail transport exception",
+      );
     }
   }
 

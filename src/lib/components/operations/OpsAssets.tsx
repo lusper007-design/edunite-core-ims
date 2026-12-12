@@ -4,12 +4,7 @@
 import { useMemo, useState } from "react";
 import { Plus, Search, ArrowRightLeft } from "lucide-react";
 import type { OpsAsset, OpsAssetEvent, OpsDoc } from "./opsTypes";
-import {
-  ASSET_CATEGORIES,
-  ASSET_EVENT_TYPES,
-  ASSET_STATUSES,
-  CONDITIONS,
-} from "./opsTypes";
+import { ASSET_CATEGORIES, ASSET_EVENT_TYPES, ASSET_STATUSES, CONDITIONS } from "./opsTypes";
 import {
   dbWrite,
   daysFromToday,
@@ -358,7 +353,9 @@ function AssetForm({
             >
               <option value="">—</option>
               {ws.departments.map((d) => (
-                <option key={d.code} value={d.code}>{d.name}</option>
+                <option key={d.code} value={d.code}>
+                  {d.name}
+                </option>
               ))}
             </select>
           </Labeled>

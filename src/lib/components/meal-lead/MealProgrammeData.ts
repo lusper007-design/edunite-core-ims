@@ -280,7 +280,9 @@ export async function loadMealProgramme(): Promise<MealProgrammeData> {
     reports.error,
   ].filter(Boolean);
   if (errors.length > 0) {
-    throw new Error(`MEAL source data could not be loaded (${errors.length} queries failed): ${errors[0]}`);
+    throw new Error(
+      `MEAL source data could not be loaded (${errors.length} queries failed): ${errors[0]}`,
+    );
   }
 
   return {

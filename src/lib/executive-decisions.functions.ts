@@ -140,7 +140,8 @@ export const createExecutiveDecision = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const staffCtx = await resolveCallerStaffContext(context.userId);
     if (!staffCtx) return { ok: false, error: "Active staff account required." };
-    if (!isExecutive(staffCtx)) return { ok: false, error: "Executive Management permission required." };
+    if (!isExecutive(staffCtx))
+      return { ok: false, error: "Executive Management permission required." };
     const sb = await callerSupabase(context);
     const reference = genReference();
     const { data: inserted, error: insErr } = await sb
@@ -283,7 +284,10 @@ export const addDecisionProgressUpdate = createServerFn({ method: "POST" })
       .eq("id", data.decisionId)
       .maybeSingle();
     if (!dec) return { ok: false, error: "Decision not found or not accessible." };
-    if (dec.assigned_to_staff_id !== staffCtx.staffId && dec.issued_by_staff_id !== staffCtx.staffId)
+    if (
+      dec.assigned_to_staff_id !== staffCtx.staffId &&
+      dec.issued_by_staff_id !== staffCtx.staffId
+    )
       return { ok: false, error: "Only the decision parties may submit progress updates." };
 
     const arr = Array.isArray(dec.progress_updates) ? dec.progress_updates : [];
@@ -321,11 +325,15 @@ export const assignDecisionFollowUp = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const staffCtx = await resolveCallerStaffContext(context.userId);
     if (!staffCtx) return { ok: false, error: "Active staff account required." };
-    if (!isExecutive(staffCtx)) return { ok: false, error: "Executive Management permission required." };
+    if (!isExecutive(staffCtx))
+      return { ok: false, error: "Executive Management permission required." };
     const sb = await callerSupabase(context);
     const admin = await adminClient();
-    const { data: decision } = await sb.from("emis_executive_decisions")
-      .select("issued_by_staff_id").eq("id", data.decisionId).maybeSingle();
+    const { data: decision } = await sb
+      .from("emis_executive_decisions")
+      .select("issued_by_staff_id")
+      .eq("id", data.decisionId)
+      .maybeSingle();
     if (!decision || decision.issued_by_staff_id !== staffCtx.staffId)
       return { ok: false, error: "Only the issuing executive can assign a decision follow-up." };
 

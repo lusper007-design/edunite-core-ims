@@ -42,11 +42,13 @@ export const notifyStaffSubmissionFn = createServerFn({ method: "POST" })
     if (!data.recordId) return { ok: false, error: "A persisted submission record is required." };
 
     if (data.kind === "hr_form") {
-      const { data: recentlySaved, error: verifyError } = await (supabaseAdmin as any)
-        .rpc("emis_hr_recent_form_submission", {
+      const { data: recentlySaved, error: verifyError } = await (supabaseAdmin as any).rpc(
+        "emis_hr_recent_form_submission",
+        {
           p_form_id: data.recordId,
           p_staff_id: staffId,
-        });
+        },
+      );
       if (verifyError || recentlySaved !== true) {
         return { ok: false, error: "The submitted HR response could not be verified." };
       }
@@ -55,7 +57,11 @@ export const notifyStaffSubmissionFn = createServerFn({ method: "POST" })
         attendance: { table: "emis_attendance_records", id: "attendance_id", owner: "staff_id" },
         leave: { table: "emis_leave_requests", id: "leave_id", owner: "staff_id" },
         hr_request: { table: "emis_hr_requests", id: "id", owner: "staff_id" },
-        operational_report: { table: "emis_operational_reports", id: "id", owner: "author_staff_id" },
+        operational_report: {
+          table: "emis_operational_reports",
+          id: "id",
+          owner: "author_staff_id",
+        },
       };
       const source = sources[data.kind];
       if (!source) return { ok: false };
@@ -66,7 +72,10 @@ export const notifyStaffSubmissionFn = createServerFn({ method: "POST" })
         .eq(source.owner, staffId)
         .maybeSingle();
       if (sourceError || !submission) {
-        return { ok: false, error: "The submitted record could not be verified for this staff account." };
+        return {
+          ok: false,
+          error: "The submitted record could not be verified for this staff account.",
+        };
       }
     }
 
@@ -138,43 +147,67 @@ export const notifyFinanceUpdateFn = createServerFn({ method: "POST" })
       const { resolveCallerStaffContext } = await import("./server-guards");
       const staffCtx = await resolveCallerStaffContext(context.userId);
       if (!staffCtx) return { ok: false };
-      let reqQuery = supabaseAdmin.from("emis_cross_dept_requests")
-        .select("id,reference,title,amount,currency,status,created_by_staff_id,receiving_department_code,ed_decided_by_staff_id");
+      let reqQuery = supabaseAdmin
+        .from("emis_cross_dept_requests")
+        .select(
+          "id,reference,title,amount,currency,status,created_by_staff_id,receiving_department_code,ed_decided_by_staff_id",
+        );
       reqQuery = data.recordId
         ? reqQuery.eq("id", data.recordId)
         : reqQuery.eq("reference", data.reference);
       const { data: requestRow, error: requestError } = await reqQuery.maybeSingle();
-      if (requestError || !requestRow || !["FD", "FINANCE"].includes(requestRow.receiving_department_code))
+      if (
+        requestError ||
+        !requestRow ||
+        !["FD", "FINANCE"].includes(requestRow.receiving_department_code)
+      )
         return { ok: false };
 
       const isCreator = requestRow.created_by_staff_id === actorStaffId;
-      const financeRoles = ["staff_finance", "management_finance", "finance_admin", "finance_lead", "finance-lead"];
-      const isFinance = staffCtx.departmentCode === "FD" &&
+      const financeRoles = [
+        "staff_finance",
+        "management_finance",
+        "finance_admin",
+        "finance_lead",
+        "finance-lead",
+      ];
+      const isFinance =
+        staffCtx.departmentCode === "FD" &&
         staffCtx.roles.some((role) => financeRoles.includes(role));
       const isExecutive = staffCtx.roles.some((role) =>
-        ["executive_director", "executive_lead"].includes(role));
-      const permitted = data.event === "submitted"
-        ? isCreator && requestRow.status === "Submitted"
-        : data.event === "ED Approved"
-          ? isExecutive && requestRow.status === "Approved by Executive Director" &&
-            requestRow.ed_decided_by_staff_id === actorStaffId
-          : data.event === "Rejected" || data.event === "Returned"
-            ? (isFinance || isExecutive) && [
-                "Rejected by Executive Director", "Returned by Executive Director",
-                "Returned for Correction",
-              ].includes(requestRow.status)
-            : isFinance && [
-                "Staff Recommended","Admin Recommended","Management Recommended",
-                "Under CFO Review","Forwarded to Executive Director",
-              ].includes(requestRow.status);
+        ["executive_director", "executive_lead"].includes(role),
+      );
+      const permitted =
+        data.event === "submitted"
+          ? isCreator && requestRow.status === "Submitted"
+          : data.event === "ED Approved"
+            ? isExecutive &&
+              requestRow.status === "Approved by Executive Director" &&
+              requestRow.ed_decided_by_staff_id === actorStaffId
+            : data.event === "Rejected" || data.event === "Returned"
+              ? (isFinance || isExecutive) &&
+                [
+                  "Rejected by Executive Director",
+                  "Returned by Executive Director",
+                  "Returned for Correction",
+                ].includes(requestRow.status)
+              : isFinance &&
+                [
+                  "Staff Recommended",
+                  "Admin Recommended",
+                  "Management Recommended",
+                  "Under CFO Review",
+                  "Forwarded to Executive Director",
+                ].includes(requestRow.status);
       if (!permitted) return { ok: false };
       if (data.requesterStaffId && data.requesterStaffId !== requestRow.created_by_staff_id)
         return { ok: false };
       const reference = requestRow.reference;
       const title = requestRow.title;
-      const amountLabel = requestRow.amount != null
-        ? String(requestRow.amount) + " " + (requestRow.currency ?? "")
-        : "";
+      const amountLabel =
+        requestRow.amount != null
+          ? String(requestRow.amount) + " " + (requestRow.currency ?? "")
+          : "";
       const recipients = new Map<string, string>();
       if (requestRow.created_by_staff_id && requestRow.created_by_staff_id !== actorStaffId) {
         const note = data.comments ? ` Comments: ${data.comments.slice(0, 120)}.` : "";
@@ -188,7 +221,13 @@ export const notifyFinanceUpdateFn = createServerFn({ method: "POST" })
       let routeMsg = "";
 
       if (data.event === "submitted") {
-        targetRoles.push("staff_finance", "finance_lead", "finance-lead", "finance_admin", "management_finance");
+        targetRoles.push(
+          "staff_finance",
+          "finance_lead",
+          "finance-lead",
+          "finance_admin",
+          "management_finance",
+        );
         const amt = amountLabel ? ` Amount: ${amountLabel}.` : "";
         routeMsg = `A new financial requisition has been submitted for your review: ${reference} — "${title}".${amt}`;
       } else if (data.event === "Staff Recommended") {
@@ -198,13 +237,31 @@ export const notifyFinanceUpdateFn = createServerFn({ method: "POST" })
         targetRoles.push("executive_director", "executive_lead");
         routeMsg = `A reviewed financial requisition (${reference} — "${title}") has been forwarded to you for a decision.`;
       } else if (data.event === "ED Approved") {
-        targetRoles.push("finance_admin", "staff_finance", "finance_lead", "finance-lead", "management_finance");
+        targetRoles.push(
+          "finance_admin",
+          "staff_finance",
+          "finance_lead",
+          "finance-lead",
+          "management_finance",
+        );
         routeMsg = `Financial requisition ${reference} ("${title}") has been approved by the Executive Director for payment execution.`;
       } else if (data.event === "Rejected") {
-        targetRoles.push("finance_admin", "staff_finance", "finance_lead", "finance-lead", "management_finance");
+        targetRoles.push(
+          "finance_admin",
+          "staff_finance",
+          "finance_lead",
+          "finance-lead",
+          "management_finance",
+        );
         routeMsg = `Financial requisition ${reference} ("${title}") has been rejected.`;
       } else if (data.event === "Returned") {
-        targetRoles.push("finance_admin", "staff_finance", "finance_lead", "finance-lead", "management_finance");
+        targetRoles.push(
+          "finance_admin",
+          "staff_finance",
+          "finance_lead",
+          "finance-lead",
+          "management_finance",
+        );
         routeMsg = `Financial requisition ${reference} ("${title}") has been returned for correction. Please review the feedback and resubmit it.`;
       }
 
@@ -239,7 +296,11 @@ export const notifyFinanceUpdateFn = createServerFn({ method: "POST" })
           department_code?: string | null;
           status?: string | null;
         }>) {
-          if (!s.staff_id || s.staff_id === actorStaffId || s.staff_id === requestRow.created_by_staff_id) {
+          if (
+            !s.staff_id ||
+            s.staff_id === actorStaffId ||
+            s.staff_id === requestRow.created_by_staff_id
+          ) {
             continue;
           }
           const assignedRoles = staffRolesMap.get(s.staff_id) ?? [];
@@ -305,7 +366,11 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
       if (data.type === "meeting_invitation") {
         if (!data.recordId || !data.recipients?.length) return { ok: false, notified: 0 };
         const allowedOpsRoles = new Set([
-          "coo", "lead_admin", "operations_lead", "operations_manager", "procurement_officer",
+          "coo",
+          "lead_admin",
+          "operations_lead",
+          "operations_manager",
+          "procurement_officer",
         ]);
         if (!context.staff.roles.some((role) => allowedOpsRoles.has(role))) {
           return { ok: false, notified: 0 };
@@ -317,9 +382,13 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
           .maybeSingle();
         if (meetingError || !meeting) return { ok: false, notified: 0 };
         const allowed = new Set(
-          ((Array.isArray(meeting.participants) ? meeting.participants : []) as Array<{
-            staff_id?: string | null;
-          }>).map((p) => p.staff_id).filter(Boolean),
+          (
+            (Array.isArray(meeting.participants) ? meeting.participants : []) as Array<{
+              staff_id?: string | null;
+            }>
+          )
+            .map((p) => p.staff_id)
+            .filter(Boolean),
         );
         if (!data.recipients.every((id) => allowed.has(id))) return { ok: false, notified: 0 };
         for (const id of data.recipients) if (id !== context.staff.staffId) targetIds.add(id);
@@ -327,39 +396,58 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
         if (!data.recordId) return { ok: false, notified: 0 };
         const { data: request, error: requestError } = await supabaseAdmin
           .from("emis_cross_dept_requests")
-          .select("id,created_by_staff_id,assigned_reviewer,originating_department_code,receiving_department_code,forwarded_to_ed_at")
-          .eq("id", data.recordId).maybeSingle();
+          .select(
+            "id,created_by_staff_id,assigned_reviewer,originating_department_code,receiving_department_code,forwarded_to_ed_at",
+          )
+          .eq("id", data.recordId)
+          .maybeSingle();
         if (requestError || !request) return { ok: false, notified: 0 };
         const financial = ["FD", "FINANCE"].includes(request.receiving_department_code);
         validatedRecordType = financial ? "finance_requisition" : "cross_dept_request";
 
         const reviewerRoles = new Set([
-          "department_lead","team_lead","coo","lead_admin","vlc_lead",
-          "hr_lead","hr_admin","meal_lead","finance_lead","finance-lead",
-          "finance_admin","management_finance","staff_finance",
-          "operations_lead","operations_manager","national_coordinator",
+          "department_lead",
+          "team_lead",
+          "coo",
+          "lead_admin",
+          "vlc_lead",
+          "hr_lead",
+          "hr_admin",
+          "meal_lead",
+          "finance_lead",
+          "finance-lead",
+          "finance_admin",
+          "management_finance",
+          "staff_finance",
+          "operations_lead",
+          "operations_manager",
+          "national_coordinator",
         ]);
         const financeRoles = new Set([
-          "finance_lead","finance-lead","finance_admin",
-          "management_finance","staff_finance",
+          "finance_lead",
+          "finance-lead",
+          "finance_admin",
+          "management_finance",
+          "staff_finance",
         ]);
-        const executiveRoles = new Set(["executive_director","executive_lead"]);
+        const executiveRoles = new Set(["executive_director", "executive_lead"]);
         const actorRoles = context.staff.roles;
         const senderIsCreator = request.created_by_staff_id === context.staff.staffId;
         const senderIsReceivingLead =
           context.staff.departmentCode === request.receiving_department_code &&
           actorRoles.some((role) => (financial ? financeRoles : reviewerRoles).has(role));
         const senderIsExecutive =
-          financial && !!request.forwarded_to_ed_at &&
+          financial &&
+          !!request.forwarded_to_ed_at &&
           actorRoles.some((role) => executiveRoles.has(role));
         const senderIsReviewer = request.assigned_reviewer === context.staff.staffId;
-        if (!senderIsCreator && !senderIsReceivingLead &&
-            !senderIsExecutive && !senderIsReviewer) {
+        if (!senderIsCreator && !senderIsReceivingLead && !senderIsExecutive && !senderIsReviewer) {
           return { ok: false, notified: 0 };
         }
 
         const departments = [
-          request.originating_department_code, request.receiving_department_code,
+          request.originating_department_code,
+          request.receiving_department_code,
           ...(financial && request.forwarded_to_ed_at ? ["ED"] : []),
         ];
         if (data.departmentCode && !departments.includes(data.departmentCode))
@@ -386,25 +474,31 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
         if (request.assigned_reviewer) eligible.add(request.assigned_reviewer);
         for (const party of parties ?? []) {
           const assigned = roles.get(party.staff_id) ?? new Set<string>();
-          if (party.department_code === request.receiving_department_code &&
-              [...assigned].some((role) => (financial ? financeRoles : reviewerRoles).has(role))) {
+          if (
+            party.department_code === request.receiving_department_code &&
+            [...assigned].some((role) => (financial ? financeRoles : reviewerRoles).has(role))
+          ) {
             eligible.add(party.staff_id);
           }
-          if (financial && request.forwarded_to_ed_at &&
-              party.department_code === "ED" &&
-              [...assigned].some((role) => executiveRoles.has(role))) {
+          if (
+            financial &&
+            request.forwarded_to_ed_at &&
+            party.department_code === "ED" &&
+            [...assigned].some((role) => executiveRoles.has(role))
+          ) {
             eligible.add(party.staff_id);
           }
-          if (!financial &&
-              party.department_code === request.originating_department_code &&
-              [...assigned].some((role) => reviewerRoles.has(role))) {
+          if (
+            !financial &&
+            party.department_code === request.originating_department_code &&
+            [...assigned].some((role) => reviewerRoles.has(role))
+          ) {
             eligible.add(party.staff_id);
           }
         }
 
         if (data.recipients) {
-          if (!data.recipients.every((id) => eligible.has(id)))
-            return { ok: false, notified: 0 };
+          if (!data.recipients.every((id) => eligible.has(id))) return { ok: false, notified: 0 };
           for (const id of data.recipients) targetIds.add(id);
         }
         if (data.departmentCode) {
@@ -421,15 +515,25 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
         if (!data.recordId || !data.departmentCode) return { ok: false, notified: 0 };
         const { data: request, error: reqError } = await supabaseAdmin
           .from("emis_cross_dept_requests")
-          .select("created_by_staff_id, originating_department_code, receiving_department_code, assigned_reviewer")
+          .select(
+            "created_by_staff_id, originating_department_code, receiving_department_code, assigned_reviewer",
+          )
           .eq("id", data.recordId)
           .maybeSingle();
         if (reqError || !request) return { ok: false, notified: 0 };
-        if (![request.originating_department_code, request.receiving_department_code]
-          .includes(data.departmentCode)) return { ok: false, notified: 0 };
-        if (request.created_by_staff_id !== context.staff.staffId &&
-            ![request.originating_department_code, request.receiving_department_code]
-              .includes(context.staff.departmentCode ?? "")) return { ok: false, notified: 0 };
+        if (
+          ![request.originating_department_code, request.receiving_department_code].includes(
+            data.departmentCode,
+          )
+        )
+          return { ok: false, notified: 0 };
+        if (
+          request.created_by_staff_id !== context.staff.staffId &&
+          ![request.originating_department_code, request.receiving_department_code].includes(
+            context.staff.departmentCode ?? "",
+          )
+        )
+          return { ok: false, notified: 0 };
 
         if (data.departmentCode === request.originating_department_code) {
           if (request.created_by_staff_id) targetIds.add(request.created_by_staff_id);
@@ -450,13 +554,28 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
               .eq("is_active", true);
             if (leadError) return { ok: false, notified: 0 };
             const reviewerRoles = new Set([
-              "team_lead", "department_lead", "coo", "lead_admin", "hr_lead",
-              "hr_admin", "finance_lead", "finance_admin", "management_finance",
-              "vlc_lead", "meal_lead", "executive_director", "executive_lead",
-              "operations_lead", "operations_manager", "national_coordinator",
+              "team_lead",
+              "department_lead",
+              "coo",
+              "lead_admin",
+              "hr_lead",
+              "hr_admin",
+              "finance_lead",
+              "finance_admin",
+              "management_finance",
+              "vlc_lead",
+              "meal_lead",
+              "executive_director",
+              "executive_lead",
+              "operations_lead",
+              "operations_manager",
+              "national_coordinator",
             ]);
             for (const lead of leads ?? []) {
-              if (activeIds.has(lead.staff_id) && reviewerRoles.has(String(lead.role_code).toLowerCase())) {
+              if (
+                activeIds.has(lead.staff_id) &&
+                reviewerRoles.has(String(lead.role_code).toLowerCase())
+              ) {
                 targetIds.add(lead.staff_id);
               }
             }
@@ -484,7 +603,10 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
       // Authenticated and verified departmental events reach BOTH parties
       // by in-app notification and email, including the initiating staff member.
       const dualChannel = new Set([
-        "cross_dept_request", "cross_dept_update", "unified_workflow", "meeting_invitation",
+        "cross_dept_request",
+        "cross_dept_update",
+        "unified_workflow",
+        "meeting_invitation",
       ]);
       if (dualChannel.has(data.type)) {
         const { notifyStaffMember } = await import("./notifications.server");
@@ -535,14 +657,17 @@ export const dispatchWorkflowNotificationFn = createServerFn({ method: "POST" })
               recipient_staff_id: recipient.staff_id,
               channel: "email",
               status: result.email
-                ? result.email.success ? "accepted" : "failed"
+                ? result.email.success
+                  ? "accepted"
+                  : "failed"
                 : "missing_address",
               provider_message_id: result.email?.messageId ?? null,
               failure_reason: result.email?.error ?? null,
             },
           ];
           const { error: auditError } = await (supabaseAdmin as any)
-            .from("emis_notification_delivery_attempts").insert(auditRows);
+            .from("emis_notification_delivery_attempts")
+            .insert(auditRows);
           if (auditError) auditFailed++;
         }
         const expected = targetIds.size;

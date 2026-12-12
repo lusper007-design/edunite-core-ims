@@ -37,12 +37,32 @@ export const db = supabase as any;
 export const OPS_BUCKET = "emis-attachments";
 
 export interface OpsWorkspace {
-  me: { userId: string; staffId: string | null; name: string; isManager: boolean; canManageProcurement: boolean };
+  me: {
+    userId: string;
+    staffId: string | null;
+    name: string;
+    isManager: boolean;
+    canManageProcurement: boolean;
+  };
   departments: { code: string; name: string }[];
   staff: OpsStaffLite[];
   finance: OpsFinanceLink[];
-  approvedBudgets: { id: string; title: string; fiscal_year: string; department_code: string | null; approved_limit: number; currency: string }[];
-  confirmedPayments: { id: string; payment_ref: string; payment_reference: string; amount: number; currency: string; payment_date: string | null }[];
+  approvedBudgets: {
+    id: string;
+    title: string;
+    fiscal_year: string;
+    department_code: string | null;
+    approved_limit: number;
+    currency: string;
+  }[];
+  confirmedPayments: {
+    id: string;
+    payment_ref: string;
+    payment_reference: string;
+    amount: number;
+    currency: string;
+    payment_date: string | null;
+  }[];
   assets: OpsAsset[];
   assetEvents: OpsAssetEvent[];
   items: OpsItem[];
@@ -212,11 +232,7 @@ export async function loadOpsWorkspace(): Promise<OpsWorkspace> {
       .select("staff_id, full_name, position, department_code")
       .eq("status", "active")
       .order("full_name"),
-    db
-      .from("emis_departments")
-      .select("code, name")
-      .eq("status", "active")
-      .order("name"),
+    db.from("emis_departments").select("code, name").eq("status", "active").order("name"),
     db
       .from("emis_cross_dept_requests")
       .select("reference, title, amount, currency, status")
@@ -266,12 +282,16 @@ export async function loadOpsWorkspace(): Promise<OpsWorkspace> {
     if (r.error) throw r.error;
   }
 
-  const [budgetChoices, paymentChoices] = procurementPermission.data === true
-    ? await Promise.all([
-        db.rpc("ops_approved_budget_choices"),
-        db.rpc("ops_confirmed_payment_choices"),
-      ])
-    : [{ data: [], error: null }, { data: [], error: null }];
+  const [budgetChoices, paymentChoices] =
+    procurementPermission.data === true
+      ? await Promise.all([
+          db.rpc("ops_approved_budget_choices"),
+          db.rpc("ops_confirmed_payment_choices"),
+        ])
+      : [
+          { data: [], error: null },
+          { data: [], error: null },
+        ];
   if (budgetChoices.error) throw budgetChoices.error;
   if (paymentChoices.error) throw paymentChoices.error;
 

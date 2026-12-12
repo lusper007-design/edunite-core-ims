@@ -12,18 +12,28 @@ import {
 import { insertRow, updateRow, fmtDate, type MealProgrammeData } from "../MealProgrammeData";
 import { inputCls, nextRef, DataTable, type AfterFn } from "../MealProgrammeShared";
 
-function calculateMealSnapshot(data: MealProgrammeData, kind: string, from: string, through: string) {
+function calculateMealSnapshot(
+  data: MealProgrammeData,
+  kind: string,
+  from: string,
+  through: string,
+) {
   const inside = (date: string | null | undefined) =>
     !!date && (!from || date >= from) && (!through || date <= through);
   const visits = data.fieldVisits.filter((x) => inside(x.visit_date));
   const participants = data.beneficiaries.filter((x) => inside(x.registration_date));
   const evaluations = data.evaluations.filter((x) => inside(x.evaluation_date));
-  const responses = data.dataResponses.filter((x) =>
-    x.review_status === "approved" && inside(x.collection_date));
+  const responses = data.dataResponses.filter(
+    (x) => x.review_status === "approved" && inside(x.collection_date),
+  );
   const verifiedIndicators = data.indicators.filter((x) => x.verification_status === "verified");
-  const achieved = verifiedIndicators.filter((x) =>
-    x.target != null && Number(x.target) > 0 && x.actual != null &&
-    Number(x.actual) >= Number(x.target));
+  const achieved = verifiedIndicators.filter(
+    (x) =>
+      x.target != null &&
+      Number(x.target) > 0 &&
+      x.actual != null &&
+      Number(x.actual) >= Number(x.target),
+  );
   const lines = [
     `Report type: ${kind}`,
     `Period: ${from || "No start specified"} to ${through || "No end specified"}`,
@@ -33,21 +43,33 @@ function calculateMealSnapshot(data: MealProgrammeData, kind: string, from: stri
     sources.push({ table, count, basis });
     lines.push(`${label}: ${count}.`);
   };
-  if (["Programme performance","Organisational impact","Field monitoring"].includes(kind)) {
+  if (["Programme performance", "Organisational impact", "Field monitoring"].includes(kind)) {
     add("meal_field_visits", visits.length, "visit_date", "Monitoring visits");
-    add("meal_data_responses", responses.length, "approved and collection_date", "Approved field responses");
+    add(
+      "meal_data_responses",
+      responses.length,
+      "approved and collection_date",
+      "Approved field responses",
+    );
   }
-  if (["Programme performance","Organisational impact","Beneficiary"].includes(kind)) {
+  if (["Programme performance", "Organisational impact", "Beneficiary"].includes(kind)) {
     add("meal_beneficiaries", participants.length, "registration_date", "New beneficiary records");
   }
-  if (["Programme performance","Organisational impact","Evaluation"].includes(kind)) {
+  if (["Programme performance", "Organisational impact", "Evaluation"].includes(kind)) {
     add("meal_evaluations", evaluations.length, "evaluation_date", "Evaluation records");
   }
-  if (["Programme performance","Organisational impact","Indicator achievement"].includes(kind)) {
-    lines.push(`Latest verified MEAL indicator targets reached: ${achieved.length} of ${verifiedIndicators.length}.`);
-    lines.push("Indicator actual/target values are the latest verified snapshot, NOT date-scoped achievements.");
-    sources.push({ table: "meal_indicators", count: verifiedIndicators.length,
-      basis: "latest verified indicator snapshot, not period-filtered" });
+  if (["Programme performance", "Organisational impact", "Indicator achievement"].includes(kind)) {
+    lines.push(
+      `Latest verified MEAL indicator targets reached: ${achieved.length} of ${verifiedIndicators.length}.`,
+    );
+    lines.push(
+      "Indicator actual/target values are the latest verified snapshot, NOT date-scoped achievements.",
+    );
+    sources.push({
+      table: "meal_indicators",
+      count: verifiedIndicators.length,
+      basis: "latest verified indicator snapshot, not period-filtered",
+    });
   }
   return { summary: lines.join("\n"), sources };
 }

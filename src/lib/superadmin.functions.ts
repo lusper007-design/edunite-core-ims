@@ -490,7 +490,8 @@ export const sendStaffInvitationFn = createServerFn({ method: "POST" })
 
     // 2. Bind auth_user_id to the staff directory record (staff_id is PK)
     const { error: bindingError } = await (supabaseAdmin as any)
-      .from("emis_staff_auth_bindings").upsert(
+      .from("emis_staff_auth_bindings")
+      .upsert(
         {
           auth_user_id: authUserId,
           staff_id: data.staffId,
@@ -541,7 +542,11 @@ export const sendStaffInvitationFn = createServerFn({ method: "POST" })
       console.warn("[sendStaffInvitationFn] secure link generation failed:", e);
     }
     if (!setupUrl) {
-      return { ok: false, error: "Cannot issue a tokenless invitation. Please retry after checking Auth configuration." };
+      return {
+        ok: false,
+        error:
+          "Cannot issue a tokenless invitation. Please retry after checking Auth configuration.",
+      };
     }
 
     // 4. Insert or update invitation record in database

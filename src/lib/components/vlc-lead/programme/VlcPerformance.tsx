@@ -79,11 +79,13 @@ export function VlcPerformance({ ws }: { ws: VlcProgrammeWorkspace }) {
   const programmeName = (id: string | null) => ws.programmes.find((p) => p.id === id)?.title ?? "—";
   const financeRefs = new Set(
     [...ws.programmes, ...ws.activities]
-      .map((item) => item.finance_reference).filter((ref): ref is string => !!ref),
+      .map((item) => item.finance_reference)
+      .filter((ref): ref is string => !!ref),
   );
   const mealRefs = new Set(
     [...ws.programmes, ...ws.activities]
-      .map((item) => item.meal_reference).filter((ref): ref is string => !!ref),
+      .map((item) => item.meal_reference)
+      .filter((ref): ref is string => !!ref),
   );
   const linkedFinance = ws.finance?.filter((item) => financeRefs.has(item.reference)) ?? null;
   const linkedMeal = ws.meal?.filter((item) => mealRefs.has(item.code)) ?? null;

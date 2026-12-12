@@ -183,16 +183,20 @@ export function StaffLeaveTab() {
         storagePath: a.storagePath,
         uploadedAt: a.uploadedAt,
       }));
-      const res = await supabase.from("emis_leave_requests").insert({
-        category: leaveType,
-        client_request_id: `leave-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        start_date: startDate,
-        end_date: endDate,
-        employee_note: reason.trim(),
-        status: "submitted",
-        staff_id: staffId ?? "",
-        attachments: attachmentMeta,
-      }).select("leave_id").single();
+      const res = await supabase
+        .from("emis_leave_requests")
+        .insert({
+          category: leaveType,
+          client_request_id: `leave-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          start_date: startDate,
+          end_date: endDate,
+          employee_note: reason.trim(),
+          status: "submitted",
+          staff_id: staffId ?? "",
+          attachments: attachmentMeta,
+        })
+        .select("leave_id")
+        .single();
       if (res.error) {
         setErr("Your leave request couldn't be submitted. Please try again.");
       } else {
@@ -236,14 +240,18 @@ export function StaffLeaveTab() {
         storagePath: a.storagePath,
         uploadedAt: a.uploadedAt,
       }));
-      const res = await supabase.from("emis_hr_requests").insert({
-        staff_id: staffId ?? "",
-        request_type: hrType,
-        subject: hrSubject.trim(),
-        description: hrDesc.trim(),
-        status: "pending",
-        attachments: attachmentMeta,
-      }).select("id").single();
+      const res = await supabase
+        .from("emis_hr_requests")
+        .insert({
+          staff_id: staffId ?? "",
+          request_type: hrType,
+          subject: hrSubject.trim(),
+          description: hrDesc.trim(),
+          status: "pending",
+          attachments: attachmentMeta,
+        })
+        .select("id")
+        .single();
       if (res.error) {
         setErr("Your request couldn't be submitted. Please try again.");
       } else {

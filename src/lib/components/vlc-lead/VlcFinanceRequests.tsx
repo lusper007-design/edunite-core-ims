@@ -162,19 +162,23 @@ export function VlcFinanceRequests() {
     setBusy(true);
     try {
       const reference = refGen();
-      const { data: savedRequest, error } = await (supabase as any).from("emis_cross_dept_requests").insert({
-        reference,
-        title: title.trim(),
-        description: purpose.trim(),
-        amount: amt,
-        currency,
-        originating_department_code: deptCode,
-        receiving_department_code: FINANCE_DEPT,
-        created_by_staff_id: staffId,
-        priority: "Normal",
-        status: "Submitted",
-        supporting_docs: attachmentMeta(attachments),
-      }).select("id").single();
+      const { data: savedRequest, error } = await (supabase as any)
+        .from("emis_cross_dept_requests")
+        .insert({
+          reference,
+          title: title.trim(),
+          description: purpose.trim(),
+          amount: amt,
+          currency,
+          originating_department_code: deptCode,
+          receiving_department_code: FINANCE_DEPT,
+          created_by_staff_id: staffId,
+          priority: "Normal",
+          status: "Submitted",
+          supporting_docs: attachmentMeta(attachments),
+        })
+        .select("id")
+        .single();
       if (error) throw error;
 
       // Notify the Finance Department (CFO / Finance Lead) in-app.
@@ -456,7 +460,8 @@ export function VlcFinanceRequests() {
                       {fmtDate(r.invoice_submitted_at)}
                     </p>
                   )}
-                  {(r.status === "Returned for Correction" || r.status === "Returned by Executive Director") && (
+                  {(r.status === "Returned for Correction" ||
+                    r.status === "Returned by Executive Director") && (
                     <div className="mt-2 pt-2 border-t border-border/60">
                       <SecondaryButton
                         size="sm"
