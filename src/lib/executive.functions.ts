@@ -1,3 +1,4 @@
+import { taskError } from "@/lib/task-write";
 /**
  * Executive Director server functions.
  *
@@ -245,6 +246,12 @@ export const assignExecutiveTask = createServerFn({ method: "POST" })
     const staffCtx = await resolveCallerStaffContext(context.userId);
     if (!staffCtx) return { ok: false, error: "Active staff account required." };
 
+    if (
+      !staffCtx.roles.some((role) =>
+        ["executive_director", "executive_lead", "executive-dashboard"].includes(role),
+      )
+    )
+      return { ok: false, error: "Executive task assignment requires an active executive role." };
     const sb = await callerSupabase(context);
 
     // Resolve the assignee's department so the task is scoped correctly and
@@ -277,7 +284,7 @@ export const assignExecutiveTask = createServerFn({ method: "POST" })
       .select("task_id")
       .single();
 
-    if (insErr) return { ok: false, error: insErr.message };
+    if (insErr) return { ok: false, error: taskError(insErr) };
 
     // Notify the assignee in-app.
     const { error: notifErr } = await admin.from("emis_notifications").insert({

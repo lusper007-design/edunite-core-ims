@@ -261,6 +261,7 @@ export async function loadFinanceWorkspace(): Promise<FinanceWorkspaceData> {
   const tasks: FinanceTask[] = ((tasksRes.data ?? []) as any[])
     .filter(
       (t) =>
+        financeManagers.some((m) => m.staff_id === (t.assigned_to_staff_id ?? t.staff_id)) ||
         (t.department_code ?? "").toUpperCase() === FINANCE_DEPT ||
         (t.department_code ?? "").toUpperCase().includes("FINANCE"),
     )

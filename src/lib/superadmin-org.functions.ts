@@ -1086,7 +1086,15 @@ export const assignRoleToStaffFn = createServerFn({ method: "POST" })
       role.dashboard_key || `role_${role.role_name.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
 
     // Remove existing role assignments for this staff
-    await supabaseAdmin.from("emis_staff_role_assignments").delete().eq("staff_id", data.staffId);
+    const { error: removeError } = await supabaseAdmin
+      .from("emis_staff_role_assignments")
+      .delete()
+      .eq("staff_id", data.staffId);
+    if (removeError)
+      return {
+        ok: false,
+        error: "The previous role could not be removed. Check the staff role before retrying.",
+      };
 
     const { error: assignErr } = await supabaseAdmin.from("emis_staff_role_assignments").insert({
       staff_id: data.staffId,
@@ -1099,6 +1107,11 @@ export const assignRoleToStaffFn = createServerFn({ method: "POST" })
 
     if (assignErr) {
       console.warn("[assignRoleToStaffFn] assignment insert error:", assignErr);
+      return {
+        ok: false,
+        error:
+          "The dashboard was updated but the role was not saved. Reassign the role before this staff member uses team tasks.",
+      };
     }
 
     await audit(

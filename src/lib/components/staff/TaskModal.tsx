@@ -297,7 +297,7 @@ export function TaskModal({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
-          {editingTask && onDelete && (
+          {editingTask && !editingTask.assigned_to_staff_id && onDelete && (
             <Button
               variant="destructive"
               type="button"

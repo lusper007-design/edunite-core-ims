@@ -1,3 +1,4 @@
+import { taskError } from "@/lib/task-write";
 /**
  * Executive Assistant — Application 5: Tasks & Follow-ups.
  * Coordination tasks assigned to the EA (emis_staff_tasks, incl. ED-assigned
@@ -56,11 +57,13 @@ export function EaTasks({ data, onRefresh }: { data: EaWorkspaceData; onRefresh:
       const { error } = await supabase
         .from("emis_staff_tasks")
         .update({ progression: next, updated_at: new Date().toISOString() })
-        .eq("task_id", task.task_id);
+        .eq("task_id", task.task_id)
+        .select("task_id")
+        .single();
       if (error) throw error;
       onRefresh();
     } catch (e) {
-      setErr((e as { message?: string })?.message ?? "Could not update the task.");
+      setErr(taskError(e));
     } finally {
       setBusyId(null);
     }

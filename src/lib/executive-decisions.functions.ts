@@ -1,3 +1,4 @@
+import { taskError } from "@/lib/task-write";
 /**
  * Executive Decision Management server functions.
  *
@@ -325,7 +326,7 @@ export const assignDecisionFollowUp = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const staffCtx = await resolveCallerStaffContext(context.userId);
     if (!staffCtx) return { ok: false, error: "Active staff account required." };
-    if (!isExecutive(staffCtx))
+    if (!isExecutive(staffCtx) && !staffCtx.roles.includes("executive-dashboard"))
       return { ok: false, error: "Executive Management permission required." };
     const sb = await callerSupabase(context);
     const admin = await adminClient();
@@ -361,7 +362,7 @@ export const assignDecisionFollowUp = createServerFn({ method: "POST" })
       })
       .select("task_id")
       .single();
-    if (insErr) return { ok: false, error: insErr.message };
+    if (insErr) return { ok: false, error: taskError(insErr) };
 
     await admin.from("emis_notifications").insert({
       recipient_staff_id: data.assignedToStaffId,

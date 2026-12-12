@@ -43,6 +43,10 @@ jobs:
       - name: Unit regression tests
         if: ${{ !cancelled() }}
         run: bun test tests/ims-core.test.mjs tests/ims-schema-contract.test.mjs tests/ims-reminders.test.mjs
+      - name: Staff task permission regression
+        run: |
+          npm ci --ignore-scripts --prefix tests/inbox
+          node tests/inbox/tasks.mjs
       - name: PostgreSQL syntax parse for new migrations
         if: ${{ !cancelled() }}
         run: |

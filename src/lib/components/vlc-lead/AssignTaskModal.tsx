@@ -1,3 +1,4 @@
+import { taskRecipient, taskError } from "@/lib/task-write";
 /**
  * AssignTaskModal — VLC Lead assigns a new task to a VLC staff member.
  */
@@ -6,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIMS } from "../../ims-context";
 import { Field, PrimaryButton, SecondaryButton } from "../ui-primitives";
 import { Plus, Send, AlertCircle, RefreshCw } from "lucide-react";
-import { COLUMNS, VLC_DEPT, type VlcStaff, type ProgressionStage } from "./types";
+import { COLUMNS, type VlcStaff, type ProgressionStage } from "./types";
 
 export function AssignTaskModal({
   staff,
@@ -40,8 +41,7 @@ export function AssignTaskModal({
       const { error: insErr } = await (supabase as any).from("emis_staff_tasks").insert({
         title: title.trim(),
         description: description.trim(),
-        assigned_to_staff_id: assignedTo,
-        department_code: VLC_DEPT,
+        ...taskRecipient(staff.find((s) => s.staff_id === assignedTo)),
         progression,
         priority,
         start_date: startDate || null,
@@ -73,7 +73,7 @@ export function AssignTaskModal({
       }
       onSaved();
     } catch (e: any) {
-      setErr(e?.message ?? "Could not assign task.");
+      setErr(taskError(e));
     } finally {
       setSaving(false);
     }

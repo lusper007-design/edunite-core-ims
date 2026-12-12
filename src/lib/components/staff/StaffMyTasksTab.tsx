@@ -1,3 +1,5 @@
+import { taskError } from "@/lib/task-write";
+import { toast } from "sonner";
 /**
  * StaffMyTasksTab — Interactive Kanban & Task Progression Board.
  * Features:
@@ -145,6 +147,8 @@ export function StaffMyTasksTab() {
     try {
       await saveTask(editingTask, data);
       setIsModalOpen(false);
+    } catch (e) {
+      toast.error(taskError(e));
     } finally {
       setSaving(false);
     }
@@ -153,7 +157,12 @@ export function StaffMyTasksTab() {
   const handleDelete = async (taskId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!confirm("Are you sure you want to remove this task?")) return;
-    await deleteTask(taskId);
+    try {
+      await deleteTask(taskId);
+    } catch (e) {
+      toast.error(taskError(e));
+      return;
+    }
     if (editingTask?.task_id === taskId) {
       setIsModalOpen(false);
     }
@@ -182,7 +191,11 @@ export function StaffMyTasksTab() {
     const taskId = e.dataTransfer.getData("text/plain") || draggedTaskId;
     setDraggedTaskId(null);
     if (!taskId) return;
-    await moveTask(taskId, targetCol);
+    try {
+      await moveTask(taskId, targetCol);
+    } catch (e) {
+      toast.error(taskError(e));
+    }
   };
 
   const showNotification = (msg: string) => {
