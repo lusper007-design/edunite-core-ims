@@ -22,7 +22,7 @@ import { EA_APPS } from "./exec-assistant-apps";
 import { EXEC_APPS } from "./exec-apps";
 import { HR_APPS } from "./hr-apps";
 import { VLC_APPS } from "./vlc-apps";
-import { FINANCE_APPS } from "./finance-apps";
+import { FINANCE_APPS, FINANCE_OVERVIEW_APP } from "./finance-apps";
 import { MEAL_ALL_APPS } from "./meal-lead-apps";
 import { RFT_APPS } from "./field-trainer-apps";
 import { ICT_APPS } from "./ict-marketing-apps";
@@ -490,7 +490,7 @@ export function resolveLauncherModules(
   }
 
   if (isFinanceContext && isFinanceUser(role, financeDesignation)) {
-    return FINANCE_APPS;
+    return [FINANCE_OVERVIEW_APP, ...FINANCE_APPS];
   }
 
   const isMealLeadContext =

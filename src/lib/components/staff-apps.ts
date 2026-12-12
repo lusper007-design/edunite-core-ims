@@ -5,6 +5,7 @@ import {
   ListTodo,
   FileText,
   CalendarDays,
+  MessagesSquare,
 } from "lucide-react";
 import type { StaffTab } from "./staff/StaffDashboard";
 
@@ -65,5 +66,12 @@ export const STAFF_APPS: StaffAppItem[] = [
     icon: CalendarDays,
     iconBg: "bg-[#10b981] text-white",
     tabKey: "leave",
+  },
+  {
+    id: "messages",
+    tabKey: "messages",
+    label: "Messages",
+    icon: MessagesSquare,
+    iconBg: "bg-indigo-600 text-white",
   },
 ];

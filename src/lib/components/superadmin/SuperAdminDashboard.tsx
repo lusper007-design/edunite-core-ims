@@ -320,14 +320,13 @@ export function SuperAdminDashboard({
   return (
     <div className="space-y-4">
       {/* Stitch Super Admin Identity Strip */}
-      <div className="w-full bg-card rounded-xl p-4 shadow-xs border border-border">
+      <div className="w-full emis-welcome">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative flex-shrink-0">
               <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-bold text-lg tracking-tight shadow-xs">
                 {effectiveInitials}
               </div>
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-card"></span>
             </div>
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
