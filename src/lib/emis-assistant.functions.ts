@@ -1,0 +1,162 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { findAnswer } from "@/lib/components/emis-chat/emis-answer-engine";
+import { EMIS_ASSISTANT_SYSTEM_PROMPT } from "@/lib/emis-assistant-guide";
+
+type ChatTurn = { role: "user" | "assistant"; text: string };
+
+const InputSchema = z.object({
+  question: z.string().min(1).max(2000),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().max(4000),
+      }),
+    )
+    .max(12)
+    .optional(),
+});
+
+type Provider = "openai" | "gemini" | "anthropic";
+
+function resolveProvider(): { provider: Provider; key: string } | null {
+  const openai = process.env["OPENAI_API_KEY"];
+  if (openai) return { provider: "openai", key: openai };
+  const gemini = process.env["GEMINI_API_KEY"] ?? process.env["GOOGLE_API_KEY"];
+  if (gemini) return { provider: "gemini", key: gemini };
+  const anthropic = process.env["ANTHROPIC_API_KEY"];
+  if (anthropic) return { provider: "anthropic", key: anthropic };
+  return null;
+}
+
+async function callOpenAi(key: string, turns: ChatTurn[], question: string): Promise<string> {
+  const model = process.env["OPENAI_MODEL"] ?? "gpt-4o-mini";
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.3,
+      max_tokens: 700,
+      messages: [
+        { role: "system", content: EMIS_ASSISTANT_SYSTEM_PROMPT },
+        ...turns.map((t) => ({ role: t.role, content: t.text })),
+        { role: "user", content: question },
+      ],
+    }),
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  return json.choices?.[0]?.message?.content ?? "";
+}
+
+async function callGemini(key: string, turns: ChatTurn[], question: string): Promise<string> {
+  const model = process.env["GEMINI_MODEL"] ?? "gemini-2.0-flash";
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: EMIS_ASSISTANT_SYSTEM_PROMPT }] },
+        contents: [
+          ...turns.map((t) => ({
+            role: t.role === "assistant" ? "model" : "user",
+            parts: [{ text: t.text }],
+          })),
+          { role: "user", parts: [{ text: question }] },
+        ],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
+      }),
+      signal: AbortSignal.timeout(25000),
+    },
+  );
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  const parts = json.candidates?.[0]?.content?.parts ?? [];
+  return parts.map((p) => p.text ?? "").join("");
+}
+
+async function callAnthropic(key: string, turns: ChatTurn[], question: string): Promise<string> {
+  const model = process.env["ANTHROPIC_MODEL"] ?? "claude-3-5-haiku-latest";
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 700,
+      temperature: 0.3,
+      system: EMIS_ASSISTANT_SYSTEM_PROMPT,
+      messages: [
+        ...turns.map((t) => ({ role: t.role, content: t.text })),
+        { role: "user", content: question },
+      ],
+    }),
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = (await res.json()) as { content?: { text?: string }[] };
+  return (json.content ?? []).map((c) => c.text ?? "").join("");
+}
+
+/**
+ * Live EMIS Assistant endpoint.
+ * Answers questions about the system using the configured AI provider.
+ * Falls back to the built-in guide when no provider is configured or the
+ * provider call fails, so the assistant always replies.
+ */
+export const askEmisAssistant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) => InputSchema.parse(data))
+  .handler(async ({ data }) => {
+    const question = data.question.trim();
+    const turns = (data.history ?? []).slice(-8);
+    const resolved = resolveProvider();
+
+    if (!resolved) {
+      return {
+        answer: findAnswer(question),
+        configured: false,
+        source: "guide" as const,
+      };
+    }
+
+    try {
+      const answer =
+        resolved.provider === "openai"
+          ? await callOpenAi(resolved.key, turns, question)
+          : resolved.provider === "gemini"
+            ? await callGemini(resolved.key, turns, question)
+            : await callAnthropic(resolved.key, turns, question);
+
+      const trimmed = answer.trim();
+      if (trimmed) {
+        return { answer: trimmed, configured: true, source: "ai" as const };
+      }
+    } catch (error) {
+      console.error(
+        "[emis-assistant] provider call failed:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+
+    return {
+      answer: findAnswer(question),
+      configured: true,
+      source: "guide" as const,
+    };
+  });

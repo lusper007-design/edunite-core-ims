@@ -1,81 +1,28 @@
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { chatWidgetCopy } from "../../chat-widget-copy";
 import { chatWidgetStyles } from "./chat-widget-styles";
 import { ChatIcon, SendIcon } from "./chat-widget-icons";
-import { emisKnowledgeBase, type EmisKbEntry } from "./emis-knowledge-base";
+import { findAnswer } from "./emis-answer-engine";
+import { askEmisAssistant } from "../../emis-assistant.functions";
 
 type Role = "user" | "assistant";
-interface ChatMessage {
+
+type ChatMessage = {
   id: string;
   role: Role;
   text: string;
   ts: number;
-}
+};
 
 const WELCOME: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Hi! I'm the EMIS Assistant. I can answer quick questions about the Edunite2Serve system — requisitions, tasks, attendance, leave, dashboards, roles and more. What would you like to know?",
+  text: "Hi! I'm the EMIS Assistant. Ask me anything about how this system works — requisitions, tasks, attendance, leave, reports, roles or dashboards.",
   ts: Date.now(),
 };
 
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function scoreEntry(entry: EmisKbEntry, q: string): number {
-  const nq = normalize(q);
-  if (!nq) return 0;
-  let score = 0;
-  for (const kw of entry.keywords) {
-    const nk = normalize(kw);
-    if (!nk) continue;
-    if (nq.includes(nk)) {
-      // Longer keyword matches weigh more.
-      score += 1 + Math.min(nk.length / 6, 2);
-    }
-  }
-  return score;
-}
-
-function findAnswer(question: string): string {
-  const nq = normalize(question);
-  if (!nq) {
-    return "Could you type your question? For example: “How do I submit a requisition?”";
-  }
-
-  let best: EmisKbEntry | null = null;
-  let bestScore = 0;
-  for (const entry of emisKnowledgeBase) {
-    const s = scoreEntry(entry, question);
-    if (s > bestScore) {
-      bestScore = s;
-      best = entry;
-    }
-  }
-
-  if (best && bestScore > 0) return best.answer;
-
-  // Greetings / small talk.
-  if (/\b(hi|hello|hey|greetings|good (morning|afternoon|evening))\b/.test(nq)) {
-    return "Hello! I'm the EMIS Assistant. Ask me anything about the Edunite2Serve system — for example: how to submit a requisition, where to find your tasks, or how leave approval works.";
-  }
-  if (/\b(thanks|thank you|thx|appreciate)\b/.test(nq)) {
-    return "You're welcome! Is there anything else you'd like to know about EMIS?";
-  }
-  if (/\b(bye|goodbye|see you|cya)\b/.test(nq)) {
-    return "Goodbye! Feel free to open the EMIS Assistant anytime you need quick help.";
-  }
-  if (/\b(who are you|what are you|your name|what can you do|help)\b/.test(nq)) {
-    return "I'm the EMIS Assistant — a built-in guide for the Edunite2Serve Integrated Management System. I can explain how requisitions, tasks, attendance, leave, dashboards and roles work. Try asking “How do I submit a requisition?” or “Where are my tasks?”.";
-  }
-
-  return "I'm not sure I have a specific answer for that yet, but I can help with EMIS topics like requisitions, finance approvals, tasks, attendance, leave, dashboards, roles and password resets. Could you rephrase, or pick one of the quick questions below?";
-}
+const MAX_HISTORY_TURNS = 8;
 
 export function EmisChatWidget() {
   const [open, setOpen] = useState(false);
@@ -87,6 +34,7 @@ export function EmisChatWidget() {
   const threadRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const idRef = useRef(1);
+  const askAssistant = useServerFn(askEmisAssistant);
 
   // Scroll to bottom on new messages / typing.
   useEffect(() => {
@@ -108,26 +56,42 @@ export function EmisChatWidget() {
     return () => clearTimeout(t);
   }, [showTeaser]);
 
-  const pushMessage = (role: Role, text: string) => {
-    setMessages((prev) => [...prev, { id: `m${idRef.current++}`, role, text, ts: Date.now() }]);
+  const pushMessage = (role: Role, body: string) => {
+    setMessages((prev) => [...prev, { id: `m${idRef.current++}`, role, text: body, ts: Date.now() }]);
   };
 
-  const respond = (question: string) => {
+  /**
+   * Ask the live assistant endpoint. The endpoint answers from the configured
+   * AI provider and falls back to the built-in EMIS guide, so the user always
+   * gets a reply. If the request itself fails (offline, session expired), we
+   * answer locally instead of leaving the conversation hanging.
+   */
+  const respond = async (question: string, history: { role: Role; text: string }[]) => {
     setTyping(true);
-    const answer = findAnswer(question);
-    const delay = Math.min(400 + answer.length * 6, 1400);
-    setTimeout(() => {
+    try {
+      const result = await askAssistant({ data: { question, history } });
+      const answer = result?.answer?.trim();
+      pushMessage("assistant", answer && answer.length > 0 ? answer : findAnswer(question));
+    } catch (error) {
+      console.error("[emis-chat] assistant request failed:", error);
+      pushMessage("assistant", findAnswer(question));
+    } finally {
       setTyping(false);
-      pushMessage("assistant", answer);
-    }, delay);
+    }
   };
 
   const sendMessage = (content: string) => {
     const body = content.trim();
     if (!body || typing) return;
+
+    const history = messages
+      .filter((m) => m.id !== "welcome")
+      .slice(-MAX_HISTORY_TURNS)
+      .map((m) => ({ role: m.role, text: m.text }));
+
     pushMessage("user", body);
     setText("");
-    respond(body);
+    void respond(body, history);
   };
 
   return (
@@ -200,7 +164,7 @@ export function EmisChatWidget() {
           </div>
 
           <div className="emis-chat-body">
-            <div className="emis-chat-thread" ref={threadRef}>
+            <div className="emis-chat-thread" ref={threadRef} aria-live="polite">
               {messages.map((m) => (
                 <div key={m.id} className={`emis-chat-msg ${m.role === "user" ? "out" : "in"}`}>
                   <div className="emis-chat-bubble">
