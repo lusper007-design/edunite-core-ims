@@ -4313,6 +4313,7 @@ export type Database = {
         Row: {
           assigned_at: string
           assignment_id: string
+          is_active: boolean
           org_role_id: string | null
           role_code: string
           role_label: string
@@ -4324,6 +4325,7 @@ export type Database = {
         Insert: {
           assigned_at?: string
           assignment_id?: string
+          is_active?: boolean
           org_role_id?: string | null
           role_code: string
           role_label: string
@@ -4334,6 +4336,7 @@ export type Database = {
         Update: {
           assigned_at?: string
           assignment_id?: string
+          is_active?: boolean
           org_role_id?: string | null
           role_code?: string
           role_label?: string
