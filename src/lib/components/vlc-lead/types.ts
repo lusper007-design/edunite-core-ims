@@ -18,6 +18,7 @@ export interface VlcStaff {
   full_name: string;
   position: string;
   department_name: string;
+  department_code: string | null;
   region: string | null;
 }
 
@@ -46,6 +47,7 @@ export function mapStaffRow(r: any): VlcStaff {
     department_code: r.department_code,
     position: r.position,
     department_name: r.department_name,
+    department_code: r.department_code ?? null,
     region: r.region ?? null,
   };
 }

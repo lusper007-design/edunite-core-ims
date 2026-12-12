@@ -4365,6 +4365,7 @@ export type Database = {
           comments: Json | null
           completed_at: string | null
           created_at: string
+          created_by_staff_id: string | null
           department_code: string | null
           description: string | null
           due_date: string | null
@@ -4393,6 +4394,7 @@ export type Database = {
           comments?: Json | null
           completed_at?: string | null
           created_at?: string
+          created_by_staff_id?: string | null
           department_code?: string | null
           description?: string | null
           due_date?: string | null
@@ -4420,6 +4422,7 @@ export type Database = {
           comments?: Json | null
           completed_at?: string | null
           created_at?: string
+          created_by_staff_id?: string | null
           department_code?: string | null
           description?: string | null
           due_date?: string | null

@@ -1,4 +1,3 @@
-import { taskRecipient, taskError } from "@/lib/task-write";
 /**
  * AssignTaskModal — VLC Lead assigns a new task to a VLC staff member.
  */
@@ -7,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIMS } from "../../ims-context";
 import { Field, PrimaryButton, SecondaryButton } from "../ui-primitives";
 import { Plus, Send, AlertCircle, RefreshCw } from "lucide-react";
-import { COLUMNS, type VlcStaff, type ProgressionStage } from "./types";
+import { COLUMNS, VLC_DEPT, type VlcStaff, type ProgressionStage } from "./types";
 
 export function AssignTaskModal({
   staff,
@@ -38,10 +37,16 @@ export function AssignTaskModal({
     setErr(null);
     setSaving(true);
     try {
+      const assigned = staff.find((s) => s.staff_id === assignedTo);
+      // Scope the task to the assignee's real department code (e.g. "VLCD"),
+      // not the generic "VLC" label: the task access policy requires the task's
+      // department to match the assignee's own department.
+      const assignedDept = assigned?.department_code ?? VLC_DEPT;
       const { error: insErr } = await (supabase as any).from("emis_staff_tasks").insert({
         title: title.trim(),
         description: description.trim(),
-        ...taskRecipient(staff.find((s) => s.staff_id === assignedTo)),
+        assigned_to_staff_id: assignedTo,
+        department_code: assignedDept,
         progression,
         priority,
         start_date: startDate || null,
@@ -56,7 +61,6 @@ export function AssignTaskModal({
         attachments: [],
       });
       if (insErr) throw insErr;
-      const assigned = staff.find((s) => s.staff_id === assignedTo);
       if (assigned) {
         const actorName = currentUser.name || "Team Lead";
         void import("../../staff-submission-notifications.functions")
@@ -73,7 +77,7 @@ export function AssignTaskModal({
       }
       onSaved();
     } catch (e: any) {
-      setErr(taskError(e));
+      setErr(e?.message ?? "Could not assign task.");
     } finally {
       setSaving(false);
     }
