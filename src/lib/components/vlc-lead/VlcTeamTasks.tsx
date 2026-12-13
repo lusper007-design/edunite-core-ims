@@ -59,7 +59,8 @@ export function VlcTeamTasks({
   refreshing: boolean;
 }) {
   const [showAssign, setShowAssign] = useState(false);
-  const [openTask, setOpenTask] = useState<LeadTask | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openTask = data.tasks.find((task) => task.task_id === openId);
   const [search, setSearch] = useState("");
   const [staffFilter, setStaffFilter] = useState("all");
   const mobile = useIsMobile();
@@ -131,28 +132,10 @@ export function VlcTeamTasks({
           .from("emis_staff_tasks")
           .update(patch)
           .eq("task_id", task.task_id)
+          .eq("progression", task.progression)
           .select("task_id")
           .single();
         if (error) throw error;
-        const recipient = task.assigned_to_staff_id ?? task.staff_id;
-        if (recipient) {
-          let msg = "";
-          if (target === "done")
-            msg = `Your task "${task.title.slice(0, 180)}" has been reviewed and marked Done.`;
-          else if (target === "in_progress" && feedback)
-            msg = `Your task "${task.title.slice(0, 180)}" requires corrections. View the Lead's feedback.`;
-          else if (target === "pending_review")
-            msg = `Your task "${task.title.slice(0, 180)}" is now in review.`;
-          if (msg) {
-            void import("../../staff-submission-notifications.functions")
-              .then(({ dispatchWorkflowNotificationFn }) =>
-                dispatchWorkflowNotificationFn({
-                  data: { recipients: [recipient], type: "task_comment", message: msg },
-                }),
-              )
-              .catch(() => {});
-          }
-        }
         onRefresh();
       } catch (e: any) {
         setErr(taskError(e));
@@ -168,7 +151,7 @@ export function VlcTeamTasks({
       key={t.task_id}
       task={t}
       staffName={staffName(t.assigned_to_staff_id ?? t.staff_id)}
-      onOpen={() => setOpenTask(t)}
+      onOpen={() => setOpenId(t.task_id)}
       onMove={(target, fb) => moveTask(t, target, fb)}
       busy={busy}
     />
@@ -346,7 +329,7 @@ export function VlcTeamTasks({
                           <tr key={t.task_id} className="border-b border-border/60">
                             <td className="py-2.5 pr-3">
                               <button
-                                onClick={() => setOpenTask(t)}
+                                onClick={() => setOpenId(t.task_id)}
                                 className="font-semibold text-foreground hover:text-primary text-left"
                               >
                                 {t.title}
@@ -379,7 +362,7 @@ export function VlcTeamTasks({
                             </td>
                             <td className="py-2.5 text-right">
                               <button
-                                onClick={() => setOpenTask(t)}
+                                onClick={() => setOpenId(t.task_id)}
                                 className="text-xs font-semibold text-primary hover:underline"
                               >
                                 Open
@@ -412,19 +395,8 @@ export function VlcTeamTasks({
         <CommentDrawer
           task={openTask}
           staff={staff}
-          onClose={() => setOpenTask(null)}
-          onSaved={() => {
-            onRefresh();
-            // refresh the open task reference after a comment save
-            void supabase
-              .from("emis_staff_tasks")
-              .select("*")
-              .eq("task_id", openTask.task_id)
-              .maybeSingle()
-              .then(({ data }) => {
-                if (data) setOpenTask({ ...openTask, comments: (data as any).comments ?? [] });
-              });
-          }}
+          onClose={() => setOpenId(null)}
+          onSaved={onRefresh}
         />
       )}
     </div>

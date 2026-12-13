@@ -52,11 +52,12 @@ import { COLUMNS, TaskCard } from "./TaskCard";
 import { supabase } from "@/integrations/supabase/client";
 
 export function StaffMyTasksTab() {
-  const { tasks, loading, loadTasks, saveTask, deleteTask, moveTask } = useStaffTasks();
+  const { tasks, delegated, loading, loadTasks, saveTask, deleteTask, moveTask } = useStaffTasks();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
 
+  const [touchTask, setTouchTask] = useState<string | null>(null);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<ProgressionStage | null>(null);
 
@@ -190,7 +191,11 @@ export function StaffMyTasksTab() {
     setDragOverCol(null);
     const taskId = e.dataTransfer.getData("text/plain") || draggedTaskId;
     setDraggedTaskId(null);
-    if (!taskId) return;
+    if (taskId && taskId === draggedTaskId) void changeStage(taskId, targetCol);
+  };
+
+  const changeStage = async (taskId: string, targetCol: ProgressionStage) => {
+    if (tasks.find((t) => t.task_id === taskId)?.progression === targetCol) return;
     try {
       await moveTask(taskId, targetCol);
     } catch (e) {
@@ -226,7 +231,7 @@ export function StaffMyTasksTab() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
           title="My Tasks"
-          description="Manage tasks with full progression: To Do, In Progress, Pending Review & Done. Move cards by drag and drop, or export to Jira."
+          description="Drag a card or tap Start task. Your lead reviews completed work."
           icon={ListTodo}
         />
         <div className="flex flex-wrap items-center gap-2.5">
@@ -310,6 +315,23 @@ export function StaffMyTasksTab() {
         </div>
       )}
 
+      {delegated.length > 0 && (
+        <details className="rounded-xl border bg-card p-3">
+          <summary className="cursor-pointer font-semibold">
+            Assigned by me ({delegated.length})
+          </summary>
+          <ul className="mt-2 divide-y">
+            {delegated.map((t) => (
+              <li key={t.task_id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{t.title}</span>
+                <span className="shrink-0 font-semibold">
+                  {COLUMNS.find((col) => col.id === t.progression)?.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm">
         <div className="relative w-full sm:w-80">
@@ -363,6 +385,19 @@ export function StaffMyTasksTab() {
         </div>
       )}
 
+      {touchTask && (
+        <div className="fixed inset-x-2 top-20 z-50 grid grid-cols-3 gap-1 rounded-xl border bg-card p-2 shadow-xl">
+          {COLUMNS.filter((col) => col.id !== "done").map((col) => (
+            <div
+              key={col.id}
+              data-touch-stage={col.id}
+              className={`grid min-h-16 place-items-center rounded-lg border-t-4 bg-muted p-2 text-center text-sm font-semibold ${col.accentBorder}`}
+            >
+              {col.label}
+            </div>
+          ))}
+        </div>
+      )}
       {/* Kanban Board with 4 progression columns */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
         {COLUMNS.map((col) => {
@@ -375,10 +410,11 @@ export function StaffMyTasksTab() {
           return (
             <div
               key={col.id}
+              data-task-stage={col.id}
               onDragOver={(e) => (dropDisabled ? undefined : handleDragOver(e, col.id))}
               onDragLeave={(e) => (dropDisabled ? undefined : handleDragLeave(e, col.id))}
               onDrop={(e) => (dropDisabled ? undefined : handleDrop(e, col.id))}
-              className={`flex flex-col rounded-xl border bg-card/70 border-border/80 shadow-xs transition-all duration-150 min-h-[460px] ${
+              className={`flex flex-col rounded-xl border bg-card/70 border-border/80 shadow-xs transition-all duration-150 min-h-36 lg:min-h-[460px] ${
                 isOver ? "ring-2 ring-primary bg-primary/5 border-primary/50" : ""
               } ${dropDisabled ? "opacity-90" : ""} border-t-4 ${col.accentBorder}`}
             >
@@ -434,6 +470,12 @@ export function StaffMyTasksTab() {
                       task={task}
                       isDragged={draggedTaskId === task.task_id}
                       onDragStart={handleDragStart}
+                      onDragEnd={() => {
+                        setDraggedTaskId(null);
+                        setDragOverCol(null);
+                      }}
+                      onMove={changeStage}
+                      onTouchDrag={(id, active) => setTouchTask(active ? id : null)}
                       onClick={() => handleOpenEdit(task)}
                       onDelete={handleDelete}
                       onSubmitReport={(t) => setReportTask(t)}

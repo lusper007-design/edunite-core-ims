@@ -1,3 +1,4 @@
+import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * ExecutiveDepartmentDashboard — Executive Director Dashboard.
  *
@@ -160,6 +161,7 @@ export function ExecutiveDepartmentDashboard({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+  useTaskSync(loadData);
 
   const refresh = () => {
     setRefreshing(true);

@@ -92,6 +92,9 @@ interface TaskCardProps {
   task: StaffTask;
   isDragged: boolean;
   onDragStart: (e: React.DragEvent, id: string) => void;
+  onDragEnd: () => void;
+  onMove: (id: string, stage: ProgressionStage) => void;
+  onTouchDrag: (id: string, active: boolean) => void;
   onClick: () => void;
   onDelete: (id: string, e: React.MouseEvent) => void;
   /** Open the completed-task report form for this task. */
@@ -102,6 +105,9 @@ export function TaskCard({
   task,
   isDragged,
   onDragStart,
+  onDragEnd,
+  onMove,
+  onTouchDrag,
   onClick,
   onDelete,
   onSubmitReport,
@@ -112,7 +118,8 @@ export function TaskCard({
 
   return (
     <div
-      draggable
+      draggable={task.progression !== "done"}
+      onDragEnd={onDragEnd}
       onDragStart={(e) => onDragStart(e, task.task_id)}
       onClick={onClick}
       className={`group relative p-3 rounded-lg border border-border/80 bg-card hover:border-primary/50 hover:shadow-md cursor-grab active:cursor-grabbing transition-all ${
@@ -130,7 +137,30 @@ export function TaskCard({
 
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-1.5">
-          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground shrink-0" />
+          {task.progression !== "done" && (
+            <span
+              title="Drag to move"
+              className="grid size-10 -ml-2 shrink-0 touch-none select-none place-items-center text-muted-foreground md:size-7"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => {
+                if (e.pointerType === "mouse") return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                onTouchDrag(task.task_id, true);
+              }}
+              onLostPointerCapture={() => onTouchDrag(task.task_id, false)}
+              onPointerUp={(e) => {
+                if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                const stage = document
+                  .elementFromPoint(e.clientX, e.clientY)
+                  ?.closest<HTMLElement>("[data-touch-stage]")?.dataset["touchStage"];
+                if (stage === "todo" || stage === "in_progress" || stage === "pending_review")
+                  onMove(task.task_id, stage);
+                onTouchDrag(task.task_id, false);
+              }}
+            >
+              <GripVertical className="size-5" />
+            </span>
+          )}
           {task.jira_key ? (
             <Badge
               variant="outline"
@@ -201,6 +231,17 @@ export function TaskCard({
         </div>
       )}
 
+      {task.progression === "todo" && (
+        <button
+          className="mb-2 min-h-11 w-full rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
+          onClick={(e) => {
+            e.stopPropagation();
+            onMove(task.task_id, "in_progress");
+          }}
+        >
+          Start task
+        </button>
+      )}
       {/* Submit / review-status action */}
       {task.progression !== "done" && (
         <div className="mb-2">

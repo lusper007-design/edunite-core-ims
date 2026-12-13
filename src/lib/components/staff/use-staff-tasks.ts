@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useTaskSync } from "@/lib/use-task-sync";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   StaffTask,
@@ -11,6 +12,9 @@ import {
 const LOCAL_STORAGE_KEY = "emis_staff_tasks_offline";
 
 export function useStaffTasks() {
+  const [delegated, setDelegated] = useState<
+    Pick<StaffTask, "task_id" | "title" | "progression">[]
+  >([]);
   const [tasks, setTasks] = useState<StaffTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -38,7 +42,9 @@ export function useStaffTasks() {
   }, []);
 
   const cacheKey = LOCAL_STORAGE_KEY + ":" + currentUserId + ":" + currentStaffId;
+  const version = useRef(0);
   const loadTasks = async () => {
+    const request = ++version.current;
     if (!currentUserId || !currentStaffId) {
       setLoading(false);
       return;
@@ -46,11 +52,28 @@ export function useStaffTasks() {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from("emis_staff_tasks" as any)
+        .from("emis_staff_tasks")
         .select("*")
         .order("position", { ascending: true })
         .order("created_at", { ascending: false });
 
+      if (request !== version.current) return;
+      setDelegated(
+        error
+          ? []
+          : (data ?? [])
+              .filter(
+                (row) =>
+                  row.created_by_staff_id === currentStaffId &&
+                  row.assigned_to_staff_id &&
+                  row.assigned_to_staff_id !== currentStaffId,
+              )
+              .map((row) => ({
+                task_id: row.task_id,
+                title: row.title,
+                progression: row.progression as ProgressionStage,
+              })),
+      );
       if (error) {
         if (error.code === "42501" || error.code?.startsWith("PGRST")) {
           setTasks([]);
@@ -91,9 +114,9 @@ export function useStaffTasks() {
         localStorage.removeItem(cacheKey);
       }
     } catch {
-      loadLocalFallback();
+      if (request === version.current) loadLocalFallback();
     } finally {
-      setLoading(false);
+      if (request === version.current) setLoading(false);
     }
   };
 
@@ -112,6 +135,7 @@ export function useStaffTasks() {
     void loadTasks();
   }, [currentUserId, currentStaffId]);
 
+  useTaskSync(loadTasks);
   // ── Due-date reminder notifications ─────────────────────────────────────────
   // On load (and whenever tasks change), surface a single in-app reminder for
   // approaching and overdue tasks that have not been notified yet. The
@@ -234,19 +258,27 @@ export function useStaffTasks() {
 
   const moveTask = async (taskId: string, targetCol: ProgressionStage) => {
     const task = tasks.find((t) => t.task_id === taskId);
-    if (!task || task.progression === targetCol || targetCol === "done") return;
+    if (
+      !task ||
+      task.progression === targetCol ||
+      task.progression === "done" ||
+      targetCol === "done"
+    )
+      return;
     const { error } = await supabase
       .from("emis_staff_tasks" as any)
       .update({ progression: targetCol, completed_at: null, updated_at: new Date().toISOString() })
       .eq("task_id", taskId)
+      .eq("progression", task.progression)
       .select("task_id")
       .single();
-    if (error) throw error;
     await loadTasks();
+    if (error) throw error;
   };
 
   return {
     tasks,
+    delegated,
     loading,
     loadTasks,
     saveTask,
