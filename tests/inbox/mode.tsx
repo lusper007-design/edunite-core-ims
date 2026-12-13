@@ -1,3 +1,4 @@
+import { EmisChatWidget } from "@/lib/components/emis-chat/EmisChatWidget";
 import { createRoot } from "react-dom/client";
 import { IMSAppShell } from "@/lib/components/AppShell";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,6 +23,7 @@ createRoot(document.getElementById("root")!).render(
       </select>
     </div>
     <IMSAppShell />
+    {new URLSearchParams(location.search).has("mobileQA") && <EmisChatWidget />}
     <Toaster />
   </TooltipProvider>,
 );

@@ -1,3 +1,4 @@
+import { useIsMobile } from "@/hooks/use-mobile";
 import { taskError } from "@/lib/task-write";
 /**
  * VlcTeamTasks — VLC Lead task assignment, Kanban tracking, and review.
@@ -61,6 +62,8 @@ export function VlcTeamTasks({
   const [openTask, setOpenTask] = useState<LeadTask | null>(null);
   const [search, setSearch] = useState("");
   const [staffFilter, setStaffFilter] = useState("all");
+  const mobile = useIsMobile();
+  const [stageFilter, setStageFilter] = useState<ProgressionStage | null>(null);
   const [view, setView] = useState<"board" | "list">("board");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -160,6 +163,20 @@ export function VlcTeamTasks({
     [onRefresh],
   );
 
+  const renderCard = (t: LeadTask) => (
+    <TaskMiniCard
+      key={t.task_id}
+      task={t}
+      staffName={staffName(t.assigned_to_staff_id ?? t.staff_id)}
+      onOpen={() => setOpenTask(t)}
+      onMove={(target, fb) => moveTask(t, target, fb)}
+      busy={busy}
+    />
+  );
+  const visibleTasks = stageFilter
+    ? byStage[stageFilter]
+    : [...byStage.pending_review, ...byStage.todo, ...byStage.in_progress, ...byStage.done];
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -168,15 +185,16 @@ export function VlcTeamTasks({
             Team Tasks
           </h1>
           <p className="text-[14px] text-muted-foreground mt-1">
-            Assign work and oversee completion across the VLC team
+            Assign work to VLC staff. Review submissions and mark them done or return them for
+            changes.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid w-full grid-cols-2 sm:flex sm:w-auto gap-2">
           <SecondaryButton onClick={onRefresh} disabled={refreshing}>
             <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
           </SecondaryButton>
           <PrimaryButton icon={<Plus className="w-4 h-4" />} onClick={() => setShowAssign(true)}>
-            Assign Task
+            Assign
           </PrimaryButton>
         </div>
       </div>
@@ -198,19 +216,21 @@ export function VlcTeamTasks({
         <>
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[180px] max-w-xs">
+            <div className="relative w-full md:flex-1 md:min-w-[180px] md:max-w-xs">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
+                aria-label="Search tasks"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search tasks…"
-                className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-input bg-background text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
+                className="w-full min-h-11 pl-8 pr-3 py-2 text-sm rounded-lg border border-input bg-background text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
               />
             </div>
             <select
+              aria-label="Filter by staff"
               value={staffFilter}
               onChange={(e) => setStaffFilter(e.target.value)}
-              className="px-3 py-2 text-sm rounded-lg border border-input bg-background text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
+              className="w-full md:w-auto max-w-full md:max-w-xs min-h-11 px-3 py-2 text-sm rounded-lg border border-input bg-background text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
             >
               <option value="all">All staff</option>
               {staff.map((s) => (
@@ -219,17 +239,59 @@ export function VlcTeamTasks({
                 </option>
               ))}
             </select>
-            <SubTabs
-              tabs={[
-                { id: "board", label: "Board" },
-                { id: "list", label: "List" },
-              ]}
-              active={view}
-              onChange={(t) => setView(t as "board" | "list")}
-            />
+            {!mobile && (
+              <SubTabs
+                tabs={[
+                  { id: "board", label: "Board" },
+                  { id: "list", label: "List" },
+                ]}
+                active={view}
+                onChange={(t) => setView(t as "board" | "list")}
+              />
+            )}
           </div>
 
-          {view === "board" ? (
+          {mobile ? (
+            <div className="space-y-3">
+              <div role="group" aria-label="Filter by status" className="grid grid-cols-2 gap-2">
+                {COLUMNS.map(({ id, label, icon: Icon, color }) => (
+                  <button
+                    key={id}
+                    aria-pressed={stageFilter === id}
+                    onClick={() => setStageFilter(stageFilter === id ? null : id)}
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-2 text-left text-sm font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10"
+                  >
+                    <Icon className={`size-4 shrink-0 ${color}`} />
+                    {id === "pending_review" ? "Review" : label}
+                    <span className="ml-auto">{byStage[id].length}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold" aria-live="polite">
+                  {stageFilter ? COLUMNS.find((c) => c.id === stageFilter)?.label : "All tasks"} (
+                  {visibleTasks.length})
+                </h2>
+                {stageFilter && (
+                  <button
+                    className="min-h-11 text-sm font-semibold text-primary"
+                    onClick={() => setStageFilter(null)}
+                  >
+                    Show all
+                  </button>
+                )}
+              </div>
+              {visibleTasks.length ? (
+                visibleTasks.map(renderCard)
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  {tasks.length
+                    ? "No matching tasks. Try another filter."
+                    : "No tasks yet. Tap Assign to give someone a task."}
+                </p>
+              )}
+            </div>
+          ) : view === "board" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
               {STAGES.map((stage) => {
                 const col = COLUMNS.find((c) => c.id === stage)!;
@@ -252,16 +314,7 @@ export function VlcTeamTasks({
                       {items.length === 0 ? (
                         <p className="text-xs text-muted-foreground text-center py-6">No tasks</p>
                       ) : (
-                        items.map((t) => (
-                          <TaskMiniCard
-                            key={t.task_id}
-                            task={t}
-                            staffName={staffName(t.assigned_to_staff_id ?? t.staff_id)}
-                            onOpen={() => setOpenTask(t)}
-                            onMove={(target, fb) => moveTask(t, target, fb)}
-                            busy={busy}
-                          />
-                        ))
+                        items.map(renderCard)
                       )}
                     </div>
                   </div>
@@ -399,14 +452,18 @@ function TaskMiniCard({
   const col = COLUMNS.find((c) => c.id === task.progression)!;
 
   return (
-    <div className="p-2.5 rounded-lg border border-border/80 bg-card hover:border-primary/40 transition-colors">
+    <div className="p-3 [overflow-wrap:anywhere] rounded-lg border border-border/80 bg-card hover:border-primary/40 transition-colors">
+      <div className={`mb-1 flex items-center gap-1 text-xs font-bold md:hidden ${col.color}`}>
+        <col.icon className="size-4" />
+        {col.label}
+      </div>
       <button onClick={onOpen} className="block w-full text-left">
         <p className="text-sm font-semibold text-foreground line-clamp-2">{task.title}</p>
       </button>
-      <p className="text-[11px] text-muted-foreground mt-1 truncate">{staffName}</p>
+      <p className="text-sm text-muted-foreground mt-1">Assigned to {staffName}</p>
       <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
         <span
-          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+          className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
             PRIORITY_STYLES[task.priority]?.className ?? ""
           }`}
         >
@@ -414,8 +471,9 @@ function TaskMiniCard({
         </span>
         {task.due_date && (
           <span
-            className={`text-[10px] ${overdue ? "text-rose-600 font-semibold" : "text-muted-foreground"}`}
+            className={`text-xs ${overdue ? "text-rose-600 font-semibold" : "text-muted-foreground"}`}
           >
+            {overdue ? "Overdue" : "Due"}{" "}
             {new Date(task.due_date + "T00:00:00").toLocaleDateString("en-GB")}
           </span>
         )}
@@ -429,14 +487,14 @@ function TaskMiniCard({
               <button
                 disabled={busy}
                 onClick={() => onMove("done")}
-                className="flex-1 text-[11px] font-semibold px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-1"
+                className="flex-1 min-h-11 text-sm font-semibold px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-1"
               >
                 <CheckCircle2 className="w-3 h-3" /> Done
               </button>
               <button
                 disabled={busy}
                 onClick={() => setShowReturn(true)}
-                className="flex-1 text-[11px] font-semibold px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-1"
+                className="flex-1 min-h-11 text-sm font-semibold px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" /> Return
               </button>
@@ -458,13 +516,14 @@ function TaskMiniCard({
                     setShowReturn(false);
                     setFeedback("");
                   }}
-                  className="flex-1 text-[11px] font-semibold px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-1"
+                  className="flex-1 min-h-11 text-sm font-semibold px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-1"
                 >
                   <Send className="w-3 h-3" /> Send
                 </button>
                 <button
+                  aria-label="Cancel return"
                   onClick={() => setShowReturn(false)}
-                  className="text-[11px] px-2 py-1 rounded border border-border text-muted-foreground"
+                  className="min-h-11 text-sm px-2 py-1 rounded border border-border text-muted-foreground"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -474,14 +533,12 @@ function TaskMiniCard({
         </div>
       )}
 
-      {task.progression !== "done" && task.progression !== "pending_review" && (
-        <button
-          onClick={onOpen}
-          className="mt-2 pt-2 border-t border-border/60 w-full text-[11px] font-semibold text-primary hover:underline flex items-center justify-center gap-1"
-        >
-          <MessageSquare className="w-3 h-3" /> Open
-        </button>
-      )}
+      <button
+        onClick={onOpen}
+        className="mt-2 pt-2 border-t border-border/60 w-full min-h-11 text-sm font-semibold text-primary hover:underline flex items-center justify-center gap-1"
+      >
+        <MessageSquare className="size-4" /> Comments ({task.comments?.length ?? 0})
+      </button>
     </div>
   );
 }

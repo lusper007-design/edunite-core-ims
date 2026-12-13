@@ -149,12 +149,12 @@ export function FinanceManagerTasks({
             Assign work to the Finance Manager and review completion
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid w-full grid-cols-2 sm:flex sm:w-auto gap-2">
           <SecondaryButton onClick={onRefresh} disabled={refreshing}>
             <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
           </SecondaryButton>
           <PrimaryButton icon={<Plus className="w-4 h-4" />} onClick={() => setShowAssign(true)}>
-            Assign Task
+            Assign
           </PrimaryButton>
         </div>
       </div>
@@ -386,11 +386,20 @@ function AssignTaskModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Assign task"
+      className="fixed inset-0 z-50 flex items-start overflow-y-auto justify-center bg-black/50 backdrop-blur-xs p-4"
+    >
       <div className="w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h3 className="font-bold text-foreground">Assign Task to Finance Manager</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="size-11 shrink-0 grid place-items-center text-muted-foreground hover:text-foreground"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -424,7 +433,7 @@ function AssignTaskModal({
               ))}
             </select>
           </Field>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0">
             <Field label="Priority">
               <select
                 className={inputCls}
@@ -464,7 +473,7 @@ function AssignTaskModal({
               Cancel
             </SecondaryButton>
             <PrimaryButton onClick={assign} disabled={busy} icon={<Plus className="w-4 h-4" />}>
-              {busy ? "Assigning…" : "Assign Task"}
+              {busy ? "Assigning…" : "Assign"}
             </PrimaryButton>
           </div>
         </div>

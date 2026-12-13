@@ -2,6 +2,13 @@
 export const chatWidgetStyles = `
 .emis-chat-launcher-wrap{position:fixed;right:1.25rem;bottom:1.25rem;z-index:9998;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem}
 .emis-chat-launcher{width:56px;height:56px;border-radius:50%;background:var(--color-primary);color:var(--color-primary-foreground);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px -6px color-mix(in oklab,var(--color-primary) 55%,transparent);cursor:pointer;border:none;position:relative;transition:transform .15s ease}
+body:has([role="dialog"][aria-modal="true"]) .emis-chat-launcher-wrap{display:none}
+@media(max-width:767px){
+  .emis-chat-launcher-wrap{position:static;padding:0 1rem max(1rem,env(safe-area-inset-bottom))}
+  .emis-chat-launcher{width:auto;height:44px;padding:0 1rem;gap:.5rem;border-radius:2rem}
+  .emis-chat-launcher::after{content:"Ask EMIS"}
+  .emis-chat-teaser{display:none}
+}
 .emis-chat-launcher:hover{transform:scale(1.06)}
 .emis-chat-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--color-destructive);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .emis-chat-teaser{max-width:240px;background:var(--color-card);color:var(--color-foreground);border:1px solid var(--color-border);border-radius:12px 12px 2px 12px;padding:.6rem .9rem;font-size:.8125rem;box-shadow:0 6px 18px -8px rgba(0,0,0,.25);cursor:pointer;position:relative;line-height:1.4}

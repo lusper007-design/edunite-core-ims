@@ -17,6 +17,7 @@ export function AuthSync({ onResolved }) {
       name: person,
       email: person + "@example.invalid",
       jobTitle: title,
+      ...(title === "Finance Lead" ? { financeDesignation: "lead" as const } : {}),
     });
     onResolved(defaultTabForRole(role), role);
   }, []);

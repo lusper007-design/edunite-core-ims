@@ -98,12 +98,16 @@ export function VlcMyAttendance({
             Record your personal attendance — records are sent to HR
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid w-full grid-cols-2 sm:flex sm:w-auto gap-2">
           <SecondaryButton onClick={() => void loadHistory()}>
             <RefreshCw className="w-4 h-4" /> Refresh
           </SecondaryButton>
-          <PrimaryButton icon={<QrCode className="w-4 h-4" />} onClick={() => setShowQr(true)}>
-            Scan QR Code
+          <PrimaryButton
+            aria-label="Scan QR code"
+            icon={<QrCode className="w-4 h-4" />}
+            onClick={() => setShowQr(true)}
+          >
+            Scan
           </PrimaryButton>
         </div>
       </div>

@@ -163,8 +163,14 @@ export function VlcHeader({
     <div className="flex items-center justify-between gap-3">
       <PageHeader title={title} {...(description ? { description } : {})} />
       {onRefresh && (
-        <SecondaryButton onClick={onRefresh} disabled={refreshing}>
-          <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
+        <SecondaryButton
+          aria-label="Refresh"
+          className="shrink-0"
+          onClick={onRefresh}
+          disabled={refreshing}
+        >
+          <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
+          <span className="hidden sm:inline">Refresh</span>
         </SecondaryButton>
       )}
     </div>

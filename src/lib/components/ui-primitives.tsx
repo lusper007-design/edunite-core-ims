@@ -328,7 +328,7 @@ export function PrimaryButton(props: ButtonProps) {
         : "px-4 py-2.5 text-[15px]";
   return (
     <button
-      className={`rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 w-full sm:w-auto ${sizeClass} ${className}`}
+      className={`rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 max-w-full min-h-11 sm:min-h-0 text-center [&>svg]:shrink-0 ${sizeClass} ${className}`}
       {...rest}
     >
       {icon}
@@ -347,7 +347,7 @@ export function SecondaryButton(props: ButtonProps) {
         : "px-3.5 py-2 text-[15px]";
   return (
     <button
-      className={`rounded-lg border border-border bg-card text-foreground font-semibold hover:bg-muted transition-colors flex items-center justify-center gap-1.5 w-full sm:w-auto ${sizeClass} ${className}`}
+      className={`rounded-lg border border-border bg-card text-foreground font-semibold hover:bg-muted transition-colors flex items-center justify-center gap-1.5 max-w-full min-h-11 sm:min-h-0 text-center [&>svg]:shrink-0 ${sizeClass} ${className}`}
       {...rest}
     >
       {icon}
