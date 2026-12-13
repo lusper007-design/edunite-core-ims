@@ -1,3 +1,4 @@
+import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * VlcLeadDashboard — the VLC Lead Dashboard shell.
  *
@@ -73,6 +74,7 @@ export function VlcLeadDashboard({
   useEffect(() => {
     void load();
   }, [load]);
+  useTaskSync(load);
 
   const refresh = () => {
     setRefreshing(true);

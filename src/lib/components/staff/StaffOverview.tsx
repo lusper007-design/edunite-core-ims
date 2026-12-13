@@ -1,3 +1,4 @@
+import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * StaffOverview — personal overview for the Regular Staff Dashboard.
  *
@@ -137,6 +138,8 @@ export function StaffOverview({ onNavigate }: { onNavigate: (t: StaffTab) => voi
     };
   }, [staffId]);
 
+  const [revision, setRevision] = useState(0);
+  useTaskSync(() => setRevision((n) => n + 1));
   useEffect(() => {
     if (!staffId) return;
     let active = true;
@@ -210,7 +213,7 @@ export function StaffOverview({ onNavigate }: { onNavigate: (t: StaffTab) => voi
     return () => {
       active = false;
     };
-  }, [staffId]);
+  }, [staffId, revision]);
 
   const cards = [
     {

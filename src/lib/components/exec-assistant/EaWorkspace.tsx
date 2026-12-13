@@ -1,3 +1,4 @@
+import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * Executive Assistant workspace root — loads the EA's persisted records once and
  * routes between the six launcher applications. Failed loads show an error with
@@ -54,6 +55,7 @@ export function EaWorkspace({ activeSection, onSectionChange }: EaWorkspaceProps
   useEffect(() => {
     void load();
   }, [load]);
+  useTaskSync(load);
 
   if (loading) {
     return (

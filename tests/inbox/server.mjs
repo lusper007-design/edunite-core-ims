@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { fixture } from "./database.mjs";
 import { identities } from "./identities.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
-export async function start(port = 0) {
+export async function start(port = 0, taskFixture) {
   const assets = here + "../../dist/client/assets/";
   const css = readFileSync(assets + readdirSync(assets).find((x) => /^styles-.*css$/.test(x)));
   const result = await build({
@@ -57,11 +57,14 @@ export async function start(port = 0) {
   });
   const js = result.outputFiles[0].contents;
   const { db, rpc, as } = await fixture();
+  const taskAction = taskFixture && (await taskFixture(db));
   const files = new Map();
   let queue = Promise.resolve();
   async function action({ person, op, payload }) {
     if (!Object.hasOwn(identities, person)) throw Error("Unknown test identity");
     await as(person);
+    if (taskAction && ["taskRead", "taskWrite", "team"].includes(op))
+      return taskAction(op, payload);
     if (op === "uid") return { data: (await db.query("select auth.uid() id")).rows[0] };
     if (op === "bell") {
       await db.exec("reset role");

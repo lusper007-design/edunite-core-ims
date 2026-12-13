@@ -1,3 +1,4 @@
+import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * FinanceLeadDashboard — the Finance Lead / CFO Dashboard shell.
  *
@@ -99,6 +100,7 @@ export function FinanceLeadDashboard({
   useEffect(() => {
     void load();
   }, [load]);
+  useTaskSync(load);
 
   const refresh = () => {
     setRefreshing(true);

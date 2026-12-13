@@ -1,3 +1,4 @@
+import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * ICT & Marketing Lead Dashboard.
  *
@@ -140,6 +141,7 @@ export function IctMarketingLeadDashboard({ activeSection }: IctMarketingLeadDas
   useEffect(() => {
     void load();
   }, [load]);
+  useTaskSync(load);
 
   const model = useMemo(() => (data ? buildModel(data) : null), [data]);
   const refresh = () => {

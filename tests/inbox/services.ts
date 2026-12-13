@@ -11,6 +11,7 @@ const call = async (op, payload = {}) => {
     !result.error &&
     [
       "send",
+      "taskWrite",
       "submit",
       "forward",
       "resubmit",
@@ -50,6 +51,11 @@ function from(table) {
         if (key === "then")
           return (ok, fail) => {
             if (table === "emis_notifications") return call("bell", args).then(ok, fail);
+            if (new URLSearchParams(location.search).has("taskQA")) {
+              if (table === "emis_staff_tasks")
+                return call(args.write ? "taskWrite" : "taskRead", args).then(ok, fail);
+              if (table === "emis_staff" && !single) return call("team", {}).then(ok, fail);
+            }
             if (args.write)
               return ok({ error: { message: "Outside the local reporting sandbox" } });
             if (!single && new URLSearchParams(location.search).has("mobileQA")) {
@@ -105,6 +111,10 @@ function from(table) {
         return (a, b) => {
           if (key === "maybeSingle" || key === "single") single = true;
           if (["insert", "delete", "upsert", "update"].includes(key)) args.write = true;
+          if (table === "emis_staff_tasks") {
+            if (key === "insert" || key === "update") args[key] = a;
+            if (key === "eq") args[a] = b;
+          }
           if (key === "eq" && a === "notification_id") args.id = b;
           return chain;
         };

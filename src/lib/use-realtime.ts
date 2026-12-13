@@ -32,6 +32,7 @@ export type RealtimeTable =
   | "emis_work_items"
   | "emis_hr_requests"
   | "emis_notifications"
+  | "emis_staff_tasks"
   | "emis_qr_attendance_events"
   | "emis_cross_dept_requests";
 

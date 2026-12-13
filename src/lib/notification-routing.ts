@@ -23,7 +23,7 @@ export function notificationNavTarget(
     record_type?: string | null;
     record_id?: string | null;
   },
-  viewer: { hr?: boolean; executive?: boolean } = {},
+  viewer: { role?: string; hr?: boolean; executive?: boolean } = {},
 ): NotificationNavTarget {
   const type = (n.notification_type || "").toLowerCase();
   const rtype = (n.record_type || "").toLowerCase();
@@ -43,6 +43,16 @@ export function notificationNavTarget(
   if (rtype === "executive_report" || type.includes("executive_report"))
     return { tab: "exec-pending-reviews" };
 
+  if (type === "task_progress") {
+    if (viewer.executive) return { tab: "exec-tasks" };
+    if (["vlc_lead", "vlc_overview"].includes(viewer.role ?? "")) return { tab: "vlc-tasks" };
+    if (
+      ["finance_lead", "management_finance", "finance_admin", "finance_overview_review"].includes(
+        viewer.role ?? "",
+      )
+    )
+      return { tab: "finance-manager-tasks" };
+  }
   // Tasks (assigned, progress requests, comments).
   if (
     rtype === "task" ||

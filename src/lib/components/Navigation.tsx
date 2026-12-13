@@ -229,6 +229,22 @@ export function IMSNavbar({
       } else add(item);
     }
   }
+  if (
+    !isStaffDashboard &&
+    allowed("staff-dashboard") &&
+    onNavigateStaffSection &&
+    !apps.some((app) => app.label === "My Tasks")
+  ) {
+    const personal = STAFF_APPS.find((app) => app.tabKey === "my-tasks");
+    if (personal)
+      apps.push({
+        ...personal,
+        id: "staff:" + personal.id,
+        tile: personal.iconBg,
+        active: false,
+        open: () => onNavigateStaffSection("my-tasks"),
+      });
+  }
   const home = homeTab ?? defaultTabForRole(role);
   if (
     !isRegularStaff &&
@@ -266,7 +282,7 @@ export function IMSNavbar({
   // never deletes it — the row stays in history for auditing.
   const handleLiveNotifClick = (n: LiveNotification) => {
     liveNotifs.markRead(n.notification_id);
-    const target = notificationNavTarget(n, { hr: isHRRole(role), executive: isExec });
+    const target = notificationNavTarget(n, { role, hr: isHRRole(role), executive: isExec });
     if (target.staffSection && onNavigateStaffSection) {
       onNavigateStaffSection(target.staffSection as StaffTab);
     } else {

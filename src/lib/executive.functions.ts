@@ -286,18 +286,7 @@ export const assignExecutiveTask = createServerFn({ method: "POST" })
 
     if (insErr) return { ok: false, error: taskError(insErr) };
 
-    // Notify the assignee in-app.
-    const { error: notifErr } = await admin.from("emis_notifications").insert({
-      recipient_staff_id: data.assignedToStaffId,
-      notification_type: "executive_task_assigned",
-      message: `You have been assigned a new task by the Executive Director: "${data.title}". It is due ${data.dueDate}. Open the task to review the details.`,
-      work_id: inserted?.task_id ?? null,
-      record_id: inserted?.task_id ?? null,
-      record_type: "task",
-      actor_staff_id: staffCtx.staffId,
-    });
-
-    return { ok: true, taskId: inserted?.task_id, inAppOk: !notifErr };
+    return { ok: true, taskId: inserted?.task_id, inAppOk: true };
   });
 
 /* ------------------------------------------------------------------ */

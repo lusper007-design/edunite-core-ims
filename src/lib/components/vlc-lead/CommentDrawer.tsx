@@ -2,7 +2,7 @@ import { taskError } from "@/lib/task-write";
 /**
  * CommentDrawer — VLC Lead views a task and posts comments on it.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useIMS } from "../../ims-context";
 import { StatusBadge, EmptyState, PrimaryButton } from "../ui-primitives";
@@ -33,6 +33,7 @@ export function CommentDrawer({
   const [err, setErr] = useState<string | null>(null);
   const [localComments, setLocalComments] = useState<TaskComment[]>(task.comments ?? []);
 
+  useEffect(() => setLocalComments(task.comments ?? []), [task.comments]);
   const assignedStaff = staff.find(
     (s) => s.staff_id === (task.assigned_to_staff_id ?? task.staff_id),
   );

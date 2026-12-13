@@ -40,3 +40,9 @@ The chat suite uses a simulated microphone in Chromium and tests playback, priva
 ## Staff task access
 
 Apply `20261213001500_staff_task_access.sql` once in a transaction after the staff role lifecycle migration. Verify the lead has an active assignment scoped to the intended department or a valid work.assign grant. A dashboard label alone does not grant task access. Test a task with designated lead and staff accounts, refresh both boards, submit for review and confirm the lead can record a decision. Check that an unrelated department cannot see the task. No role grants or staff data are seeded by this migration.
+
+### Staff task progress
+
+Apply `20261213133000_task_progress_alerts.sql` in one transaction after the existing staff task access migrations and before publishing the new UI. Confirm the active lead in Departments, the recipient’s department, and both active staff bindings. An active scoped lead role, work.assign grant or operational reporting relationship can also authorize assignment. No individual names or account IDs are seeded.
+
+Run `node tests/inbox/tasks.mjs` for permissions and alert counts. With the app built and CHROME set to Chromium, run `node tests/inbox/task-flow.mjs` for two sessions with PostgreSQL policies, desktop drag, touch drag, Start task and bell delivery. The local event bus simulates Realtime. Verify live propagation in two authorized sessions after publishing. Older tasks without a recorded creator cannot notify an original assigner reliably.

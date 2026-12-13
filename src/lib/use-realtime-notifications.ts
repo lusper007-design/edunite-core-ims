@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useRealtimeTable } from "./use-realtime";
 
 export interface LiveNotification {
@@ -26,6 +27,7 @@ export function useRealtimeNotifications() {
   const [notifications, setNotifications] = useState<LiveNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const seen = useRef<{ owner: string; ids: Set<string> } | null>(null);
   const version = useRef(0);
   const [count, setCount] = useState(0);
   const refresh = useCallback(async () => {
@@ -54,7 +56,21 @@ export function useRealtimeNotifications() {
         .limit(60);
       if (error || current !== version.current) return;
       setCount(unread ?? 0);
-      setNotifications((data ?? []) as unknown as LiveNotification[]);
+      const next = (data ?? []) as unknown as LiveNotification[];
+      const previous = seen.current;
+      if (previous?.owner === myId) {
+        const incoming = next.filter(
+          (n) => n.record_type === "task" && !n.read_at && !previous.ids.has(n.notification_id),
+        );
+        if (incoming.length) {
+          window.dispatchEvent(new Event("emis-task-notice"));
+          toast.info(
+            incoming.length === 1 ? incoming[0]!.message : incoming.length + " new task updates",
+          );
+        }
+      }
+      seen.current = { owner: myId, ids: new Set(next.map((n) => n.notification_id)) };
+      setNotifications(next);
     } catch {
       // silent — RLS or connectivity; the bell simply shows nothing
     } finally {

@@ -51,7 +51,8 @@ export function FinanceManagerTasks({
   refreshing: boolean;
 }) {
   const [showAssign, setShowAssign] = useState(false);
-  const [openTask, setOpenTask] = useState<FinanceTask | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openTask = data.tasks.find((task) => task.task_id === openId);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -106,28 +107,12 @@ export function FinanceManagerTasks({
           .from("emis_staff_tasks")
           .update(patch)
           .eq("task_id", task.task_id)
+          .eq("progression", task.progression)
           .select("task_id")
           .single();
         if (error) throw error;
-        const recipient = task.assigned_to_staff_id ?? task.staff_id;
-        if (recipient) {
-          let nmsg = "";
-          if (target === "done")
-            nmsg = `Task "${task.title.slice(0, 140)}" reviewed and marked Done by the CFO.`;
-          else if (target === "in_progress" && feedback)
-            nmsg = `Task "${task.title.slice(0, 140)}" returned for correction. ${feedback.trim().slice(0, 140)}`;
-          if (nmsg) {
-            void import("../../staff-submission-notifications.functions")
-              .then(({ dispatchWorkflowNotificationFn }) =>
-                dispatchWorkflowNotificationFn({
-                  data: { recipients: [recipient], type: "task_comment", message: nmsg },
-                }),
-              )
-              .catch(() => {});
-          }
-        }
         setMsg(`Task "${task.title}" updated to ${STAGE_LABELS[target]}.`);
-        setOpenTask(null);
+        setOpenId(null);
         onRefresh();
       } catch (e: any) {
         setErr(taskError(e));
@@ -211,7 +196,7 @@ export function FinanceManagerTasks({
                         <TaskMiniCard
                           key={t.task_id}
                           task={t}
-                          onOpen={() => setOpenTask(t)}
+                          onOpen={() => setOpenId(t.task_id)}
                           onMove={(tgt, fb) => moveTask(t, tgt, fb)}
                           busy={busy}
                         />
@@ -239,7 +224,7 @@ export function FinanceManagerTasks({
       {openTask && (
         <TaskDetail
           task={openTask}
-          onClose={() => setOpenTask(null)}
+          onClose={() => setOpenId(null)}
           onMove={(tgt, fb) => moveTask(openTask, tgt, fb)}
           busy={busy}
         />
@@ -364,18 +349,6 @@ function AssignTaskModal({
         comments: [],
       });
       if (error) throw error;
-
-      void import("../../staff-submission-notifications.functions")
-        .then(({ dispatchWorkflowNotificationFn }) =>
-          dispatchWorkflowNotificationFn({
-            data: {
-              recipients: [assignedTo],
-              type: "task_assigned",
-              message: `New task "${title.trim().slice(0, 140)}" assigned to you by the CFO.`,
-            },
-          }),
-        )
-        .catch(() => {});
 
       onSaved();
     } catch (e: any) {
