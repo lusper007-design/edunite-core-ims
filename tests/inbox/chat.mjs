@@ -73,6 +73,36 @@ try {
   await button("Record voice note").click();
   await button("Stop recording").waitFor();
   await button("Cancel recording").click();
+  await page.setViewportSize({ width: 320, height: 740 });
+  const trash = (direction) =>
+    log
+      .locator('[data-direction="' + direction + '"]')
+      .getByRole("button", { name: "Delete message" });
+  await trash("received").last().click();
+  assert.equal(await button("Delete for everyone").count(), 0);
+  await button("Cancel").click();
+  await button("Play voice note").or(log.locator("audio")).first().waitFor();
+  await trash("sent").first().click();
+  await button("Delete for everyone").click();
+  await log.getByText("You deleted this message").waitFor();
+  assert.equal(await log.locator("blockquote").count(), 0);
+  await open("Val", "Sam");
+  await log.getByText("This message was deleted").waitFor();
+  assert.equal(await log.locator("blockquote").count(), 0);
+  await trash("sent").last().click();
+  await button("Delete for everyone").click();
+  await log.getByText("You deleted this message").waitFor();
+  await open("Sam", "Val");
+  await log.getByText("This message was deleted").waitFor();
+  assert.equal(await button("Play voice note").count(), 0);
+  await trash("received").first().click();
+  await button("Delete for me").click();
+  await log.getByText("Yes, I have the figures.").waitFor({ state: "hidden" });
+  await open("Sam", "Val");
+  assert.equal(await log.getByText("Yes, I have the figures.").count(), 0);
+  await open("Val", "Sam");
+  await log.getByText("Yes, I have the figures.").waitFor();
+  console.log("PASS mobile cancel, recall, voice removal, quote removal, personal hide and reload");
   await button("Record voice note").waitFor();
   assert.deepEqual(errors, []);
   console.log(

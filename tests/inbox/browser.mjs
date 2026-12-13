@@ -236,6 +236,17 @@ try {
   await second.getByRole("button", { name: "Send", exact: true }).click();
   await text("Acknowledged").waitFor();
   await main.locator('[aria-label="Read"]').first().waitFor();
+  const original = (page) =>
+    page.locator("[data-direction]").filter({ hasText: "Simultaneous sessions" });
+  await original(second).getByRole("button", { name: "Reply to message" }).click();
+  await second.getByRole("button", { name: "Cancel reply" }).waitFor();
+  await original(p).getByRole("button", { name: "Delete message" }).click();
+  await p.getByRole("button", { name: "Delete for everyone" }).click();
+  await second.getByRole("log").getByText("This message was deleted").waitFor();
+  assert.equal(await second.getByRole("button", { name: "Cancel reply" }).count(), 0);
+  assert.equal(await original(second).count(), 0);
+  await second.getByRole("log").getByText("Acknowledged", { exact: true }).waitFor();
+  console.log("PASS sender recall clears recipient's active reply without reloading");
   console.log("PASS two open sessions, live reply, read receipt and restricted admin route");
   assert.deepEqual(errors, []);
   console.log("PASS notification link, reload, byte comparisons, read receipts and counts");

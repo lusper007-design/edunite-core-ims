@@ -11,6 +11,7 @@ const call = async (op, payload = {}) => {
     !result.error &&
     [
       "send",
+      "delete_message",
       "submit",
       "forward",
       "resubmit",

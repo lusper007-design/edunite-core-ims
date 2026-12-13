@@ -63,6 +63,7 @@ export type Inbox = {
   me: string;
   people: Person[];
   reports: Report[];
+  canDelete?: boolean;
   pins?: string[];
   activity?: { sent: number; received: number };
   chats: { preview?: string; mine?: boolean; person: string; latest: string; unread: number }[];
@@ -70,7 +71,8 @@ export type Inbox = {
 export type Attachment = { path: string; filename: string };
 export type Quote = { id: string; actor: string; body: string };
 export type Entry = {
-  quote?: Quote;
+  deleted?: boolean;
+  quote?: Quote | null;
   id: string;
   actor: string;
   target?: string;

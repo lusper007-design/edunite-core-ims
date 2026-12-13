@@ -4,6 +4,8 @@ import {
   Pin,
   PinOff,
   Reply,
+  Trash2,
+  Ban,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -19,6 +21,13 @@ import {
   Download,
   RefreshCw,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useRealtimeTable } from "../../use-realtime";
 import {
@@ -602,7 +611,11 @@ function Thread({
   const pinned = !!contact && box.pins?.includes(contact.id);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
-  const [earlier, setEarlier] = useState<Entry[]>([]);
+  const [deleteId, setDeleteId] = useState<string>();
+  const [deleting, setDeleting] = useState(false);
+  const selectedMessage = entries.find((e) => e.id === deleteId);
+  const recallable = selectedMessage?.actor === box.me && !selectedMessage.deleted;
+  const windowSize = useRef(60);
   const [hasOlder, setOlder] = useState(true);
   const limit = 60;
   const [ready, setReady] = useState(false);
@@ -612,17 +625,28 @@ function Thread({
     if (document.hidden) return;
     const token = ++serial.current;
     try {
-      const data = await request<Entry[]>(contact ? "chat" : "history", {
-        id: report?.id,
-        peer: contact?.id,
-        limit,
-      });
-      if (token !== serial.current) return;
-      setEntries((prev) => {
-        if (!contact || !prev.length || !data.length) return data;
-        const overlap = prev.findIndex((e) => e.id === data[0]?.id);
-        return overlap > 0 ? [...prev.slice(0, overlap), ...data] : data;
-      });
+      // Refresh the loaded window, including earlier pages. Never merge stale
+      // message bodies or quotes back into a conversation after a recall.
+      let data: Entry[] = [];
+      let more = false;
+      do {
+        const size = Math.min(windowSize.current - data.length, 500);
+        const page = await request<Entry[]>(contact ? "chat" : "history", {
+          id: report?.id,
+          peer: contact?.id,
+          limit: size,
+          before: data[0]?.created,
+          beforeId: data[0]?.id,
+        });
+        if (token !== serial.current) return;
+        more = !!contact && page.length === size;
+        data = [...page, ...data];
+      } while (more && data.length < windowSize.current);
+      setOlder(more);
+      setEntries(data);
+      setReply((prev) =>
+        prev && data.some((item) => item.id === prev.id && !item.deleted) ? prev : undefined,
+      );
       setReady(true);
       setError("");
     } catch (e) {
@@ -640,6 +664,42 @@ function Thread({
   useEffect(() => {
     if (area.current) area.current.scrollTop = area.current.scrollHeight;
   }, [last]);
+  async function removeMessage(scope: "me" | "everyone") {
+    if (!contact || !selectedMessage || deleting) return;
+    const id = selectedMessage.id;
+    setDeleting(true);
+    try {
+      await request("delete_message", { id, scope });
+      // Remove sensitive content immediately, even if reloading fails.
+      setEntries((previous) =>
+        previous.flatMap((item) => {
+          if (item.id === id)
+            return scope === "me"
+              ? []
+              : [
+                  {
+                    ...item,
+                    deleted: true,
+                    body: "This message was deleted",
+                    quote: null,
+                    files: null,
+                  },
+                ];
+          return [item.quote?.id === id ? { ...item, quote: null } : item];
+        }),
+      );
+      setReply((prev) => (prev?.id === id ? undefined : prev));
+      setDeleteId(undefined);
+      updateBell();
+      refresh();
+      void load();
+      toast.success(scope === "me" ? "Deleted for you" : "Deleted for everyone");
+    } catch {
+      toast.error("Could not delete this message. Refresh and try again.");
+    } finally {
+      setDeleting(false);
+    }
+  }
   const done = () => {
     void load();
     refresh();
@@ -711,20 +771,9 @@ function Thread({
         {contact && entries.length >= limit && hasOlder && (
           <button
             className={muted}
-            onClick={async () => {
-              const first = earlier[0] ?? entries[0];
-              if (!first) return;
-              try {
-                const more = await request<Entry[]>("chat", {
-                  peer: contact.id,
-                  before: first.created,
-                  beforeId: first.id,
-                });
-                setEarlier([...more, ...earlier]);
-                setOlder(more.length === limit);
-              } catch (err) {
-                toast.error(errorText(err));
-              }
+            onClick={() => {
+              windowSize.current += limit;
+              void load();
             }}
           >
             Earlier messages
@@ -736,7 +785,7 @@ function Thread({
             {ready ? "Start the conversation" : "Loading…"}
           </p>
         )}
-        {[...earlier, ...entries].map((e, i, all) => {
+        {entries.map((e, i, all) => {
           const mine = e.actor === box.me;
           return (
             <div key={e.id}>
@@ -772,7 +821,13 @@ function Thread({
                       {e.action === "forward" && e.target ? " to " + name(box, e.target) : ""}
                     </div>
                   )}
-                  {e.body && (
+                  {e.deleted && (
+                    <p className="flex items-center gap-1.5 text-sm italic">
+                      <Ban className="size-4 shrink-0" />
+                      {mine ? "You deleted this message" : "This message was deleted"}
+                    </p>
+                  )}
+                  {!e.deleted && e.body && (
                     <p className="whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">
                       {e.body}
                     </p>
@@ -799,6 +854,7 @@ function Thread({
                       minute: "2-digit",
                     })}
                     {contact &&
+                      !e.deleted &&
                       mine &&
                       (e.read_at ? (
                         <CheckCheck aria-label="Read" className="size-4 text-cyan-200" />
@@ -807,21 +863,76 @@ function Thread({
                       ))}
                   </div>
                 </div>
-                {contact && box.pins && (
-                  <button
-                    aria-label="Reply to message"
-                    title="Reply"
-                    className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-primary"
-                    onClick={() => setReply(e)}
-                  >
-                    <Reply className="size-4" />
-                  </button>
+                {contact && (
+                  <div className="flex shrink-0 flex-col">
+                    {box.pins && !e.deleted && (
+                      <button
+                        aria-label="Reply to message"
+                        title="Reply"
+                        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-primary"
+                        onClick={() => setReply(e)}
+                      >
+                        <Reply className="size-4" />
+                      </button>
+                    )}
+                    {box.canDelete && (
+                      <button
+                        type="button"
+                        aria-label="Delete message"
+                        title="Delete message"
+                        className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-destructive"
+                        onClick={() => setDeleteId(e.id)}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
           );
         })}
       </div>
+      {contact && (
+        <AlertDialog
+          open={!!selectedMessage}
+          onOpenChange={(open) => {
+            if (!open && !deleting) setDeleteId(undefined);
+          }}
+        >
+          <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl p-5">
+            <AlertDialogTitle>Delete message?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {recallable
+                ? "Delete for everyone removes the message and attachments from both chats. Saved copies may remain."
+                : "This removes the message from your chat only."}
+            </AlertDialogDescription>
+            <div className="grid gap-2">
+              {recallable && (
+                <button
+                  type="button"
+                  className="min-h-11 rounded-lg bg-destructive px-3 font-semibold text-destructive-foreground"
+                  disabled={deleting}
+                  onClick={() => void removeMessage("everyone")}
+                >
+                  Delete for everyone
+                </button>
+              )}
+              <button
+                type="button"
+                className="min-h-11 rounded-lg border px-3 font-semibold"
+                disabled={deleting}
+                onClick={() => void removeMessage("me")}
+              >
+                Delete for me
+              </button>
+              <AlertDialogCancel className="mt-0 min-h-11 border-0 shadow-none" disabled={deleting}>
+                Cancel
+              </AlertDialogCancel>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       {ready && (
         <div className="max-h-[48%] overflow-auto">
           <Compose

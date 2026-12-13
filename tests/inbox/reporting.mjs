@@ -152,6 +152,74 @@ assert.deepEqual((await rpc("Eden", "list")).pins, []);
 assert.ok(await canRead("Eden", voice));
 assert.ok(!(await canRead("Val", voice)));
 console.log("PASS private voice note, pin isolation and cross-chat reply restrictions");
+const remove = (person, id, scope) => rpc(person, "delete_message", { id, scope });
+const chat = (person, peer) => rpc(person, "chat", { peer });
+const visibleRow = async (person, id) => {
+  await as(person);
+  return (await db.query("select body from public.emis_messages where id=$1", [id])).rows;
+};
+await assert.rejects(remove("Eden", original.id, "everyone"));
+await assert.rejects(remove("Val", original.id, "me"));
+await assert.rejects(remove("Val", original.id, "everyone"));
+await assert.rejects(remove("Sam", original.id, "invalid"));
+await remove("Eden", original.id, "me");
+assert.equal(
+  (await chat("Eden", "Sam")).some((e) => e.id === original.id),
+  false,
+);
+assert.equal((await chat("Eden", "Sam")).at(-1).quote, null);
+assert.deepEqual(await visibleRow("Eden", original.id), []);
+assert.equal(await canRead("Eden", voice), false);
+assert.equal(await canRead("Sam", voice), true);
+assert.equal((await chat("Sam", "Eden")).at(-1).quote.id, original.id);
+await assert.rejects(rpc("Eden", "send", { peer: "Sam", replyTo: original.id, body: "Hidden" }));
+await remove("Sam", original.id, "everyone");
+await remove("Sam", original.id, "everyone");
+assert.equal(await canRead("Sam", voice), false);
+assert.equal((await chat("Sam", "Eden")).at(-1).quote, null);
+const pdf = await upload("Sam", "pdf");
+const prior = await rpc("Sam", "send", { peer: "Val", body: "Keep this" });
+const mistake = await rpc("Sam", "send", { peer: "Val", body: "Wrong file", files: [pdf] });
+assert.equal((await rpc("Val", "summary")).messages, 2);
+await remove("Sam", mistake.id, "everyone");
+assert.equal((await rpc("Val", "summary")).messages, 1);
+const stats = (await rpc("Val", "list")).chats.find((c) => c.person === "Sam");
+assert.equal(stats.unread, 1);
+assert.equal(stats.preview, "This message was deleted");
+await db.exec("reset role");
+assert.deepEqual(
+  (
+    await db.query(
+      "select inbox_message_id from emis_notifications where inbox_message_id in ($1,$2)",
+      [prior.id, mistake.id],
+    )
+  ).rows,
+  [{ inbox_message_id: prior.id }],
+);
+for (const person of ["Val", "Sam"]) {
+  const item = (await chat(person, person === "Val" ? "Sam" : "Val")).find(
+    (e) => e.id === mistake.id,
+  );
+  assert.ok(item.deleted && !item.files && !item.quote);
+  assert.equal(item.body, "This message was deleted");
+  assert.equal(await canRead(person, pdf), false);
+  assert.deepEqual(await visibleRow(person, mistake.id), [{ body: "This message was deleted" }]);
+}
+await assert.rejects(rpc("Val", "send", { peer: "Sam", replyTo: mistake.id, body: "Recalled" }));
+await assert.rejects(rpc("Sam", "send", { peer: "Eden", files: [pdf] }));
+const local = await rpc("Sam", "send", { peer: "Val", body: "Private hide" });
+await remove("Sam", local.id, "me");
+assert.equal((await rpc("Val", "summary")).messages, 1);
+assert.equal(
+  (await rpc("Sam", "list")).chats.find((c) => c.person === "Val").preview,
+  "This message was deleted",
+);
+assert.equal((await chat("Val", "Sam")).at(-1).body, "Private hide");
+assert.deepEqual(await visibleRow("Sam", local.id), []);
+assert.equal((await rpc("Sam", "chat", { peer: "Val", limit: 1 }))[0].id, mistake.id);
+console.log(
+  "PASS personal hides, sender-only recall, RLS, PDFs, voice, previews, notifications and reply privacy",
+);
 await db.exec("reset role");
 await db.exec("update emis_staff_auth_bindings set is_active=false where staff_id='Eden'");
 await assert.rejects(rpc("Eden", "list"));
