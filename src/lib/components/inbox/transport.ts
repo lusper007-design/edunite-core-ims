@@ -64,6 +64,7 @@ export type Inbox = {
   people: Person[];
   reports: Report[];
   pins?: string[];
+  canDelete?: boolean;
   activity?: { sent: number; received: number };
   chats: { preview?: string; mine?: boolean; person: string; latest: string; unread: number }[];
 };
@@ -78,6 +79,7 @@ export type Entry = {
   created: string;
   read_at?: string;
   body: string;
+  deleted?: boolean;
   files: Attachment[] | null;
 };
 export const pending = (r: Report) =>

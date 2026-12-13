@@ -3212,6 +3212,7 @@ export type Database = {
           created_at: string
           id: string
           read_at: string | null
+          recalled_at: string | null
           recipient_staff_id: string
           sender_staff_id: string
         }
@@ -3222,6 +3223,7 @@ export type Database = {
           created_at?: string
           id?: string
           read_at?: string | null
+          recalled_at?: string | null
           recipient_staff_id: string
           sender_staff_id: string
         }
@@ -3231,6 +3233,7 @@ export type Database = {
           created_at?: string
           id?: string
           read_at?: string | null
+          recalled_at?: string | null
           recipient_staff_id?: string
           sender_staff_id?: string
         }
@@ -3240,6 +3243,7 @@ export type Database = {
         Row: {
           actor_staff_id: string | null
           created_at: string
+          inbox_message_id: string | null
           message: string
           notification_id: string
           notification_type: string
@@ -3253,6 +3257,7 @@ export type Database = {
         Insert: {
           actor_staff_id?: string | null
           created_at?: string
+          inbox_message_id?: string | null
           message: string
           notification_id?: string
           notification_type: string
@@ -3265,6 +3270,7 @@ export type Database = {
         Update: {
           actor_staff_id?: string | null
           created_at?: string
+          inbox_message_id?: string | null
           message?: string
           notification_id?: string
           notification_type?: string

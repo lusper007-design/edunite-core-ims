@@ -3,12 +3,8 @@ import {
   ChartNoAxesColumn,
   Pin,
   PinOff,
-  Reply,
   ArrowLeft,
   ArrowRight,
-  Check,
-  CheckCheck,
-  FileText,
   Inbox as InboxIcon,
   MessagesSquare,
   Paperclip,
@@ -16,7 +12,6 @@ import {
   Search,
   Send,
   X,
-  Download,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +21,6 @@ import {
   type Quote,
   accept,
   channels,
-  download,
   errorText,
   kinds,
   loadInbox,
@@ -42,7 +36,8 @@ import {
   type Report,
 } from "./transport";
 
-import { Recorder, Preview, VoiceNote } from "./VoiceNote";
+import { Recorder, Preview } from "./VoiceNote";
+import { MessageRow } from "./MessageRow";
 
 function Quoted({ quote, box }: { quote: Quote; box: Inbox }) {
   return (
@@ -736,91 +731,27 @@ function Thread({
             {ready ? "Start the conversation" : "Loading…"}
           </p>
         )}
-        {[...earlier, ...entries].map((e, i, all) => {
-          const mine = e.actor === box.me;
-          return (
-            <div key={e.id}>
-              {(!i ||
-                new Date(all[i - 1]!.created).toDateString() !==
-                  new Date(e.created).toDateString()) && (
-                <div className="mx-auto my-4 w-fit rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
-                  {new Date(e.created).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </div>
-              )}
-              <div
-                data-direction={mine ? "sent" : "received"}
-                className={`flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}
-              >
-                <div
-                  className={`min-w-0 max-w-[85%] rounded-2xl border px-3.5 py-2.5 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm border-teal-800 bg-teal-800 text-white" : "rounded-bl-sm bg-card text-foreground"}`}
-                >
-                  {contact && (
-                    <strong
-                      className={`mb-1 block truncate text-xs ${mine ? "text-teal-100" : "text-primary"}`}
-                    >
-                      {mine ? "You" : contact.name}
-                    </strong>
-                  )}
-                  {e.quote && <Quoted box={box} quote={e.quote} />}
-                  {e.action && (
-                    <div className="mb-1 text-xs font-bold">
-                      {name(box, e.actor)} · {label[e.action]}
-                      {e.action === "forward" && e.target ? " to " + name(box, e.target) : ""}
-                    </div>
-                  )}
-                  {e.body && (
-                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">
-                      {e.body}
-                    </p>
-                  )}
-                  {e.files?.map((f) =>
-                    isVoice(f.path) ? (
-                      <VoiceNote key={f.path} path={f.path} />
-                    ) : (
-                      <button
-                        type="button"
-                        className="my-1 flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card p-2 text-left text-sm text-foreground"
-                        key={f.path}
-                        onClick={() => void download(f).catch((err) => toast.error(errorText(err)))}
-                      >
-                        <FileText className="size-5 shrink-0" />
-                        <span className="min-w-0 flex-1 break-all">{f.filename}</span>
-                        <Download className="size-4 shrink-0" />
-                      </button>
-                    ),
-                  )}
-                  <div className="mt-1 flex items-center justify-end gap-1 text-[11px] opacity-80">
-                    {new Date(e.created).toLocaleTimeString("en-GB", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                    {contact &&
-                      mine &&
-                      (e.read_at ? (
-                        <CheckCheck aria-label="Read" className="size-4 text-cyan-200" />
-                      ) : (
-                        <Check aria-label="Sent" className="size-4" />
-                      ))}
-                  </div>
-                </div>
-                {contact && box.pins && (
-                  <button
-                    aria-label="Reply to message"
-                    title="Reply"
-                    className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-primary"
-                    onClick={() => setReply(e)}
-                  >
-                    <Reply className="size-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {[...earlier, ...entries].map((e, i, all) => (
+          <MessageRow
+            key={e.id}
+            entry={e}
+            box={box}
+            contact={contact}
+            mine={e.actor === box.me}
+            showDate={
+              !i ||
+              new Date(all[i - 1]!.created).toDateString() !== new Date(e.created).toDateString()
+            }
+            label={label}
+            nameOf={(id) => name(box, id)}
+            onReply={() => setReply(e)}
+            onDelete={(scope) => {
+              void request("delete_message", { id: e.id, scope })
+                .then(() => done())
+                .catch((err) => toast.error(errorText(err)));
+            }}
+          />
+        ))}
       </div>
       {ready && (
         <div className="max-h-[48%] overflow-auto">
