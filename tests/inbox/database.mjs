@@ -37,6 +37,7 @@ insert into public.emis_reporting_relationships values
   await db.exec(read("20261212162314_applies_the_connected_inbox_migration.sql"));
   await db.exec(read("20261212180000_connected_inbox.sql"));
   await db.exec(read("20261212232000_chat_features.sql"));
+  await db.exec(read("20261213123000_chat_deletion.sql"));
   for (const [id, [role, title]] of Object.entries(identities)) {
     await db.query(
       "insert into emis_staff values($1,$1,'active','Test',$2,$3) on conflict(staff_id) do update set dashboard_key=$3",

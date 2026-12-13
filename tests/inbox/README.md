@@ -40,3 +40,9 @@ The chat suite uses a simulated microphone in Chromium and tests playback, priva
 ## Staff task access
 
 Apply `20261213001500_staff_task_access.sql` once in a transaction after the staff role lifecycle migration. Verify the lead has an active assignment scoped to the intended department or a valid work.assign grant. A dashboard label alone does not grant task access. Test a task with designated lead and staff accounts, refresh both boards, submit for review and confirm the lead can record a decision. Check that an unrelated department cannot see the task. No role grants or staff data are seeded by this migration.
+
+### Direct message deletion
+
+After verifying that chat pins and replies are installed, apply only `20261213123000_chat_deletion.sql` once in a transaction. The deletion controls appear when the list response includes `canDelete: true`. Use two test staff accounts to confirm that personal deletion affects only one chat and sender recall removes the original text, quotes and attachment access from both.
+
+Recall has no time limit. It replaces the shared message body with a deletion notice. Private bucket objects remain stored with their original paths reserved and access revoked. Previously saved copies cannot be recalled. Report history is separate.
