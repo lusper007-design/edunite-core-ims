@@ -12,8 +12,8 @@ import type { UserRole } from "../ims-types";
 async function changeAlerts(action: string, id?: string, before?: string) {
   const { data, error } = await supabase.rpc("emis_notification_action", {
     p_action: action,
-    p_id: id ?? null,
-    p_before: before ?? null,
+    ...(id ? { p_id: id } : {}),
+    ...(before ? { p_before: before } : {}),
   });
   if (error) throw error;
   return data;
