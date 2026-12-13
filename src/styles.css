@@ -762,3 +762,9 @@ body {
 body:has(.emis-conversation) .emis-chat-launcher-wrap {
   display: none;
 }
+
+/* Keep the drawer's close control reachable during the eight-second Undo window. */
+body:has([aria-label="Task and comments"][role="dialog"])
+  [data-sonner-toaster][data-y-position="top"] {
+  top: calc(4rem + env(safe-area-inset-top, 0px));
+}
