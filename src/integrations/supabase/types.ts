@@ -7324,14 +7324,6 @@ export type Database = {
       }
       emis_hr_save: { Args: { p_action: string; p_data: Json }; Returns: Json }
       emis_hr_workspace: { Args: Record<PropertyKey, never>; Returns: Json }
-      emis_notification_action: {
-        Args: { p_action: string; p_id?: string | null; p_before?: string | null }
-        Returns: string | null
-      }
-      emis_task_comment: {
-        Args: { p_task: string; p_action: string; p_data: Json }
-        Returns: Json
-      }
       emis_inbox_action: { Args: { op: string; payload?: Json }; Returns: Json }
       emis_inbox_file: {
         Args: { p_path: string; p_upload?: boolean }
@@ -7353,6 +7345,10 @@ export type Database = {
       emis_mark_notification_read: {
         Args: { p_notification_id: string }
         Returns: boolean
+      }
+      emis_notification_action: {
+        Args: { p_action: string; p_before?: string; p_id?: string }
+        Returns: string
       }
       emis_qr_admin_locations: {
         Args: Record<PropertyKey, never>
@@ -7404,6 +7400,10 @@ export type Database = {
       }
       emis_reporting_workspace: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      emis_task_comment: {
+        Args: { p_action: string; p_data: Json; p_task: string }
         Returns: Json
       }
       emis_update_application: {
