@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * VlcTaskReports — VLC Lead operational/task report submission.
  *
@@ -387,51 +388,65 @@ export function VlcTaskReports({
               hint="Your submitted reports and recipient feedback appear here."
             />
           ) : (
-            <div className="space-y-2.5">
-              {myReports.map((r) => {
-                const kind =
-                  (r as AnyReport)._kind ??
-                  ("executive_summary" in r ? "executive" : "operational");
-                return (
-                  <div key={r.id} className="rounded-lg border border-border/70 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{r.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          To: {r.recipient_name ?? "—"} · {r.period_label ?? "—"}
+            <HistoryView
+              section="submissions"
+              rows={myReports}
+              entry={(r) => String(r.id + "|" + r.status)}
+            >
+              {(visible) => (
+                <div className="space-y-2.5">
+                  {visible.map((r) => {
+                    const kind =
+                      (r as AnyReport)._kind ??
+                      ("executive_summary" in r ? "executive" : "operational");
+                    return (
+                      <div key={r.id} className="rounded-lg border border-border/70 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground truncate">
+                              {r.title}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              To: {r.recipient_name ?? "—"} · {r.period_label ?? "—"}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                                kind === "executive"
+                                  ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                                  : "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                              }`}
+                            >
+                              {kind === "executive" ? "Executive" : "Operational"}
+                            </span>
+                            <StatusBadge status={r.status} className="text-[11px] !px-2 !py-0.5" />
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {fmtDate(r.created_at)}
                         </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                            kind === "executive"
-                              ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                              : "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
-                          }`}
-                        >
-                          {kind === "executive" ? "Executive" : "Operational"}
-                        </span>
-                        <StatusBadge status={r.status} className="text-[11px] !px-2 !py-0.5" />
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">{fmtDate(r.created_at)}</p>
-                    {r.feedback && (
-                      <div className="text-xs text-foreground mt-1.5 border-t border-border/40 pt-1.5 space-y-0.5">
-                        <p className="font-semibold text-emerald-700 dark:text-emerald-400">
-                          Review feedback
-                        </p>
-                        <p className="text-muted-foreground whitespace-pre-wrap">{r.feedback}</p>
-                        {r.reviewed_at && (
-                          <p className="text-[11px] text-muted-foreground">
-                            Reviewed {fmtDate(r.reviewed_at)}
-                          </p>
+                        {r.feedback && (
+                          <div className="text-xs text-foreground mt-1.5 border-t border-border/40 pt-1.5 space-y-0.5">
+                            <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              Review feedback
+                            </p>
+                            <p className="text-muted-foreground whitespace-pre-wrap">
+                              {r.feedback}
+                            </p>
+                            {r.reviewed_at && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Reviewed {fmtDate(r.reviewed_at)}
+                              </p>
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
+              )}
+            </HistoryView>
           )}
         </SectionCard>
       </div>

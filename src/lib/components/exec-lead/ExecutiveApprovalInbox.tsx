@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * ExecutiveApprovalInbox — Executive approval inbox for HR-routed leave
  * requests (spec section 10A, deliverable D07).
@@ -199,118 +200,125 @@ export function ExecutiveApprovalInbox() {
                   <summary className="cursor-pointer font-semibold text-muted-foreground">
                     Request history ({l.history.length})
                   </summary>
-                  <ol className="space-y-1 p-2 mt-1">
-                    {l.history.map((h) => (
-                      <li key={h.event_id} className="text-muted-foreground">
-                        {new Date(h.created_at).toLocaleString()} · {h.action} · {h.actor}
-                        {h.feedback && ` — ${h.feedback}`}
-                      </li>
-                    ))}
-                  </ol>
+                  <HistoryView
+                    section="executive-leave"
+                    rows={l.history}
+                    entry={(r) => String(r.event_id)}
+                  >
+                    {(visible) => (
+                      <ol className="space-y-1 p-2 mt-1">
+                        {visible.map((h) => (
+                          <li key={h.event_id} className="text-muted-foreground">
+                            {new Date(h.created_at).toLocaleString()} · {h.action} · {h.actor}
+                            {h.feedback && ` — ${h.feedback}`}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </HistoryView>
                 </details>
               )}
 
-              <div className="pt-3 border-t border-border flex flex-wrap gap-2 justify-end">
-                <SecondaryButton
-                  onClick={() => {
-                    setDecision({ leaveId: l.leave_id, mode: "return" });
-                    setFeedback("");
-                  }}
-                  disabled={busy}
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  Return for Clarification
-                </SecondaryButton>
-                <SecondaryButton
-                  onClick={() => {
-                    setDecision({ leaveId: l.leave_id, mode: "decline" });
-                    setFeedback("");
-                  }}
-                  disabled={busy}
-                >
-                  <XCircle className="w-4 h-4" />
-                  Decline
-                </SecondaryButton>
-                <PrimaryButton
-                  onClick={() => {
-                    setDecision({ leaveId: l.leave_id, mode: "approve" });
-                    setFeedback("");
-                  }}
-                  disabled={busy}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Approve
-                </PrimaryButton>
-              </div>
+              {decision?.leaveId === l.leave_id ? (
+                <div className="border-t pt-3">
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <h4 className="text-base font-bold text-foreground">
+                        {decision.mode === "approve"
+                          ? "Approve Leave Request"
+                          : decision.mode === "decline"
+                            ? "Decline Leave Request"
+                            : "Return Leave for Clarification"}
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        {decision.mode === "approve"
+                          ? "Record your executive approval. Feedback is optional."
+                          : "Provide feedback to the employee and HR. This is required."}
+                      </p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-muted-foreground">
+                        Decision Notes {decision.mode !== "approve" ? "(Required)" : "(Optional)"}
+                      </label>
+                      <textarea
+                        rows={4}
+                        className="w-full border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                        placeholder={
+                          decision.mode === "approve"
+                            ? "Optional note for the employee and HR…"
+                            : "Explain what needs clarification or why this is declined…"
+                        }
+                        value={feedback}
+                        onChange={(e) => setFeedback(e.target.value)}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2 justify-end pt-2">
+                      <SecondaryButton
+                        onClick={() => {
+                          setDecision(null);
+                          setFeedback("");
+                        }}
+                        disabled={busy}
+                      >
+                        Cancel
+                      </SecondaryButton>
+                      <PrimaryButton onClick={submitDecision} disabled={busy}>
+                        {decision.mode === "approve" ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            Approve
+                          </>
+                        ) : decision.mode === "decline" ? (
+                          <>
+                            <XCircle className="w-4 h-4" />
+                            Decline
+                          </>
+                        ) : (
+                          <>
+                            <RotateCcw className="w-4 h-4" />
+                            Send Back
+                          </>
+                        )}
+                      </PrimaryButton>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="pt-3 border-t border-border flex flex-wrap gap-2 justify-end">
+                  <SecondaryButton
+                    onClick={() => {
+                      setDecision({ leaveId: l.leave_id, mode: "return" });
+                      setFeedback("");
+                    }}
+                    disabled={busy}
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Return for Clarification
+                  </SecondaryButton>
+                  <SecondaryButton
+                    onClick={() => {
+                      setDecision({ leaveId: l.leave_id, mode: "decline" });
+                      setFeedback("");
+                    }}
+                    disabled={busy}
+                  >
+                    <XCircle className="w-4 h-4" />
+                    Decline
+                  </SecondaryButton>
+                  <PrimaryButton
+                    onClick={() => {
+                      setDecision({ leaveId: l.leave_id, mode: "approve" });
+                      setFeedback("");
+                    }}
+                    disabled={busy}
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Approve
+                  </PrimaryButton>
+                </div>
+              )}
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Decision modal */}
-      {decision && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl p-6 space-y-4">
-            <div className="space-y-1">
-              <h4 className="text-base font-bold text-foreground">
-                {decision.mode === "approve"
-                  ? "Approve Leave Request"
-                  : decision.mode === "decline"
-                    ? "Decline Leave Request"
-                    : "Return Leave for Clarification"}
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                {decision.mode === "approve"
-                  ? "Record your executive approval. Feedback is optional."
-                  : "Provide feedback to the employee and HR. This is required."}
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Decision Notes {decision.mode !== "approve" ? "(Required)" : "(Optional)"}
-              </label>
-              <textarea
-                rows={4}
-                className="w-full border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
-                placeholder={
-                  decision.mode === "approve"
-                    ? "Optional note for the employee and HR…"
-                    : "Explain what needs clarification or why this is declined…"
-                }
-                value={feedback}
-                onChange={(e) => setFeedback(e.target.value)}
-              />
-            </div>
-            <div className="flex gap-2 justify-end pt-2">
-              <SecondaryButton
-                onClick={() => {
-                  setDecision(null);
-                  setFeedback("");
-                }}
-                disabled={busy}
-              >
-                Cancel
-              </SecondaryButton>
-              <PrimaryButton onClick={submitDecision} disabled={busy}>
-                {decision.mode === "approve" ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    Confirm Approval
-                  </>
-                ) : decision.mode === "decline" ? (
-                  <>
-                    <XCircle className="w-4 h-4" />
-                    Confirm Decline
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="w-4 h-4" />
-                    Send Back
-                  </>
-                )}
-              </PrimaryButton>
-            </div>
-          </div>
         </div>
       )}
     </div>

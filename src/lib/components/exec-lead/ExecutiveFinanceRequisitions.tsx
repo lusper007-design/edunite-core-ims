@@ -1,3 +1,4 @@
+import { RequestPreview } from "../finance-lead/RequisitionReader";
 /**
  * ExecutiveFinanceRequisitions — the Executive Director's authorized financial
  * requisition review surface.
@@ -26,7 +27,7 @@
  */
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { SectionCard, SecondaryButton, EmptyState, StatusBadge } from "../ui-primitives";
+import { SectionCard, SecondaryButton, EmptyState } from "../ui-primitives";
 import { RefreshCw, Wallet } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { dispatchWorkflowNotificationFn } from "@/lib/staff-submission-notifications.functions";
@@ -35,9 +36,8 @@ import {
   type FinanceRequisition,
   mapRequisitionRow,
   resolveStaffId,
-  fmtDate,
 } from "../finance-lead/FinanceShared";
-import { ExecFinanceDetailModal } from "./ExecFinanceDetailModal";
+import { ExecutiveRequest } from "./ExecutiveRequest";
 
 export function ExecutiveFinanceRequisitions() {
   const dispatch = useServerFn(dispatchWorkflowNotificationFn);
@@ -201,7 +201,14 @@ export function ExecutiveFinanceRequisitions() {
       const { error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .update(patch)
-        .eq("id", req.id);
+        .eq("id", req.id)
+        .eq("status", req.status)
+        .select("id")
+        .single();
+      if (error?.code === "PGRST116")
+        throw new Error(
+          "This request changed or is no longer available. Refresh the list and try again.",
+        );
       if (error) throw error;
 
       notifyCfoAndVlc(
@@ -249,7 +256,14 @@ export function ExecutiveFinanceRequisitions() {
       const { error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .update(patch)
-        .eq("id", req.id);
+        .eq("id", req.id)
+        .eq("status", req.status)
+        .select("id")
+        .single();
+      if (error?.code === "PGRST116")
+        throw new Error(
+          "This request changed or is no longer available. Refresh the list and try again.",
+        );
       if (error) throw error;
 
       void dispatch({
@@ -294,7 +308,14 @@ export function ExecutiveFinanceRequisitions() {
       const { error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .update(patch)
-        .eq("id", req.id);
+        .eq("id", req.id)
+        .eq("status", req.status)
+        .select("id")
+        .single();
+      if (error?.code === "PGRST116")
+        throw new Error(
+          "This request changed or is no longer available. Refresh the list and try again.",
+        );
       if (error) throw error;
 
       // Notify the Finance Lead (CFO) department of the ED's message.
@@ -310,8 +331,10 @@ export function ExecutiveFinanceRequisitions() {
 
       setMsg(`Message sent to the Finance Lead (CFO) for ${req.reference}.`);
       await load();
+      return true;
     } catch (e: any) {
       setErr(e?.message ?? "Could not send the message to the CFO.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -348,7 +371,14 @@ export function ExecutiveFinanceRequisitions() {
       const { error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .update(patch)
-        .eq("id", req.id);
+        .eq("id", req.id)
+        .eq("status", req.status)
+        .select("id")
+        .single();
+      if (error?.code === "PGRST116")
+        throw new Error(
+          "This request changed or is no longer available. Refresh the list and try again.",
+        );
       if (error) throw error;
 
       void dispatch({
@@ -377,6 +407,22 @@ export function ExecutiveFinanceRequisitions() {
     }
   };
 
+  if (openReq)
+    return (
+      <ExecutiveRequest
+        req={reqs.find((r) => r.id === openReq.id) ?? openReq}
+        onClose={() => setOpenReq(null)}
+        actions={{
+          onDecide: decide,
+          onRequestInvoice: requestInvoice,
+          onInvoiceFeedback: sendInvoiceFeedback,
+          onMessageCfo: sendMessageToCfo,
+        }}
+        busy={busy}
+        err={err}
+        msg={msg}
+      />
+    );
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -403,6 +449,11 @@ export function ExecutiveFinanceRequisitions() {
         </SecondaryButton>
       </div>
 
+      {msg && (
+        <p role="status" className="text-sm text-primary">
+          {msg}
+        </p>
+      )}
       {error && (
         <div className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200 px-4 py-2.5 text-sm">
           {error}
@@ -441,54 +492,20 @@ export function ExecutiveFinanceRequisitions() {
           icon={Wallet}
           description={`${reqs.length} requisition(s)`}
         >
-          <div className="space-y-2.5">
+          <div className="grid gap-3 md:grid-cols-2">
             {reqs.map((r) => (
-              <button
+              <RequestPreview
                 key={r.id}
-                onClick={() => {
+                req={r}
+                onOpen={() => {
                   setOpenReq(r);
                   setErr(null);
                   setMsg(null);
                 }}
-                className="w-full text-left rounded-lg border border-border/70 p-3 hover:border-primary/40 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">{r.title}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{r.reference}</p>
-                  </div>
-                  <StatusBadge status={r.status} className="text-[11px] !px-2 !py-0.5" />
-                </div>
-                <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground flex-wrap">
-                  <span>From: {r.originating_department_name}</span>
-                  <span>
-                    {r.currency ?? ""} {r.amount != null ? Number(r.amount).toLocaleString() : "—"}
-                  </span>
-                  <span>Forwarded: {fmtDate(r.forwarded_to_ed_at)}</span>
-                  {r.ed_decision && (
-                    <span className="text-foreground font-semibold">ED: {r.ed_decision}</span>
-                  )}
-                </div>
-              </button>
+              />
             ))}
           </div>
         </SectionCard>
-      )}
-
-      {openReq && (
-        <ExecFinanceDetailModal
-          req={openReq}
-          onClose={() => setOpenReq(null)}
-          actions={{
-            onDecide: decide,
-            onRequestInvoice: requestInvoice,
-            onInvoiceFeedback: sendInvoiceFeedback,
-            onMessageCfo: sendMessageToCfo,
-          }}
-          busy={busy}
-          err={err}
-          msg={msg}
-        />
       )}
     </div>
   );

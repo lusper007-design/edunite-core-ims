@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Employee Records — HR manages the extended employee profile (personal,
  * employment, department/position, contract, supervisor, emergency contact,
@@ -439,39 +440,52 @@ function EmployeeDetail({
             {contracts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No contracts recorded.</p>
             ) : (
-              contracts.map((c) => (
-                <div key={c.id} className="p-3 rounded-lg border border-border bg-card space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">
-                      {c.contract_number}
-                    </span>
-                    <StatusBadge status={c.status} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {c.contract_type} · {fmtDate(c.start_date)} – {fmtDate(c.end_date)}
-                  </p>
-                  {c.end_date &&
-                    c.status === "active" &&
-                    (() => {
-                      const d = daysUntil(c.end_date);
-                      if (d === null) return null;
-                      if (d < 0)
-                        return (
-                          <p className="text-sm text-destructive">
-                            Expired {Math.abs(d)} day(s) ago
-                          </p>
-                        );
-                      if (d <= 30)
-                        return <p className="text-sm text-amber-600">Expires in {d} day(s)</p>;
-                      return <p className="text-sm text-muted-foreground">Expires in {d} day(s)</p>;
-                    })()}
-                  {c.document_name && (
-                    <p className="text-sm text-primary flex items-center gap-1">
-                      <FileText className="w-3 h-3" /> {c.document_name}
-                    </p>
-                  )}
-                </div>
-              ))
+              <HistoryView
+                section="contracts"
+                rows={contracts}
+                entry={(r) => String(r.id + "|" + r.status)}
+              >
+                {(visible) =>
+                  visible.map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-3 rounded-lg border border-border bg-card space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-foreground">
+                          {c.contract_number}
+                        </span>
+                        <StatusBadge status={c.status} />
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {c.contract_type} · {fmtDate(c.start_date)} – {fmtDate(c.end_date)}
+                      </p>
+                      {c.end_date &&
+                        c.status === "active" &&
+                        (() => {
+                          const d = daysUntil(c.end_date);
+                          if (d === null) return null;
+                          if (d < 0)
+                            return (
+                              <p className="text-sm text-destructive">
+                                Expired {Math.abs(d)} day(s) ago
+                              </p>
+                            );
+                          if (d <= 30)
+                            return <p className="text-sm text-amber-600">Expires in {d} day(s)</p>;
+                          return (
+                            <p className="text-sm text-muted-foreground">Expires in {d} day(s)</p>
+                          );
+                        })()}
+                      {c.document_name && (
+                        <p className="text-sm text-primary flex items-center gap-1">
+                          <FileText className="w-3 h-3" /> {c.document_name}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                }
+              </HistoryView>
             )}
             <AddContractForm
               staffId={staff.staff_id}

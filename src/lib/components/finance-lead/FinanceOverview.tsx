@@ -21,18 +21,21 @@ import {
   TrendingUp,
   Scale,
 } from "lucide-react";
-import type { FinanceWorkspaceData, FinanceRequisition } from "./FinanceShared";
+import type { FinanceWorkspaceData } from "./FinanceShared";
 import type { FinanceExpansionData } from "./FinanceExpansionShared";
 import { fmtMoney, calcBudgetUtilisation } from "./FinanceExpansionShared";
 import type { FinanceViewId } from "../finance-apps";
 import { StatCard, SectionCard, EmptyState, StatusBadge } from "../ui-primitives";
-import { fmtDate } from "./FinanceShared";
+import { RequestPreview } from "./RequisitionReader";
+import { HistoryView } from "../HistoryView";
 
 export function FinanceOverview({
+  onOpen,
   data,
   expansion,
   onNavigate,
 }: {
+  onOpen: (id: string) => void;
   data: FinanceWorkspaceData;
   expansion: FinanceExpansionData;
   onNavigate: (v: FinanceViewId) => void;
@@ -178,9 +181,17 @@ export function FinanceOverview({
             />
           ) : (
             <div className="space-y-2.5">
-              {requisitions.slice(0, 5).map((r) => (
-                <RequisitionRow key={r.id} r={r} onClick={() => onNavigate("requisitions")} />
-              ))}
+              <HistoryView
+                section="recent-finance"
+                rows={requisitions.slice(0, 5)}
+                entry={(r) => [r.id, r.status, r.comments?.length].join("|")}
+              >
+                {(visible) =>
+                  visible.map((r) => (
+                    <RequestPreview key={r.id} req={r} onOpen={() => onOpen(r.id)} />
+                  ))
+                }
+              </HistoryView>
             </div>
           )}
         </SectionCard>
@@ -218,26 +229,5 @@ export function FinanceOverview({
         </SectionCard>
       </div>
     </div>
-  );
-}
-
-function RequisitionRow({ r, onClick }: { r: FinanceRequisition; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full text-left rounded-lg border border-border/70 p-3 hover:border-primary/40 transition-colors"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground truncate">{r.title}</p>
-          <p className="text-xs text-muted-foreground font-mono">{r.reference}</p>
-        </div>
-        <StatusBadge status={r.status} className="text-[11px] !px-2 !py-0.5" />
-      </div>
-      <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-        <span>From: {r.originating_department_name}</span>
-        <span>{fmtDate(r.created_at)}</span>
-      </div>
-    </button>
   );
 }

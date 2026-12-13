@@ -83,7 +83,7 @@ export async function start(port = 0, taskFixture) {
           ])
         ).rows[0].result,
       };
-    if (taskAction && ["taskRead", "taskWrite", "team"].includes(op))
+    if (taskAction && ["taskRead", "taskWrite", "team", "personalHistory"].includes(op))
       return taskAction(op, payload);
     if (op === "uid") return { data: (await db.query("select auth.uid() id")).rows[0] };
     if (op === "bell") {

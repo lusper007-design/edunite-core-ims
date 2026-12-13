@@ -542,20 +542,24 @@ export function ExecutiveDecisions({ leadStaff }: { leadStaff: StaffRow[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-bold text-foreground">Executive Decisions</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Formal directives with full lifecycle tracking — Draft → Issued → Acknowledged → In
-            Progress → Verification → Verified → Closed.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <SecondaryButton onClick={load}>
-            <RefreshCw className="w-4 h-4" /> Refresh
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-lg font-bold">Executive Decisions</h2>
+        <div className="flex items-stretch gap-2 [&>button]:min-h-11 [&>button]:whitespace-nowrap">
+          <SecondaryButton
+            aria-label="Refresh decisions"
+            title="Refresh"
+            onClick={load}
+            className="!w-11 shrink-0 !px-0"
+          >
+            <RefreshCw className="size-4" />
           </SecondaryButton>
-          <PrimaryButton onClick={() => setShowCreate((v) => !v)}>
-            <Plus className="w-4 h-4" /> New Decision
+          <PrimaryButton
+            aria-expanded={showCreate}
+            className="flex-1"
+            onClick={() => setShowCreate((v) => !v)}
+          >
+            {!showCreate && <Plus className="size-4" />}
+            {showCreate ? "Cancel" : "New decision"}
           </PrimaryButton>
         </div>
       </div>
@@ -584,7 +588,7 @@ export function ExecutiveDecisions({ leadStaff }: { leadStaff: StaffRow[] }) {
             rows={3}
             className="w-full border border-input rounded-lg px-3 py-2 text-sm bg-background"
           />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0 [&>*]:w-full">
             <select
               value={assignee}
               onChange={(e) => setAssignee(e.target.value)}
@@ -614,7 +618,7 @@ export function ExecutiveDecisions({ leadStaff }: { leadStaff: StaffRow[] }) {
               className="border border-input rounded-lg px-3 py-2 text-sm bg-background"
             />
           </div>
-          <div className="flex gap-2 justify-end">
+          <div className="flex flex-wrap gap-2 justify-end">
             <SecondaryButton onClick={() => setShowCreate(false)}>Cancel</SecondaryButton>
             <PrimaryButton onClick={submitCreate} disabled={busy}>
               {busy ? "Creating…" : "Create Draft"}
@@ -645,10 +649,10 @@ export function ExecutiveDecisions({ leadStaff }: { leadStaff: StaffRow[] }) {
                 onClick={() => setSelected(d)}
                 className="w-full text-left p-4 rounded-xl border border-border bg-card shadow-sm hover:shadow-md transition-all"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="font-mono font-bold text-primary text-xs">{d.reference}</span>
-                    <span className="font-semibold text-sm text-foreground truncate">
+                    <span className="font-semibold text-sm text-foreground [overflow-wrap:anywhere]">
                       {d.title}
                     </span>
                   </div>

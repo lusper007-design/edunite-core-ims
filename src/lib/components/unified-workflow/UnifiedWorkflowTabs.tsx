@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 // UnifiedWorkflow tabs — Requests, Approval Inbox, Tasks, Activity History,
 // Reports and Connections. Each department retains control of its own
 // responsibilities; these views surface the consolidated organisational
@@ -611,39 +612,48 @@ function HistoryTab({
       {wf.history.length === 0 ? (
         <EmptyState message="No workflow activity recorded yet." />
       ) : (
-        <ol className="space-y-2">
-          {wf.history.map((h) => {
-            const r = reqMap.get(h.request_id);
-            return (
-              <li key={h.id} className="flex gap-3 py-2 border-b border-border/60 last:border-0">
-                <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-foreground">
-                      {h.action}
-                      {h.to_status && (
-                        <>
-                          {` · `}
-                          <span className="text-muted-foreground">{h.to_status}</span>
-                        </>
+        <HistoryView section="activity" rows={wf.history} entry={(r) => String(r.id)}>
+          {(visible) => (
+            <ol className="space-y-2">
+              {visible.map((h) => {
+                const r = reqMap.get(h.request_id);
+                return (
+                  <li
+                    key={h.id}
+                    className="flex gap-3 py-2 border-b border-border/60 last:border-0"
+                  >
+                    <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <p className="text-sm font-medium text-foreground">
+                          {h.action}
+                          {h.to_status && (
+                            <>
+                              {` · `}
+                              <span className="text-muted-foreground">{h.to_status}</span>
+                            </>
+                          )}
+                        </p>
+                        <button
+                          onClick={() => r && onOpen(r)}
+                          className="text-[11px] font-mono text-primary hover:underline"
+                        >
+                          {r?.reference ?? h.request_id.slice(0, 8)}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        {h.actor_name ?? "System"} · {formatDate(h.created_at)}
+                      </p>
+                      {h.comments && (
+                        <p className="text-sm text-foreground/80 mt-0.5">{h.comments}</p>
                       )}
-                    </p>
-                    <button
-                      onClick={() => r && onOpen(r)}
-                      className="text-[11px] font-mono text-primary hover:underline"
-                    >
-                      {r?.reference ?? h.request_id.slice(0, 8)}
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {h.actor_name ?? "System"} · {formatDate(h.created_at)}
-                  </p>
-                  {h.comments && <p className="text-sm text-foreground/80 mt-0.5">{h.comments}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </HistoryView>
       )}
     </SectionCard>
   );

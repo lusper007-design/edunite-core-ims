@@ -7346,6 +7346,10 @@ export type Database = {
         Args: { p_notification_id: string }
         Returns: boolean
       }
+      emis_personal_history: {
+        Args: { p_section: string; p_action?: string; p_entries?: string[] }
+        Returns: string[]
+      }
       emis_notification_action: {
         Args: { p_action: string; p_before?: string; p_id?: string }
         Returns: string

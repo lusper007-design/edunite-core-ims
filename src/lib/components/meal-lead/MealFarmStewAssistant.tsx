@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * MealFarmStewAssistant — Application 4.
  *
@@ -307,31 +308,39 @@ export function MealFarmStewAssistant({
             hint="Prepare a report above. Drafts remain available for later submission."
           />
         ) : (
-          <div className="space-y-2.5">
-            {myReports.map((r: ExecutiveReport) => (
-              <div
-                key={r.id}
-                className="border border-border rounded-xl bg-card px-4 py-3 flex items-center gap-3 flex-wrap"
-              >
-                <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold truncate">{r.title}</span>
-                    <span
-                      className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                        STATUS_COLORS[r.status] ?? "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {statusLabel(r.status)}
-                    </span>
+          <HistoryView
+            section="executive-reports"
+            rows={myReports}
+            entry={(r) => String(r.id + "|" + r.status)}
+          >
+            {(visible) => (
+              <div className="space-y-2.5">
+                {visible.map((r: ExecutiveReport) => (
+                  <div
+                    key={r.id}
+                    className="border border-border rounded-xl bg-card px-4 py-3 flex items-center gap-3 flex-wrap"
+                  >
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-semibold truncate">{r.title}</span>
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            STATUS_COLORS[r.status] ?? "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {statusLabel(r.status)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {r.reference} · {r.period_label} · {fmtDate(r.created_at)}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {r.reference} · {r.period_label} · {fmtDate(r.created_at)}
-                  </p>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </HistoryView>
         )}
       </SectionCard>
     </div>

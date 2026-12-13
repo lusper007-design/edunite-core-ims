@@ -58,6 +58,53 @@ function from(table) {
                 return call(args.write ? "taskWrite" : "taskRead", args).then(ok, fail);
               if (table === "emis_staff" && !single) return call("team", {}).then(ok, fail);
             }
+            if (!args.write && new URLSearchParams(location.search).has("historyQA")) {
+              if (table === "emis_cross_dept_requests")
+                return ok({
+                  data: ["Trip Money", "Workshop"].map((title, i) => ({
+                    id: String(i),
+                    title,
+                    reference: "E2S-FIN-2026-F219C895-B90",
+                    amount: 25000,
+                    currency: "MWK",
+                    created_at: "2026-12-12",
+                    status: i
+                      ? "Approved by Executive Director"
+                      : person === "Eden"
+                        ? "Forwarded to Executive Director"
+                        : "Submitted",
+                    description: "We need money for transport.",
+                    originating_department_code: "VLC",
+                    supporting_docs: [
+                      {
+                        name: "Transport-supporting-document-2026-12-13.pdf",
+                        storagePath: "demo/transport.pdf",
+                      },
+                    ],
+                    comments:
+                      person === "Val"
+                        ? []
+                        : [
+                            {
+                              author: "Finance Lead",
+                              at: "2026-12-13",
+                              message: "Checking the budget",
+                            },
+                          ],
+                  })),
+                });
+              if (table === "emis_attendance_records")
+                return ok({
+                  data: [
+                    {
+                      attendance_id: "1",
+                      attendance_date: "2026-12-12",
+                      time_in: "07:00",
+                      status: "present",
+                    },
+                  ],
+                });
+            }
             if (args.write)
               return ok({ error: { message: "Outside the local reporting sandbox" } });
             if (!single && new URLSearchParams(location.search).has("mobileQA")) {
@@ -134,6 +181,8 @@ export const supabase = {
     signOut: async () => ({}),
   },
   rpc: async (fn, args) => {
+    if (fn === "emis_personal_history" && new URLSearchParams(location.search).has("historyQA"))
+      return call("personalHistory", args);
     if (fn === "emis_current_staff_id") return { data: person };
     if (["emis_notification_action", "emis_task_comment"].includes(fn)) return call(fn, args);
     if (fn === "emis_inbox_action") return call(args.op, args.payload);

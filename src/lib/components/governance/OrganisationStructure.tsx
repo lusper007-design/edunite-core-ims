@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 import { useState, useMemo } from "react";
 import {
   Building2,
@@ -379,48 +380,55 @@ export function OrganisationStructure() {
             and secondary assignments. Historical records are preserved — positions may be vacant
             until a person is assigned.
           </p>
-          <div className="space-y-2">
-            {assignmentHistory
-              .slice()
-              .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
-              .map((h) => (
-                <div key={h.id} className="rounded-lg border border-border bg-card p-3 text-[12px]">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">{h.employeeName}</span>
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {h.employeeId}
-                      </span>
+          <HistoryView section="assignment" rows={assignmentHistory} entry={(r) => String(r.id)}>
+            {(visible) => (
+              <div className="space-y-2">
+                {visible
+                  .slice()
+                  .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
+                  .map((h) => (
+                    <div
+                      key={h.id}
+                      className="rounded-lg border border-border bg-card p-3 text-[12px]"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-foreground">{h.employeeName}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            {h.employeeId}
+                          </span>
+                        </div>
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold uppercase">
+                          {h.changeType}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground mt-1">
+                        {h.departmentName && <div>Department: {h.departmentName}</div>}
+                        {h.oldSupervisorName && h.newSupervisorName && (
+                          <div>
+                            Supervisor: {h.oldSupervisorName} → {h.newSupervisorName}
+                          </div>
+                        )}
+                        {h.newSupervisorName && !h.oldSupervisorName && (
+                          <div>Assigned to: {h.newSupervisorName}</div>
+                        )}
+                        {h.actingRole && <div>Acting role: {h.actingRole}</div>}
+                        {h.startDate && (
+                          <div>
+                            Period: {h.startDate}
+                            {h.endDate ? ` to ${h.endDate}` : " (ongoing)"}
+                          </div>
+                        )}
+                        {h.reason && <div className="mt-1 italic">Reason: {h.reason}</div>}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground mt-1.5 pt-1.5 border-t border-border/60">
+                        Recorded {h.recordedAt} by {h.recordedBy}
+                      </div>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold uppercase">
-                      {h.changeType}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground mt-1">
-                    {h.departmentName && <div>Department: {h.departmentName}</div>}
-                    {h.oldSupervisorName && h.newSupervisorName && (
-                      <div>
-                        Supervisor: {h.oldSupervisorName} → {h.newSupervisorName}
-                      </div>
-                    )}
-                    {h.newSupervisorName && !h.oldSupervisorName && (
-                      <div>Assigned to: {h.newSupervisorName}</div>
-                    )}
-                    {h.actingRole && <div>Acting role: {h.actingRole}</div>}
-                    {h.startDate && (
-                      <div>
-                        Period: {h.startDate}
-                        {h.endDate ? ` to ${h.endDate}` : " (ongoing)"}
-                      </div>
-                    )}
-                    {h.reason && <div className="mt-1 italic">Reason: {h.reason}</div>}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground mt-1.5 pt-1.5 border-t border-border/60">
-                    Recorded {h.recordedAt} by {h.recordedBy}
-                  </div>
-                </div>
-              ))}
-          </div>
+                  ))}
+              </div>
+            )}
+          </HistoryView>
         </div>
       )}
 

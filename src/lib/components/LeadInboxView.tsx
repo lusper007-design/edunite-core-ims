@@ -88,9 +88,9 @@ async function saveAction(action: string, payload: Record<string, unknown>) {
   return data;
 }
 
-// ── Feedback modal ────────────────────────────────────────────────────────────
+// ── Feedback review ────────────────────────────────────────────────────────────
 
-function FeedbackModal({
+function FeedbackForm({
   title,
   onConfirm,
   onCancel,
@@ -104,11 +104,12 @@ function FeedbackModal({
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl p-5 space-y-4">
+    <div className="pt-2">
+      <div className="rounded-xl bg-card p-3 space-y-3">
         <p className="text-sm font-semibold">{title}</p>
         <textarea
-          rows={4}
+          aria-label="Review feedback"
+          rows={3}
           className="w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring resize-none"
           placeholder={requireFeedback ? "Feedback is required..." : "Optional comments..."}
           value={text}
@@ -138,12 +139,12 @@ function FeedbackModal({
 
 function OprReviewCard({ report, onAction }: { report: OperationalReport; onAction: () => void }) {
   const [expanded, setExpanded] = useState(false);
-  const [modal, setModal] = useState<"accept" | "return" | null>(null);
+  const [review, setReview] = useState<"accept" | "return" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   const handle = async (action: "accept" | "return", feedback: string) => {
-    setModal(null);
+    setReview(null);
     setBusy(true);
     setErr("");
     try {
@@ -161,19 +162,6 @@ function OprReviewCard({ report, onAction }: { report: OperationalReport; onActi
 
   return (
     <>
-      {modal && (
-        <FeedbackModal
-          title={
-            modal === "accept"
-              ? `Accept report: "${report.title}"?`
-              : `Return report: "${report.title}" with feedback`
-          }
-          requireFeedback={modal === "return"}
-          onConfirm={(fb) => handle(modal, fb)}
-          onCancel={() => setModal(null)}
-        />
-      )}
-
       <div className="border border-border rounded-xl bg-card overflow-hidden">
         <button
           className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-muted/40 transition-colors"
@@ -182,7 +170,7 @@ function OprReviewCard({ report, onAction }: { report: OperationalReport; onActi
           <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold truncate">{report.title}</span>
+              <span className="text-sm font-semibold [overflow-wrap:anywhere]">{report.title}</span>
               <Badge status={report.status} />
             </div>
             <p className="text-xs text-muted-foreground">
@@ -198,7 +186,7 @@ function OprReviewCard({ report, onAction }: { report: OperationalReport; onActi
         </button>
 
         {expanded && (
-          <div className="px-4 pb-4 space-y-3 border-t border-border bg-muted/20">
+          <div className="px-4 pb-4 space-y-3 border-t border-border bg-muted/20 [overflow-wrap:anywhere]">
             <div className="pt-3 space-y-2">
               {report.author_name && (
                 <p className="text-xs text-muted-foreground">
@@ -210,16 +198,28 @@ function OprReviewCard({ report, onAction }: { report: OperationalReport; onActi
               <FieldRow label="Challenges" value={report.challenges} />
               <FieldRow label="Next Steps" value={report.next_steps} />
             </div>
+            {review && (
+              <FeedbackForm
+                title={
+                  review === "accept"
+                    ? `Accept report: "${report.title}"?`
+                    : `Return report: "${report.title}" with feedback`
+                }
+                requireFeedback={review === "return"}
+                onConfirm={(fb) => handle(review, fb)}
+                onCancel={() => setReview(null)}
+              />
+            )}{" "}
             {err && <p className="text-sm text-destructive">{err}</p>}
-            {report.status === "submitted" && (
+            {report.status === "submitted" && !review && (
               <div className="flex gap-2 flex-wrap pt-1">
-                <PrimaryButton disabled={busy} onClick={() => setModal("accept")}>
+                <PrimaryButton disabled={busy} onClick={() => setReview("accept")}>
                   <CheckCircle2 className="w-4 h-4" />
-                  Accept Report
+                  Accept
                 </PrimaryButton>
-                <SecondaryButton disabled={busy} onClick={() => setModal("return")}>
+                <SecondaryButton disabled={busy} onClick={() => setReview("return")}>
                   <RotateCcw className="w-4 h-4" />
-                  Return with Feedback
+                  Return
                 </SecondaryButton>
               </div>
             )}
@@ -234,12 +234,12 @@ function OprReviewCard({ report, onAction }: { report: OperationalReport; onActi
 
 function SoWReviewCard({ sow, onAction }: { sow: ScopeOfWork; onAction: () => void }) {
   const [expanded, setExpanded] = useState(false);
-  const [modal, setModal] = useState<"accept" | "return" | null>(null);
+  const [review, setReview] = useState<"accept" | "return" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   const handle = async (action: "accept" | "return", feedback: string) => {
-    setModal(null);
+    setReview(null);
     setBusy(true);
     setErr("");
     try {
@@ -257,19 +257,6 @@ function SoWReviewCard({ sow, onAction }: { sow: ScopeOfWork; onAction: () => vo
 
   return (
     <>
-      {modal && (
-        <FeedbackModal
-          title={
-            modal === "accept"
-              ? `Accept Scope of Work: "${sow.title}"?`
-              : `Return Scope of Work with feedback`
-          }
-          requireFeedback={modal === "return"}
-          onConfirm={(fb) => handle(modal, fb)}
-          onCancel={() => setModal(null)}
-        />
-      )}
-
       <div className="border border-border rounded-xl bg-card overflow-hidden">
         <button
           className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-muted/40 transition-colors"
@@ -278,7 +265,7 @@ function SoWReviewCard({ sow, onAction }: { sow: ScopeOfWork; onAction: () => vo
           <ClipboardList className="w-4 h-4 text-muted-foreground shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold truncate">{sow.title}</span>
+              <span className="text-sm font-semibold [overflow-wrap:anywhere]">{sow.title}</span>
               <Badge status={sow.status} />
             </div>
             <p className="text-xs text-muted-foreground">
@@ -295,23 +282,35 @@ function SoWReviewCard({ sow, onAction }: { sow: ScopeOfWork; onAction: () => vo
         </button>
 
         {expanded && (
-          <div className="px-4 pb-4 space-y-3 border-t border-border bg-muted/20">
+          <div className="px-4 pb-4 space-y-3 border-t border-border bg-muted/20 [overflow-wrap:anywhere]">
             <div className="pt-3 space-y-2">
               <FieldRow label="Responsibilities" value={sow.responsibilities} />
               <FieldRow label="Key Activities" value={sow.key_activities} />
               <FieldRow label="Deliverables" value={sow.deliverables} />
               <FieldRow label="Reporting Cycle" value={sow.reporting_period} />
             </div>
+            {review && (
+              <FeedbackForm
+                title={
+                  review === "accept"
+                    ? `Accept Scope of Work: "${sow.title}"?`
+                    : `Return Scope of Work with feedback`
+                }
+                requireFeedback={review === "return"}
+                onConfirm={(fb) => handle(review, fb)}
+                onCancel={() => setReview(null)}
+              />
+            )}{" "}
             {err && <p className="text-sm text-destructive">{err}</p>}
-            {sow.status === "submitted" && (
+            {sow.status === "submitted" && !review && (
               <div className="flex gap-2 flex-wrap pt-1">
-                <PrimaryButton disabled={busy} onClick={() => setModal("accept")}>
+                <PrimaryButton disabled={busy} onClick={() => setReview("accept")}>
                   <CheckCircle2 className="w-4 h-4" />
                   Accept
                 </PrimaryButton>
-                <SecondaryButton disabled={busy} onClick={() => setModal("return")}>
+                <SecondaryButton disabled={busy} onClick={() => setReview("return")}>
                   <RotateCcw className="w-4 h-4" />
-                  Return with Feedback
+                  Return
                 </SecondaryButton>
               </div>
             )}
@@ -334,7 +333,7 @@ function ExrReviewCard({
   onAction: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [modal, setModal] = useState<"accept" | "return" | null>(null);
+  const [review, setReview] = useState<"accept" | "return" | null>(null);
   const [showActionForm, setShowActionForm] = useState(false);
   const [actionDesc, setActionDesc] = useState("");
   const [actionAssignee, setActionAssignee] = useState(report.author_staff_id);
@@ -343,7 +342,7 @@ function ExrReviewCard({
   const [err, setErr] = useState("");
 
   const handleReview = async (action: "accept" | "return", feedback: string) => {
-    setModal(null);
+    setReview(null);
     setBusy(true);
     setErr("");
     try {
@@ -386,19 +385,6 @@ function ExrReviewCard({
 
   return (
     <>
-      {modal && (
-        <FeedbackModal
-          title={
-            modal === "accept"
-              ? `Review and accept: "${report.title}"?`
-              : `Return report with feedback`
-          }
-          requireFeedback={modal === "return"}
-          onConfirm={(fb) => handleReview(modal, fb)}
-          onCancel={() => setModal(null)}
-        />
-      )}
-
       <div className="border border-border rounded-xl bg-card overflow-hidden">
         <button
           className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-muted/40 transition-colors"
@@ -407,7 +393,7 @@ function ExrReviewCard({
           <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold truncate">{report.title}</span>
+              <span className="text-sm font-semibold [overflow-wrap:anywhere]">{report.title}</span>
               <Badge status={report.status} />
             </div>
             <p className="text-xs text-muted-foreground">
@@ -423,7 +409,7 @@ function ExrReviewCard({
         </button>
 
         {expanded && (
-          <div className="px-4 pb-4 space-y-3 border-t border-border bg-muted/20">
+          <div className="px-4 pb-4 space-y-3 border-t border-border bg-muted/20 [overflow-wrap:anywhere]">
             <div className="pt-3 space-y-2">
               <FieldRow label="Executive Summary" value={report.executive_summary} />
               <FieldRow label="Key Achievements" value={report.key_achievements} />
@@ -438,21 +424,31 @@ function ExrReviewCard({
                 <p className="text-sm">{report.feedback}</p>
               </div>
             )}
+            {review && (
+              <FeedbackForm
+                title={
+                  review === "accept"
+                    ? `Review and accept: "${report.title}"?`
+                    : `Return report with feedback`
+                }
+                requireFeedback={review === "return"}
+                onConfirm={(fb) => handleReview(review, fb)}
+                onCancel={() => setReview(null)}
+              />
+            )}{" "}
             {err && <p className="text-sm text-destructive">{err}</p>}
-
-            {report.status === "submitted" && (
+            {report.status === "submitted" && !review && (
               <div className="flex gap-2 flex-wrap pt-1">
-                <PrimaryButton disabled={busy} onClick={() => setModal("accept")}>
+                <PrimaryButton disabled={busy} onClick={() => setReview("accept")}>
                   <CheckCircle2 className="w-4 h-4" />
-                  Review & Accept
+                  Accept
                 </PrimaryButton>
-                <SecondaryButton disabled={busy} onClick={() => setModal("return")}>
+                <SecondaryButton disabled={busy} onClick={() => setReview("return")}>
                   <RotateCcw className="w-4 h-4" />
-                  Request Changes
+                  Return
                 </SecondaryButton>
               </div>
             )}
-
             {(report.status === "reviewed" || report.status === "submitted") && (
               <div>
                 {!showActionForm ? (
@@ -803,7 +799,9 @@ export function LeadInboxView({ category, reportingWorkspace }: LeadInboxProps) 
                   <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold truncate">{r.title}</span>
+                      <span className="text-sm font-semibold [overflow-wrap:anywhere]">
+                        {r.title}
+                      </span>
                       <span
                         className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_COLORS[r.status] ?? ""}`}
                       >

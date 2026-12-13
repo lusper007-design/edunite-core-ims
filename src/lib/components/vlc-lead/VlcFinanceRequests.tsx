@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * VlcFinanceRequests — VLC Lead submits financial requisitions to the Finance
  * Lead (CFO).
@@ -392,89 +393,106 @@ export function VlcFinanceRequests() {
               hint="Submitted requisitions and Finance / Executive feedback appear here."
             />
           ) : (
-            <div className="space-y-2.5">
-              {history.map((r) => (
-                <div key={r.id} className="rounded-lg border border-border/70 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{r.title}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{r.reference}</p>
-                    </div>
-                    <StatusBadge status={r.status} className="text-[11px] !px-2 !py-0.5" />
-                  </div>
-                  <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-                    <span>
-                      {r.currency ?? ""}{" "}
-                      {r.amount != null ? Number(r.amount).toLocaleString() : "—"}
-                    </span>
-                    <span>{fmtDate(r.created_at)}</span>
-                  </div>
-                  {r.cfo_comments && (
-                    <p className="text-xs text-foreground mt-1.5 border-t border-border/40 pt-1.5">
-                      <span className="font-semibold text-muted-foreground">CFO: </span>
-                      {r.cfo_comments}
-                    </p>
-                  )}
-                  {Array.isArray(r.comments) &&
-                    r.comments.filter((c: any) => c.author && c.author !== "VLC Lead").length >
-                      0 && (
-                      <div className="text-xs mt-1.5 border-t border-border/40 pt-1.5 space-y-1">
-                        {r.comments
-                          .filter((c: any) => c.author && c.author !== "VLC Lead")
-                          .map((c: any, i: number) => (
-                            <p key={i} className="text-foreground">
-                              <span className="font-semibold text-muted-foreground">
-                                {c.author}:
-                              </span>{" "}
-                              {c.message}
-                              <span className="text-muted-foreground/70">
-                                {" "}
-                                · {fmtDateTime(c.at)}
-                              </span>
-                            </p>
-                          ))}
+            <HistoryView
+              section="finance-requests"
+              rows={history}
+              entry={(r) =>
+                String([r.id, r.status, r.comments?.length, r.invoice_submitted_at].join("|"))
+              }
+            >
+              {(visible, remove) => (
+                <div className="space-y-2.5">
+                  {visible.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-lg border border-border/70 p-3 [overflow-wrap:anywhere]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                          <p className="text-sm font-semibold text-foreground">{r.title}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{r.reference}</p>
+                        </div>
+                        {remove(r, r.title)}
                       </div>
-                    )}
-                  {r.ed_decision && (
-                    <p className="text-xs mt-1">
-                      <span className="font-semibold text-muted-foreground">ED decision: </span>
-                      <span
-                        className={
-                          r.ed_decision === "Approved"
-                            ? "text-emerald-600 font-semibold"
-                            : r.ed_decision === "Rejected"
-                              ? "text-rose-600 font-semibold"
-                              : "text-amber-600 font-semibold"
-                        }
-                      >
-                        {r.ed_decision}
-                      </span>
-                      {r.ed_feedback && (
-                        <span className="text-muted-foreground"> — {r.ed_feedback}</span>
+                      <StatusBadge
+                        status={r.status}
+                        className="text-[11px] !px-2 !py-0.5 !whitespace-normal"
+                      />
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+                        <span>
+                          {r.currency ?? ""}{" "}
+                          {r.amount != null ? Number(r.amount).toLocaleString() : "—"}
+                        </span>
+                        <span>{fmtDate(r.created_at)}</span>
+                      </div>
+                      {r.cfo_comments && (
+                        <p className="text-xs text-foreground mt-1.5 border-t border-border/40 pt-1.5">
+                          <span className="font-semibold text-muted-foreground">CFO: </span>
+                          {r.cfo_comments}
+                        </p>
                       )}
-                    </p>
-                  )}
-                  {r.invoice_submitted_at && (
-                    <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
-                      Invoice {r.invoice_reference ?? ""} submitted{" "}
-                      {fmtDate(r.invoice_submitted_at)}
-                    </p>
-                  )}
-                  {(r.status === "Returned for Correction" ||
-                    r.status === "Returned by Executive Director") && (
-                    <div className="mt-2 pt-2 border-t border-border/60">
-                      <SecondaryButton
-                        size="sm"
-                        onClick={() => openRevise(r)}
-                        icon={<RotateCcw className="w-3.5 h-3.5" />}
-                      >
-                        Revise &amp; Resubmit
-                      </SecondaryButton>
+                      {Array.isArray(r.comments) &&
+                        r.comments.filter((c: any) => c.author && c.author !== "VLC Lead").length >
+                          0 && (
+                          <div className="text-xs mt-1.5 border-t border-border/40 pt-1.5 space-y-1">
+                            {r.comments
+                              .filter((c: any) => c.author && c.author !== "VLC Lead")
+                              .map((c: any, i: number) => (
+                                <p key={i} className="text-foreground">
+                                  <span className="font-semibold text-muted-foreground">
+                                    {c.author}:
+                                  </span>{" "}
+                                  {c.message}
+                                  <span className="text-muted-foreground/70">
+                                    {" "}
+                                    · {fmtDateTime(c.at)}
+                                  </span>
+                                </p>
+                              ))}
+                          </div>
+                        )}
+                      {r.ed_decision && (
+                        <p className="text-xs mt-1">
+                          <span className="font-semibold text-muted-foreground">ED decision: </span>
+                          <span
+                            className={
+                              r.ed_decision === "Approved"
+                                ? "text-emerald-600 font-semibold"
+                                : r.ed_decision === "Rejected"
+                                  ? "text-rose-600 font-semibold"
+                                  : "text-amber-600 font-semibold"
+                            }
+                          >
+                            {r.ed_decision}
+                          </span>
+                          {r.ed_feedback && (
+                            <span className="text-muted-foreground"> — {r.ed_feedback}</span>
+                          )}
+                        </p>
+                      )}
+                      {r.invoice_submitted_at && (
+                        <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
+                          Invoice {r.invoice_reference ?? ""} submitted{" "}
+                          {fmtDate(r.invoice_submitted_at)}
+                        </p>
+                      )}
+                      {(r.status === "Returned for Correction" ||
+                        r.status === "Returned by Executive Director") && (
+                        <div className="mt-2 pt-2 border-t border-border/60">
+                          <SecondaryButton
+                            size="sm"
+                            onClick={() => openRevise(r)}
+                            icon={<RotateCcw className="w-3.5 h-3.5" />}
+                          >
+                            Revise &amp; Resubmit
+                          </SecondaryButton>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </HistoryView>
           )}
         </SectionCard>
       </div>

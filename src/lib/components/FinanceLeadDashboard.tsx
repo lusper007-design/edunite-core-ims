@@ -61,6 +61,7 @@ export function FinanceLeadDashboard({
   activeSection,
   onSectionChange,
 }: FinanceLeadDashboardProps = {}) {
+  const [recentId, setRecentId] = useState<string | null>(null);
   const [internalView, setInternalView] = useState<FinanceViewId>("overview");
   const view = activeSection ?? internalView;
   const setView = useCallback(
@@ -131,12 +132,16 @@ export function FinanceLeadDashboard({
 
   const nav = (v: FinanceViewId) => setView(v);
   const exp = expansion ?? emptyExpansion;
+  const recent = view === "overview" ? data.requisitions.find((r) => r.id === recentId) : undefined;
 
   return (
     <div className="space-y-5">
-      {view === "overview" && <FinanceOverview data={data} expansion={exp} onNavigate={nav} />}
-      {view === "requisitions" && (
+      {view === "overview" && !recent && (
+        <FinanceOverview onOpen={setRecentId} data={data} expansion={exp} onNavigate={nav} />
+      )}
+      {(view === "requisitions" || recent) && (
         <FinanceRequisitions
+          {...(recent ? { initialRequest: recent, onBack: () => setRecentId(null) } : {})}
           data={data}
           onNavigate={nav}
           onRefresh={refresh}

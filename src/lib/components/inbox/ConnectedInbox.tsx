@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChartNoAxesColumn,
@@ -958,98 +959,107 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
               </div>
             )}
           </div>
-          <div
-            className={
-              chat && selected
-                ? "max-h-[max(14rem,calc(100dvh-23rem))] divide-y overflow-auto"
-                : "max-h-[62dvh] divide-y overflow-auto"
-            }
+          <HistoryView
+            section="report-history"
+            rows={reports}
+            entry={(r) => String([r.id, r.state, r.updated].join("|"))}
+            enabled={!chat && (filter === "Sent" || filter === "Closed")}
           >
-            {chat
-              ? contacts.map((p) => (
-                  <button
-                    key={p.id}
-                    className={row(p.id === selected)}
-                    onClick={() => select(p.id)}
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-100 text-sm font-extrabold text-teal-900">
-                      {p.name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1">
-                        <strong className="truncate text-sm">{p.name}</strong>
-                        {pins.has(p.id) && (
-                          <Pin
-                            aria-label="Pinned"
-                            className="size-3 shrink-0 fill-primary text-primary"
-                          />
-                        )}
-                        {stats.get(p.id)?.latest && (
-                          <time className="ml-auto shrink-0 text-[11px] text-muted-foreground">
-                            {stamp(stats.get(p.id)!.latest)}
-                          </time>
-                        )}
-                      </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {stats.get(p.id)?.preview !== undefined
-                          ? (stats.get(p.id)?.mine ? "You · " : "") +
-                            (stats.get(p.id)?.preview || "Attachment")
-                          : p.position || p.department}
-                      </span>
-                    </span>
-                    {!!stats.get(p.id)?.unread && (
-                      <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
-                        {stats.get(p.id)?.unread}
-                      </span>
-                    )}
-                  </button>
-                ))
-              : reports.map((r) => (
-                  <button
-                    key={r.id}
-                    className={row(r.id === selected)}
-                    onClick={() => select(r.id)}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {r.author === box.me
-                          ? "To " + (r.archive?.recipient_name || name(box, r.reviewer))
-                          : name(box, r.author)}
-                      </span>
-                      <strong className="my-1 block truncate text-sm">{r.title}</strong>
-                      <span className="flex flex-wrap items-center justify-between gap-1 text-xs">
-                        <span
-                          className={
-                            needsAction(r, box.me)
-                              ? "font-bold text-primary capitalize"
-                              : "capitalize"
-                          }
-                        >
-                          {r.state}
+            {(visible) => (
+              <div
+                className={
+                  chat && selected
+                    ? "max-h-[max(14rem,calc(100dvh-23rem))] divide-y overflow-auto"
+                    : "max-h-[62dvh] divide-y overflow-auto"
+                }
+              >
+                {chat
+                  ? contacts.map((p) => (
+                      <button
+                        key={p.id}
+                        className={row(p.id === selected)}
+                        onClick={() => select(p.id)}
+                      >
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-100 text-sm font-extrabold text-teal-900">
+                          {p.name
+                            .split(" ")
+                            .map((w) => w[0])
+                            .slice(0, 2)
+                            .join("")}
                         </span>
-                        <span className="text-muted-foreground">{stamp(r.updated)}</span>
-                      </span>
-                    </span>
-                  </button>
-                ))}
-            {!(chat ? contacts.length : reports.length) && (
-              <p className="p-6 text-center text-sm text-muted-foreground">
-                {search
-                  ? "No matches"
-                  : chat
-                    ? filter === "Unread"
-                      ? "All caught up"
-                      : filter === "Pinned"
-                        ? "Open a chat and tap the pin to keep it here."
-                        : "No available contacts"
-                    : "No reports here yet"}
-              </p>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1">
+                            <strong className="truncate text-sm">{p.name}</strong>
+                            {pins.has(p.id) && (
+                              <Pin
+                                aria-label="Pinned"
+                                className="size-3 shrink-0 fill-primary text-primary"
+                              />
+                            )}
+                            {stats.get(p.id)?.latest && (
+                              <time className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+                                {stamp(stats.get(p.id)!.latest)}
+                              </time>
+                            )}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {stats.get(p.id)?.preview !== undefined
+                              ? (stats.get(p.id)?.mine ? "You · " : "") +
+                                (stats.get(p.id)?.preview || "Attachment")
+                              : p.position || p.department}
+                          </span>
+                        </span>
+                        {!!stats.get(p.id)?.unread && (
+                          <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
+                            {stats.get(p.id)?.unread}
+                          </span>
+                        )}
+                      </button>
+                    ))
+                  : visible.map((r) => (
+                      <button
+                        key={r.id}
+                        className={row(r.id === selected)}
+                        onClick={() => select(r.id)}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {r.author === box.me
+                              ? "To " + (r.archive?.recipient_name || name(box, r.reviewer))
+                              : name(box, r.author)}
+                          </span>
+                          <strong className="my-1 block truncate text-sm">{r.title}</strong>
+                          <span className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                            <span
+                              className={
+                                needsAction(r, box.me)
+                                  ? "font-bold text-primary capitalize"
+                                  : "capitalize"
+                              }
+                            >
+                              {r.state}
+                            </span>
+                            <span className="text-muted-foreground">{stamp(r.updated)}</span>
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                {!(chat ? contacts.length : reports.length) && (
+                  <p className="p-6 text-center text-sm text-muted-foreground">
+                    {search
+                      ? "No matches"
+                      : chat
+                        ? filter === "Unread"
+                          ? "All caught up"
+                          : filter === "Pinned"
+                            ? "Open a chat and tap the pin to keep it here."
+                            : "No available contacts"
+                        : "No reports here yet"}
+                  </p>
+                )}
+              </div>
             )}
-          </div>
+          </HistoryView>
         </div>
         <div className={`min-w-0 ${!selected ? "hidden md:block" : ""}`}>
           {selected === "new" && !chat ? (
