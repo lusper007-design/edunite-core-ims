@@ -70,8 +70,7 @@ export function TaskAssignment({
 
   return (
     <div className="space-y-5">
-      <h2 className="text-base font-bold text-foreground">Task Assignment</h2>
-      <div className="grid lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <div className="border border-border rounded-2xl bg-card p-5 space-y-4">
           <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
             Assign New Task
@@ -107,7 +106,7 @@ export function TaskAssignment({
               ))}
             </select>
           </FormField>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0">
             <FormField label="Priority">
               <select
                 value={priority}
@@ -137,8 +136,8 @@ export function TaskAssignment({
               />
             </FormField>
           </div>
-          <PrimaryButton onClick={submit} disabled={busy}>
-            <Send className="w-4 h-4" /> {busy ? "Assigning…" : "Assign Task"}
+          <PrimaryButton className="w-full sm:w-auto" onClick={submit} disabled={busy}>
+            <Send className="w-4 h-4" /> {busy ? "Assigning…" : "Assign"}
           </PrimaryButton>
         </div>
 

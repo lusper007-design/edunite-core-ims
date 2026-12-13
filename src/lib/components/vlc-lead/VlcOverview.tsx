@@ -52,8 +52,7 @@ export function VlcOverview({
   }, [data]);
 
   const actions: { label: string; icon: typeof Plus; view: VlcViewId }[] = [
-    { label: "Assign Task", icon: Plus, view: "tasks" },
-    { label: "Review Tasks", icon: ClipboardCheck, view: "tasks" },
+    { label: "Team Tasks", icon: ClipboardCheck, view: "tasks" },
     { label: "Programmes & Plans", icon: ClipboardList, view: "programmes" },
     { label: "Record Attendance", icon: QrCode, view: "attendance" },
     { label: "Request Finance", icon: Wallet, view: "finance" },

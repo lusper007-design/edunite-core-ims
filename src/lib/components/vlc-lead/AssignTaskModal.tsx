@@ -87,20 +87,26 @@ export function AssignTaskModal({
     "w-full h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl bg-card border border-border rounded-xl shadow-2xl my-8">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Assign task"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto"
+    >
+      <div className="w-full max-w-2xl bg-card border border-border rounded-xl shadow-2xl sm:my-8">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
             <Plus className="h-5 w-5 text-primary" /> Assign a VLC Task
           </h3>
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground text-xl leading-none"
+            aria-label="Close"
+            className="size-11 shrink-0 text-muted-foreground hover:text-foreground text-xl leading-none"
           >
             ×
           </button>
         </div>
-        <form onSubmit={submit} className="p-5 space-y-4">
+        <form onSubmit={submit} className="p-3 sm:p-5 space-y-4">
           <Field label="Task title" required>
             <input
               value={title}
@@ -206,7 +212,7 @@ export function AssignTaskModal({
               <AlertCircle className="h-4 w-4" /> {err}
             </div>
           )}
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2">
             <SecondaryButton type="button" onClick={onClose} disabled={saving}>
               Cancel
             </SecondaryButton>
@@ -221,7 +227,7 @@ export function AssignTaskModal({
                 )
               }
             >
-              {saving ? "Assigning…" : "Assign Task"}
+              {saving ? "Assigning…" : "Assign"}
             </PrimaryButton>
           </div>
         </form>

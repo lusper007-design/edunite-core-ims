@@ -206,7 +206,12 @@ export function ExecutiveDepartmentDashboard({
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <PageHeader title="Executive Director" description="Organizational oversight" />
-          <SecondaryButton onClick={refresh} disabled={refreshing}>
+          <SecondaryButton
+            aria-label="Refresh"
+            className="shrink-0"
+            onClick={refresh}
+            disabled={refreshing}
+          >
             <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} /> Retry
           </SecondaryButton>
         </div>
@@ -229,7 +234,8 @@ export function ExecutiveDepartmentDashboard({
           description="Edunite2Serve organizational oversight"
         />
         <SecondaryButton onClick={refresh} disabled={refreshing}>
-          <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
+          <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
+          <span className="hidden sm:inline">Refresh</span>
         </SecondaryButton>
       </div>
 

@@ -52,6 +52,44 @@ function from(table) {
             if (table === "emis_notifications") return call("bell", args).then(ok, fail);
             if (args.write)
               return ok({ error: { message: "Outside the local reporting sandbox" } });
+            if (!single && new URLSearchParams(location.search).has("mobileQA")) {
+              if (table === "emis_staff")
+                return ok({
+                  data: [
+                    {
+                      staff_id: "Val",
+                      full_name: "Val Alexandria Long-Surname",
+                      department_code: "VLC",
+                      position: "VLC Lead",
+                      status: "active",
+                    },
+                  ],
+                  error: null,
+                });
+              if (table === "emis_staff_tasks")
+                return ok({
+                  data: ["todo", "pending_review"].map((progression, i) => ({
+                    task_id: String(i),
+                    title: i ? "Budget review" : "Monthly report",
+                    progression,
+                    staff_id: "Val",
+                    assigned_to_staff_id: "Val",
+                    due_date: "2027-01-31",
+                    description: "Details".repeat(25),
+                    department_code: "VLC",
+                    priority: "medium",
+                    comments: [
+                      {
+                        id: "one",
+                        author: "Val Alexandria Long-Surname",
+                        text: "Comment".repeat(20),
+                        createdAt: "2026-12-12T12:00:00Z",
+                      },
+                    ],
+                  })),
+                  error: null,
+                });
+            }
             if (single && ["emis_staff_auth_bindings", "emis_staff"].includes(table))
               return ok({
                 data: {
