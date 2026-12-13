@@ -3,10 +3,10 @@
  */
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { taskRecipient, taskError } from "../../task-write";
+import { useIMS } from "../../ims-context";
 import { Field, PrimaryButton, SecondaryButton } from "../ui-primitives";
 import { Plus, Send, AlertCircle, RefreshCw } from "lucide-react";
-import { type VlcStaff } from "./types";
+import { COLUMNS, VLC_DEPT, type VlcStaff, type ProgressionStage } from "./types";
 
 export function AssignTaskModal({
   staff,
@@ -17,9 +17,11 @@ export function AssignTaskModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { currentUser } = useIMS();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
+  const [progression, setProgression] = useState<ProgressionStage>("todo");
   const [priority, setPriority] = useState<"low" | "medium" | "high" | "urgent">("medium");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [dueDate, setDueDate] = useState("");
@@ -36,10 +38,17 @@ export function AssignTaskModal({
     setSaving(true);
     try {
       const assigned = staff.find((s) => s.staff_id === assignedTo);
+      // Scope the task to the assignee's real department code (e.g. "VLCD"),
+      // not the generic "VLC" label: the task access policy requires the task's
+      // department to match the assignee's own department.
+      const assignedDept = assigned?.department_code ?? VLC_DEPT;
       const { error: insErr } = await (supabase as any).from("emis_staff_tasks").insert({
         title: title.trim(),
         description: description.trim(),
-        ...taskRecipient(assigned),
+        assigned_to_staff_id: assignedTo,
+        department_code: assignedDept,
+        // New assignments always start in To Do. Only the assignee moves work
+        // forward, and only a reviewer can mark it Done.
         progression: "todo",
         priority,
         start_date: startDate || null,
@@ -54,9 +63,23 @@ export function AssignTaskModal({
         attachments: [],
       });
       if (insErr) throw insErr;
+      if (assigned) {
+        const actorName = currentUser.name || "Team Lead";
+        void import("../../staff-submission-notifications.functions")
+          .then(({ dispatchWorkflowNotificationFn }) =>
+            dispatchWorkflowNotificationFn({
+              data: {
+                recipients: [assignedTo],
+                type: "task_assigned",
+                message: `${actorName} assigned you a new task: "${title.trim().slice(0, 200)}"${dueDate ? ` (due ${dueDate})` : ""}.`,
+              },
+            }),
+          )
+          .catch(() => {});
+      }
       onSaved();
-    } catch (e) {
-      setErr(taskError(e));
+    } catch (e: any) {
+      setErr(e?.message ?? "Could not assign task.");
     } finally {
       setSaving(false);
     }
@@ -132,6 +155,19 @@ export function AssignTaskModal({
             </Field>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Status">
+              <select
+                value={progression}
+                onChange={(e) => setProgression(e.target.value as ProgressionStage)}
+                className={inputCls}
+              >
+                {COLUMNS.filter((c) => c.id === "todo").map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Field label="Estimated hours">
               <input
                 type="number"

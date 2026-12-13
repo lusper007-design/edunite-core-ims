@@ -84,6 +84,12 @@ export function FinanceManagerTasks({
 
   const moveTask = useCallback(
     async (task: FinanceTask, target: (typeof STAGES)[number], feedback?: string) => {
+      // The CFO reviews submitted work; only the Finance Manager moves a task
+      // forward. Accepting or returning is allowed once it is under review.
+      if (task.progression !== "pending_review" || (target !== "done" && target !== "in_progress")) {
+        setErr("Only the Finance Manager can move this task forward. Review it once it is submitted for review.");
+        return;
+      }
       setErr(null);
       setMsg(null);
       setBusy(true);
