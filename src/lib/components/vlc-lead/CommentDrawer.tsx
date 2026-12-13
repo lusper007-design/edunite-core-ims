@@ -3,7 +3,7 @@ import { taskError } from "@/lib/task-write";
  * CommentDrawer — VLC Lead views a task and posts comments on it.
  */
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { DeleteComment, taskComment } from "../TaskCommentActions";
 import { useIMS } from "../../ims-context";
 import { StatusBadge, EmptyState, PrimaryButton } from "../ui-primitives";
 import { MessageSquare, Send, AlertCircle, RefreshCw, Paperclip } from "lucide-react";
@@ -44,24 +44,9 @@ export function CommentDrawer({
     setPosting(true);
     setErr(null);
     const actorName = currentUser.name || "Team Lead";
-    const actorStaffId = currentUser.employeeId || null;
     try {
-      const newComment: TaskComment = {
-        id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        author: actorName,
-        authorStaffId: actorStaffId,
-        text: text.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      const nextComments = [...localComments, newComment];
-      const { error: upErr } = await (supabase as any)
-        .from("emis_staff_tasks")
-        .update({ comments: nextComments, updated_at: new Date().toISOString() })
-        .eq("task_id", task.task_id)
-        .select("task_id")
-        .single();
-      if (upErr) throw upErr;
-      setLocalComments(nextComments);
+      const result = await taskComment(task.task_id, "post", { text: text.trim() });
+      setLocalComments(result.comments);
       setText("");
       if (task.assigned_to_staff_id) {
         void import("../../staff-submission-notifications.functions")
@@ -77,7 +62,7 @@ export function CommentDrawer({
           .catch(() => {});
       }
       onSaved();
-    } catch (e: any) {
+    } catch (e) {
       setErr(taskError(e));
     } finally {
       setPosting(false);
@@ -203,6 +188,14 @@ export function CommentDrawer({
                         {c.text}
                       </p>
                     </div>
+                    <DeleteComment
+                      taskId={task.task_id}
+                      comment={c}
+                      onChanged={(comments) => {
+                        setLocalComments(comments);
+                        onSaved();
+                      }}
+                    />
                   </div>
                 ))
             )}
@@ -219,6 +212,7 @@ export function CommentDrawer({
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={2}
+              maxLength={8000}
               aria-label="Comment"
               placeholder="Write a comment…"
               className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"

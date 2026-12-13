@@ -11,23 +11,16 @@ import {
   Plus,
   FileStack,
 } from "lucide-react";
-import { PolicyDocument, AuditTrailLog, SystemNotification, FormCatalogEntry } from "../ims-types";
+import { PolicyDocument, AuditTrailLog, FormCatalogEntry } from "../ims-types";
 import { HR_FORM_CATALOG, FINANCE_FORM_CATALOG, formsForRole } from "../data/form-catalog";
 import { OrganisationStructure } from "./governance/OrganisationStructure";
 
 export function GovernanceAndReports({
   view,
 }: {
-  view: "policies" | "departments" | "audit" | "notifications" | "forms";
+  view: "policies" | "departments" | "audit" | "forms";
 }) {
-  const {
-    state,
-    currentUser,
-    acknowledgePolicy,
-    markNotificationRead,
-    addDepartment,
-    downloadPolicy,
-  } = useIMS();
+  const { state, currentUser, acknowledgePolicy, addDepartment, downloadPolicy } = useIMS();
 
   const [dbPolicies, setDbPolicies] = useState<PolicyDocument[] | null>(null);
   const [dbAckIds, setDbAckIds] = useState<Set<string>>(new Set());
@@ -311,45 +304,6 @@ export function GovernanceAndReports({
                   </div>
                   <div className="font-mono text-[10px]">{log.ipAddress}</div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {view === "notifications" && (
-        <div className="bg-card p-5 rounded-xl border border-border shadow-xs space-y-4 text-xs">
-          <h3 className="font-bold text-sm text-foreground">
-            Role-Based System Notifications & Pending Reminders
-          </h3>
-          <div className="space-y-2">
-            {state.notifications.map((n: SystemNotification) => (
-              <div
-                key={n.id}
-                className={`p-3.5 rounded-xl border transition-colors flex items-start justify-between gap-3 ${
-                  n.read
-                    ? "bg-muted/10 border-border opacity-70"
-                    : "bg-card border-primary/40 shadow-xs"
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-foreground">{n.title}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-primary/10 text-primary font-bold uppercase">
-                      {n.module}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground">{n.createdAt}</span>
-                  </div>
-                  <p className="text-muted-foreground text-[11px]">{n.description}</p>
-                </div>
-                {!n.read && (
-                  <button
-                    onClick={() => markNotificationRead(n.id)}
-                    className="px-2.5 py-1 rounded bg-secondary text-secondary-foreground font-semibold hover:bg-secondary/80 text-[11px] whitespace-nowrap"
-                  >
-                    Mark Read
-                  </button>
-                )}
               </div>
             ))}
           </div>

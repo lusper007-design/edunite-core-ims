@@ -23,11 +23,17 @@ export interface LiveNotification {
   actor_staff_id: string | null;
 }
 
-export function useRealtimeNotifications() {
+export function useRealtimeNotifications(owner: string) {
+  const [limit, setLimit] = useState(60);
   const [notifications, setNotifications] = useState<LiveNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const seen = useRef<{ owner: string; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    setNotifications([]);
+    setCount(0);
+    setLimit(60);
+  }, [owner]);
+  const seen = useRef<{ owner: string; latest: number; ids: Set<string> } | null>(null);
   const version = useRef(0);
   const [count, setCount] = useState(0);
   const refresh = useCallback(async () => {
@@ -53,14 +59,19 @@ export function useRealtimeNotifications() {
         )
         .eq("recipient_staff_id", myId)
         .order("created_at", { ascending: false })
-        .limit(60);
+        .order("notification_id", { ascending: false })
+        .limit(limit);
       if (error || current !== version.current) return;
       setCount(unread ?? 0);
       const next = (data ?? []) as unknown as LiveNotification[];
       const previous = seen.current;
       if (previous?.owner === myId) {
         const incoming = next.filter(
-          (n) => n.record_type === "task" && !n.read_at && !previous.ids.has(n.notification_id),
+          (n) =>
+            n.record_type === "task" &&
+            !n.read_at &&
+            Date.parse(n.created_at) > previous.latest &&
+            !previous.ids.has(n.notification_id),
         );
         if (incoming.length) {
           window.dispatchEvent(new Event("emis-task-notice"));
@@ -69,14 +80,21 @@ export function useRealtimeNotifications() {
           );
         }
       }
-      seen.current = { owner: myId, ids: new Set(next.map((n) => n.notification_id)) };
+      seen.current = {
+        owner: myId,
+        latest: Math.max(
+          previous?.owner === myId ? previous.latest : 0,
+          Date.parse(next[0]?.created_at ?? "") || 0,
+        ),
+        ids: new Set(next.map((n) => n.notification_id)),
+      };
       setNotifications(next);
     } catch {
       // silent — RLS or connectivity; the bell simply shows nothing
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [limit, owner]);
 
   useEffect(() => {
     const sync = () => {
@@ -128,5 +146,14 @@ export function useRealtimeNotifications() {
     [refresh],
   );
 
-  return { notifications, unreadCount, loading, markRead, markAllRead, refresh };
+  return {
+    hasMore: notifications.length === limit,
+    more: () => setLimit((n) => n + 60),
+    notifications,
+    unreadCount,
+    loading,
+    markRead,
+    markAllRead,
+    refresh,
+  };
 }

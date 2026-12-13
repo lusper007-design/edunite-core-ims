@@ -3243,6 +3243,7 @@ export type Database = {
         Row: {
           actor_staff_id: string | null
           created_at: string
+          dismissed_batch: string | null
           inbox_message_id: string | null
           message: string
           notification_id: string
@@ -3257,6 +3258,7 @@ export type Database = {
         Insert: {
           actor_staff_id?: string | null
           created_at?: string
+          dismissed_batch?: string | null
           inbox_message_id?: string | null
           message: string
           notification_id?: string
@@ -3270,6 +3272,7 @@ export type Database = {
         Update: {
           actor_staff_id?: string | null
           created_at?: string
+          dismissed_batch?: string | null
           inbox_message_id?: string | null
           message?: string
           notification_id?: string
@@ -7321,6 +7324,14 @@ export type Database = {
       }
       emis_hr_save: { Args: { p_action: string; p_data: Json }; Returns: Json }
       emis_hr_workspace: { Args: Record<PropertyKey, never>; Returns: Json }
+      emis_notification_action: {
+        Args: { p_action: string; p_id?: string | null; p_before?: string | null }
+        Returns: string | null
+      }
+      emis_task_comment: {
+        Args: { p_task: string; p_action: string; p_data: Json }
+        Returns: Json
+      }
       emis_inbox_action: { Args: { op: string; payload?: Json }; Returns: Json }
       emis_inbox_file: {
         Args: { p_path: string; p_upload?: boolean }

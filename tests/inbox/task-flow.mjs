@@ -7,6 +7,7 @@ const srv = await start(0, async (db) => {
   await db.exec(read("20261213001500_staff_task_access.sql"));
   await directoryLead(db);
   await db.exec(read("20261213133000_task_progress_alerts.sql"));
+  await db.exec(read("20261213160000_comment_notification_undo.sql"));
   return async (op, args) => {
     if (op === "team")
       return {
@@ -95,6 +96,45 @@ try {
   await touch("touchMove", drop);
   await touch("touchEnd");
   await lane("in_progress").getByText("Review totals").waitFor();
+  await lead.locator("[data-sonner-toast]").first().waitFor({ state: "hidden", timeout: 12000 });
+  await lead.setViewportSize({ width: 360, height: 790 });
+  await lead.getByText(title, { exact: true }).first().click();
+  const drawer = lead.getByRole("dialog", { name: "Task and comments" });
+  await drawer.getByLabel("Comment", { exact: true }).fill("Needs a correction");
+  await btn(drawer, "Post").click();
+  await btn(drawer, "Delete comment").click();
+  await drawer.getByText("No comments yet").waitFor();
+  await btn(lead, "Undo").first().click();
+  await drawer.getByText("Needs a correction").waitFor();
+  await btn(drawer, "Delete comment").click();
+  await drawer.getByText("No comments yet").waitFor();
+  await btn(drawer, "Close").click();
+  await lead.reload();
+  await lead.getByText(title, { exact: true }).first().click();
+  await drawer.getByText("No comments yet").waitFor();
+  await btn(drawer, "Close").click();
+  console.log("PASS mobile comment deletion, undo and reload");
+  await btn(lead, "Notifications").click();
+  const trash = btn(lead, "Delete notification");
+  await trash.first().waitFor();
+  const n = await trash.count();
+  assert.ok(n >= 3);
+  await trash.first().click();
+  await trash.nth(n - 1).waitFor({ state: "hidden" });
+  await btn(lead, "Undo").first().click();
+  if (!(await trash.first().isVisible())) await btn(lead, "Notifications").click();
+  await trash.nth(n - 1).waitFor();
+  await lead.getByText("View all notifications").click();
+  await btn(lead, "Clear all").click();
+  await btn(lead, "Cancel").click();
+  assert.equal(await trash.count(), n);
+  await btn(lead, "Clear all").click();
+  await btn(lead, "Yes, clear all").click();
+  await lead.getByText("You're all caught up.").waitFor();
+  await lead.reload();
+  await btn(lead, "Notifications").click();
+  await lead.getByText("You're all caught up.").first().waitFor();
+  console.log("PASS mobile notification delete, undo, full list, clear, reload");
   assert.deepEqual(errors, []);
   console.log("PASS mobile Start task and touch drag");
 } catch (error) {

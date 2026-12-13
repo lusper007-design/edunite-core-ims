@@ -22,6 +22,7 @@ export interface VlcStaff {
 }
 
 export interface TaskComment {
+  kind?: string;
   id: string;
   author: string;
   authorStaffId: string | null;
