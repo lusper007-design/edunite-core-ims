@@ -373,8 +373,8 @@ export function UserManagementTab({
         setActionMessage({
           type: res?.warning ? "error" : "success",
           text: res?.warning
-            ? `Invitation recorded, but delivery notice: ${res.warning}`
-            : `Invitation successfully sent to ${invitationSummary.email}.`,
+            ? `Invitation created, but the email could not be sent: ${res.warning}`
+            : `Invitation created and the email was accepted by the mail service for ${invitationSummary.email}.`,
         });
         setInvitationSummary(null);
         onRefresh();

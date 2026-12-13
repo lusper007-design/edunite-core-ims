@@ -273,8 +273,11 @@ export function InvitationsTab({
                         </span>
                       )}
                       {inv.deliveryStatus === "pending" && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-                          <Clock className="w-3.5 h-3.5" /> Pending
+                        <span
+                          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                          title="The mail service accepted this invitation email. Delivery confirmation is pending."
+                        >
+                          <Clock className="w-3.5 h-3.5" /> Accepted
                         </span>
                       )}
                       {inv.deliveryStatus === "failed" && (

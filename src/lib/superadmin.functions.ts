@@ -539,6 +539,9 @@ export const sendStaffInvitationFn = createServerFn({ method: "POST" })
     // 5. Dispatch branded email via sendMail (Resend HTTP API with Hostinger SMTP fallback)
     let deliveryStatus = "pending";
     let deliveryError: string | null = null;
+    // Human-readable outcome. "pending" is NOT a failure: it means the mail
+    // service accepted the message and delivery confirmation is still awaited.
+    let deliveryNote: string | null = null;
     try {
       const { sendMail } = await import("@/lib/mail.server");
       const { invitationEmail } = await import("@/lib/mail-templates.server");
@@ -561,8 +564,11 @@ export const sendStaffInvitationFn = createServerFn({ method: "POST" })
       });
 
       if (res.success) {
-        // SMTP/API accepted is not proof of delivery to the recipient mailbox.
+        // SMTP/API acceptance is not proof of delivery to the recipient mailbox,
+        // so the stored status stays "pending" — but the send itself succeeded.
         deliveryStatus = "pending";
+        deliveryNote =
+          "The mail service accepted the invitation email. Delivery confirmation is pending.";
       } else {
         deliveryStatus = "failed";
         deliveryError = res.error ?? "Mail delivery rejected";
@@ -605,6 +611,7 @@ export const sendStaffInvitationFn = createServerFn({ method: "POST" })
       ok: true,
       deliveryStatus,
       deliveryError,
+      deliveryNote,
       invitationId: inv.id,
       // Do not return a reusable one-time authentication link to the browser.
     };

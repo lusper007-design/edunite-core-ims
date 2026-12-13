@@ -219,11 +219,18 @@ export function SuperAdminDashboard({
       try {
         const res: any = await sendInvitation({ data: { staffId, email, actorId: adminEmail } });
         if (res?.ok) {
-          if (res.deliveryStatus === "delivered") {
-            toast.success(`Invitation successfully delivered to ${email}.`);
-          } else {
+          if (res.deliveryStatus === "failed") {
             toast.warning(
-              `Invitation record created, but email delivery could not be completed: ${res.deliveryError || res.deliveryStatus}.`,
+              `Invitation created, but the email could not be sent: ${
+                res.deliveryError || "the mail service rejected the message"
+              }.`,
+            );
+          } else if (res.deliveryStatus === "delivered") {
+            toast.success(`Invitation delivered to ${email}.`);
+          } else {
+            // Provider accepted the message; delivery confirmation is pending.
+            toast.success(
+              `Invitation created and the email was accepted by the mail service for ${email}.`,
             );
           }
           await loadAll();
@@ -231,8 +238,8 @@ export function SuperAdminDashboard({
             success: true,
             deliveryStatus: res.deliveryStatus,
             warning:
-              res.deliveryStatus !== "delivered"
-                ? res.deliveryError || `Delivery status: ${res.deliveryStatus}`
+              res.deliveryStatus === "failed"
+                ? res.deliveryError || "The mail service rejected the invitation email."
                 : undefined,
           };
         }
