@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIMS } from "../../ims-context";
 import { Field, PrimaryButton, SecondaryButton } from "../ui-primitives";
 import { Plus, Send, AlertCircle, RefreshCw } from "lucide-react";
-import { COLUMNS, VLC_DEPT, type VlcStaff, type ProgressionStage } from "./types";
+import { taskRecipient } from "../../task-write";
+import { COLUMNS, type VlcStaff, type ProgressionStage } from "./types";
 
 export function AssignTaskModal({
   staff,
@@ -41,12 +42,12 @@ export function AssignTaskModal({
       // Scope the task to the assignee's real department code (e.g. "VLCD"),
       // not the generic "VLC" label: the task access policy requires the task's
       // department to match the assignee's own department.
-      const assignedDept = assigned?.department_code ?? VLC_DEPT;
       const { error: insErr } = await (supabase as any).from("emis_staff_tasks").insert({
         title: title.trim(),
         description: description.trim(),
-        assigned_to_staff_id: assignedTo,
-        department_code: assignedDept,
+        // The task belongs to the assignee's own department: the task access
+        // policy rejects a task whose department differs from the recipient's.
+        ...taskRecipient(assigned),
         // New assignments always start in To Do. Only the assignee moves work
         // forward, and only a reviewer can mark it Done.
         progression: "todo",
