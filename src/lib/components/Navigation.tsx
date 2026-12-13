@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useIMS, BRAND_LOGO_URL } from "../ims-context";
-import { SystemNotification, UserRole } from "../ims-types";
+import { UserRole } from "../ims-types";
 import { displayNameFromEmail, initialsFromDisplayName } from "../display-name";
 import {
   MessagesSquare,
@@ -21,7 +21,6 @@ import {
   Bell,
   Home,
   LogOut,
-  CheckCheck,
   Sun,
   Moon,
   UserRound,
@@ -32,12 +31,10 @@ import {
   resolveLauncherModules,
   isRegularStaffRole,
   isExecutiveRole,
-  isHRRole,
 } from "./launcher-modules";
 import { STAFF_APPS } from "./staff-apps";
 import type { StaffTab } from "./staff/StaffDashboard";
-import { useRealtimeNotifications, type LiveNotification } from "../use-realtime-notifications";
-import { notificationNavTarget } from "../notification-routing";
+import { NotificationCenter, type Center } from "./NotificationCenter";
 import { defaultTabForRole } from "./AuthSync";
 
 export interface NavItem {
@@ -65,6 +62,7 @@ export interface LauncherModule {
 /* Main navigation component — compact single-line top bar.            */
 /* ------------------------------------------------------------------ */
 export function IMSNavbar({
+  center,
   activeTab,
   homeTab,
   setActiveTab,
@@ -72,6 +70,7 @@ export function IMSNavbar({
   activeStaffSection,
   onNavigateStaffSection,
 }: {
+  center: Center;
   activeTab: string;
   homeTab?: string;
   setActiveTab: (t: string) => void;
@@ -79,8 +78,8 @@ export function IMSNavbar({
   activeStaffSection?: StaffTab;
   onNavigateStaffSection?: (section: StaffTab) => void;
 }) {
-  const { currentUser, state, markNotificationRead } = useIMS();
-  const liveNotifs = useRealtimeNotifications();
+  const { currentUser } = useIMS();
+  const { unread: unreadNotifs, live: liveNotifs } = center;
   const navigate = useNavigate();
   const [logoFailed, setLogoFailed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -159,13 +158,6 @@ export function IMSNavbar({
     currentUser.mealDesignation,
     currentUser.financeDesignation,
   );
-
-  const myNotifications = state.notifications.filter((n: SystemNotification) =>
-    n.recipientEmployeeId
-      ? n.recipientEmployeeId === currentUser.employeeId
-      : n.recipientRole === currentUser.role,
-  );
-  const unreadNotifs = myNotifications.filter((n) => !n.read).length + liveNotifs.unreadCount;
 
   // Close popovers on outside click.
   useEffect(() => {
@@ -277,20 +269,6 @@ export function IMSNavbar({
       icon: MessagesSquare,
       tile: "bg-teal-700 text-white",
     });
-  // Deep-link a live (server-persisted) notification to the dashboard
-  // application that holds its associated record, and mark it read. Reading
-  // never deletes it — the row stays in history for auditing.
-  const handleLiveNotifClick = (n: LiveNotification) => {
-    liveNotifs.markRead(n.notification_id);
-    const target = notificationNavTarget(n, { role, hr: isHRRole(role), executive: isExec });
-    if (target.staffSection && onNavigateStaffSection) {
-      onNavigateStaffSection(target.staffSection as StaffTab);
-    } else {
-      setActiveTab(target.tab);
-    }
-    setNotifOpen(false);
-  };
-
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     toast.info("Signed out.");
@@ -369,98 +347,7 @@ export function IMSNavbar({
                 aria-label="Notifications"
                 className="fixed right-2 top-16 sm:absolute sm:top-full sm:right-0 mt-2 w-[22rem] max-h-[calc(100dvh-5rem)] overflow-y-auto max-w-[calc(100vw-1rem)] bg-popover border border-border rounded-xl shadow-lg animate-in fade-in-0 zoom-in-95 origin-top-right"
               >
-                <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
-                  <span className="text-sm font-bold text-foreground">Notifications</span>
-                  {unreadNotifs > 0 && (
-                    <button
-                      onClick={() => {
-                        myNotifications
-                          .filter((n) => !n.read)
-                          .forEach((n) => markNotificationRead(n.id));
-                        liveNotifs.markAllRead();
-                      }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                    >
-                      <CheckCheck className="w-3.5 h-3.5" /> Mark all read
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-80 overflow-y-auto divide-y divide-border">
-                  {myNotifications.length === 0 && liveNotifs.notifications.length === 0 ? (
-                    <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                      You're all caught up.
-                    </div>
-                  ) : (
-                    myNotifications.slice(0, 12).map((n) => (
-                      <button
-                        key={n.id}
-                        onClick={() => {
-                          markNotificationRead(n.id);
-                          setActiveTab("notifications");
-                          setNotifOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-3 hover:bg-muted/60 transition-colors flex gap-3 ${
-                          !n.read ? "bg-primary/5" : ""
-                        }`}
-                      >
-                        {!n.read && (
-                          <span className="mt-1.5 w-2 h-2 rounded-full bg-primary shrink-0" />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-foreground truncate">
-                              {n.title}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground shrink-0">
-                              {new Date(n.createdAt).toLocaleDateString()}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                            {n.description}
-                          </p>
-                          <span className="text-[10px] font-medium text-primary mt-1 inline-block">
-                            {n.relatedRecordRef}
-                          </span>
-                        </div>
-                      </button>
-                    ))
-                  )}
-                </div>
-                {liveNotifs.notifications.length > 0 && (
-                  <div className="border-t border-border">
-                    <div className="px-4 py-2 bg-muted/30 text-[10px] font-bold uppercase tracking-wide text-muted-foreground flex items-center justify-between">
-                      <span>Inbox updates</span>
-                    </div>
-                    <div className="divide-y divide-border">
-                      {liveNotifs.notifications.map((n) => (
-                        <button
-                          key={n.notification_id}
-                          onClick={() => handleLiveNotifClick(n)}
-                          className={`w-full text-left px-4 py-2.5 flex gap-3 hover:bg-muted/60 transition-colors ${
-                            !n.read_at ? "bg-primary/5" : ""
-                          }`}
-                        >
-                          {!n.read_at && (
-                            <span className="mt-1.5 w-2 h-2 rounded-full bg-primary shrink-0" />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold capitalize text-foreground truncate">
-                                {n.notification_type.replace(/_/g, " ")}
-                              </span>
-                              <span className="text-[10px] text-muted-foreground shrink-0">
-                                {new Date(n.created_at).toLocaleDateString()}
-                              </span>
-                            </div>
-                            <p className="text-sm text-muted-foreground line-clamp-2 mt-0.5">
-                              {n.message}
-                            </p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <NotificationCenter center={center} close={() => setNotifOpen(false)} />
                 <button
                   onClick={() => {
                     setActiveTab("notifications");

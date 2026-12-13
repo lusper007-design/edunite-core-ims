@@ -67,6 +67,9 @@ try {
   const progress = read("20261213133000_task_progress_alerts.sql");
   await admin(progress);
   await admin(progress);
+  const cleanup = read("20261213160000_comment_notification_undo.sql");
+  await admin(cleanup);
+  await admin(cleanup);
   const [delegated] = await query(
     "Val",
     "insert into emis_staff_tasks(title,assigned_to_staff_id,department_code) values ('Attendance totals','Sam','VLCD') returning task_id,staff_id,created_by_staff_id",
@@ -83,6 +86,59 @@ try {
     ).rows;
   };
   const tracked = delegated.task_id;
+  const comment = async (who, op, data) =>
+    (
+      await query(who, "select public.emis_task_comment($1,$2,$3::jsonb) as result", [
+        tracked,
+        op,
+        JSON.stringify(data),
+      ])
+    )[0].result;
+  const first = await comment("Val", "post", { text: "First", authorStaffId: "Sam" });
+  assert.equal(first.item.authorStaffId, "Val");
+  await comment("Sam", "post", { text: "Second" });
+  await denied(comment("Other", "post", { text: "Third" }));
+  await assert.rejects(comment("Sam", "delete", { id: first.item.id }), { code: "P0002" });
+  await denied(
+    query("Sam", "update emis_staff_tasks set comments='[]' where task_id=$1", [tracked]),
+  );
+  const removed = await comment("Val", "delete", { id: first.item.id });
+  assert.deepEqual(
+    removed.comments.map((c) => c.text),
+    ["Second"],
+  );
+  await denied(comment("Sam", "undo", removed));
+  await denied(comment("Val", "undo", { ...removed, item: { ...removed.item, text: "Changed" } }));
+  assert.equal((await comment("Val", "undo", removed)).comments.length, 2);
+  await denied(comment("Val", "undo", removed));
+  console.log("PASS comment ownership, raw overwrite prevention, undo and replay protection");
+  await admin(
+    "alter table emis_notifications enable row level security; grant select on emis_notifications to authenticated; create policy test_read on emis_notifications for select to authenticated using (recipient_staff_id=public.emis_current_staff_id());",
+  );
+  const visible = () =>
+    query("Sam", "select * from emis_notifications where record_id=$1", [tracked]);
+  const [notice] = await visible();
+  const alertAction = async (who, op, key = null, until = null) =>
+    (
+      await query(who, "select public.emis_notification_action($1,$2,$3) as result", [
+        op,
+        key,
+        until,
+      ])
+    )[0].result;
+  assert.equal(await alertAction("Val", "dismiss", notice.notification_id), null);
+  const batch = await alertAction("Sam", "dismiss", notice.notification_id);
+  assert.equal((await visible()).length, 0);
+  assert.equal(await alertAction("Val", "undo", batch), null);
+  await alertAction("Sam", "undo", batch);
+  assert.equal((await visible()).length, 1);
+  const all = await alertAction("Sam", "clear", null, "infinity");
+  assert.equal((await visible()).length, 0);
+  await assign("Val", "Sam", "VLCD");
+  await alertAction("Sam", "undo", all);
+  assert.equal((await visible()).length, 1);
+  console.log("PASS scoped notification dismiss, clear and restore");
+
   assert.equal((await alerts(tracked))[0].recipient_staff_id, "Sam");
   await denied(move("Lea", tracked, "in_progress"));
   assert.equal((await move("Other", tracked, "in_progress")).length, 0);
@@ -101,7 +157,14 @@ try {
   );
   assert.match((await alerts(tracked))[1].message, /Sam.*Attendance totals.*In Progress/);
   await move("Sam", tracked, "pending_review");
-  await move("Val", tracked, "in_progress");
+  const [reviewed] = await query(
+    "Val",
+    `update emis_staff_tasks set progression='in_progress',comments=comments || '[{"author":"VLC Lead","text":"Please revise"}]'::jsonb where task_id=$1 returning comments`,
+    [tracked],
+  );
+  const feedback = reviewed.comments.at(-1);
+  assert.equal(feedback.kind, "review");
+  await assert.rejects(comment("Val", "delete", { id: feedback.id }), { code: "P0002" });
   await move("Sam", tracked, "pending_review");
   await move("Val", tracked, "done");
   await denied(move("Sam", tracked, "in_progress"));

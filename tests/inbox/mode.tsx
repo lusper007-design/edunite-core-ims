@@ -24,6 +24,6 @@ createRoot(document.getElementById("root")!).render(
     </div>
     <IMSAppShell />
     {new URLSearchParams(location.search).has("mobileQA") && <EmisChatWidget />}
-    <Toaster />
+    <Toaster position="top-right" richColors />
   </TooltipProvider>,
 );

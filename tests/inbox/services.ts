@@ -12,6 +12,8 @@ const call = async (op, payload = {}) => {
     [
       "send",
       "taskWrite",
+      "emis_task_comment",
+      "emis_notification_action",
       "submit",
       "forward",
       "resubmit",
@@ -133,6 +135,7 @@ export const supabase = {
   },
   rpc: async (fn, args) => {
     if (fn === "emis_current_staff_id") return { data: person };
+    if (["emis_notification_action", "emis_task_comment"].includes(fn)) return call(fn, args);
     if (fn === "emis_inbox_action") return call(args.op, args.payload);
     if (fn === "emis_reporting_workspace")
       return {

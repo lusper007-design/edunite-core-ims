@@ -63,6 +63,26 @@ export async function start(port = 0, taskFixture) {
   async function action({ person, op, payload }) {
     if (!Object.hasOwn(identities, person)) throw Error("Unknown test identity");
     await as(person);
+    if (taskAction && op === "emis_task_comment")
+      return {
+        data: (
+          await db.query("select public.emis_task_comment($1,$2,$3::jsonb) as result", [
+            payload.p_task,
+            payload.p_action,
+            JSON.stringify(payload.p_data),
+          ])
+        ).rows[0].result,
+      };
+    if (taskAction && op === "emis_notification_action")
+      return {
+        data: (
+          await db.query("select public.emis_notification_action($1,$2,$3) as result", [
+            payload.p_action,
+            payload.p_id,
+            payload.p_before,
+          ])
+        ).rows[0].result,
+      };
     if (taskAction && ["taskRead", "taskWrite", "team"].includes(op))
       return taskAction(op, payload);
     if (op === "uid") return { data: (await db.query("select auth.uid() id")).rows[0] };
@@ -75,7 +95,7 @@ export async function start(port = 0, taskFixture) {
         );
       const data = (
         await db.query(
-          "select * from emis_notifications where recipient_staff_id=$1 order by created_at desc",
+          `select * from emis_notifications where recipient_staff_id=$1 ${taskAction ? "and dismissed_batch is null" : ""} order by created_at desc`,
           [person],
         )
       ).rows;

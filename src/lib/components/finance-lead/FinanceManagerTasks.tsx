@@ -1,3 +1,4 @@
+import { DeleteComment } from "../TaskCommentActions";
 import { taskRecipient, taskError } from "@/lib/task-write";
 /**
  * FinanceManagerTasks — CFO assigns tasks to the Finance Manager and reviews
@@ -86,8 +87,13 @@ export function FinanceManagerTasks({
     async (task: FinanceTask, target: (typeof STAGES)[number], feedback?: string) => {
       // The CFO reviews submitted work; only the Finance Manager moves a task
       // forward. Accepting or returning is allowed once it is under review.
-      if (task.progression !== "pending_review" || (target !== "done" && target !== "in_progress")) {
-        setErr("Only the Finance Manager can move this task forward. Review it once it is submitted for review.");
+      if (
+        task.progression !== "pending_review" ||
+        (target !== "done" && target !== "in_progress")
+      ) {
+        setErr(
+          "Only the Finance Manager can move this task forward. Review it once it is submitted for review.",
+        );
         return;
       }
       setErr(null);
@@ -229,6 +235,7 @@ export function FinanceManagerTasks({
 
       {openTask && (
         <TaskDetail
+          onRefresh={onRefresh}
           task={openTask}
           onClose={() => setOpenId(null)}
           onMove={(tgt, fb) => moveTask(openTask, tgt, fb)}
@@ -462,12 +469,14 @@ function AssignTaskModal({
 }
 
 function TaskDetail({
+  onRefresh,
   task,
   onClose,
   onMove,
   busy,
 }: {
   task: FinanceTask;
+  onRefresh: () => void;
   onClose: () => void;
   onMove: (target: (typeof STAGES)[number], feedback?: string) => void;
   busy: boolean;
@@ -526,6 +535,7 @@ function TaskDetail({
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span className="font-semibold text-foreground">{c.author ?? "—"}</span>
                       <span>{fmtDate(c.createdAt ?? c.at)}</span>
+                      <DeleteComment taskId={task.task_id} comment={c} onChanged={onRefresh} />
                     </div>
                     <p className="text-xs mt-0.5 text-foreground">{c.text ?? c.message}</p>
                   </li>

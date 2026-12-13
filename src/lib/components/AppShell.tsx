@@ -1,3 +1,4 @@
+import { NotificationCenter, useNotificationCenter } from "./NotificationCenter";
 import { ConnectedInbox, TeamActions } from "./inbox/ConnectedInbox";
 import type { Section } from "./exec-lead/execShared";
 import { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
@@ -224,6 +225,8 @@ function ShellWithAuth() {
     },
     [activeTab, pushUrl, staffSection],
   );
+
+  const center = useNotificationCenter(role, setActiveTab, setStaffSection);
 
   // Return to the previous in-app view, or the role's home dashboard when none is stacked.
   const goBack = useCallback(() => {
@@ -453,6 +456,7 @@ function ShellWithAuth() {
           Skip to workspace
         </a>
         <IMSNavbar
+          center={center}
           homeTab={homeTab}
           activeTab={effectiveTab}
           setActiveTab={setActiveTab}
@@ -646,7 +650,7 @@ function ShellWithAuth() {
                   <GovernanceAndReports view="audit" />
                 </div>
               )}
-              {effectiveTab === "notifications" && <GovernanceAndReports view="notifications" />}
+              {effectiveTab === "notifications" && <NotificationCenter center={center} />}
               {effectiveTab === "reporting" && <ReportingHub />}
               {effectiveTab === "dept-performance" && <DepartmentalPerformance scope="org" />}
               {effectiveTab === "cross-dept" && (
