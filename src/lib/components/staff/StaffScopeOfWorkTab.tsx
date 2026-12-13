@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * StaffScopeOfWorkTab — View assigned Scope of Work and submit Work Plans.
  *
@@ -282,74 +283,87 @@ export function StaffScopeOfWorkTab() {
             No work plans recorded yet.
           </p>
         ) : (
-          <div className="space-y-3">
-            {sowList.map((sow) => (
-              <div key={sow.id} className="rounded-lg border border-border/60 p-4 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-foreground">{sow.title}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{sow.reference}</p>
+          <HistoryView
+            section="work-plans"
+            rows={sowList}
+            entry={(r) => String(r.id + "|" + r.status)}
+          >
+            {(visible) => (
+              <div className="space-y-3">
+                {visible.map((sow) => (
+                  <div key={sow.id} className="rounded-lg border border-border/60 p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-foreground">{sow.title}</p>
+                        <p className="text-xs text-muted-foreground font-mono">{sow.reference}</p>
+                      </div>
+                      {statusBadge(sow.status)}
+                    </div>
+                    <div className="text-sm text-foreground/80 space-y-1">
+                      <p>
+                        <span className="font-medium">Period:</span> {sow.period_label}
+                      </p>
+                      <p>
+                        <span className="font-medium">Responsibilities:</span>{" "}
+                        {sow.responsibilities}
+                      </p>
+                      {sow.deliverables && (
+                        <p>
+                          <span className="font-medium">Deliverables:</span> {sow.deliverables}
+                        </p>
+                      )}
+                      {sow.reporting_period && (
+                        <p>
+                          <span className="font-medium">Reporting:</span> {sow.reporting_period}
+                        </p>
+                      )}
+                    </div>
+                    {sow.hr_feedback && (
+                      <div className="rounded-md bg-muted/50 p-3 text-sm">
+                        <p className="text-xs font-semibold text-muted-foreground mb-0.5">
+                          HR Feedback
+                        </p>
+                        <p className="text-foreground/80">{sow.hr_feedback}</p>
+                      </div>
+                    )}
+                    {(sow.status === "draft" || sow.status === "returned") && (
+                      <div className="flex justify-end">
+                        <SecondaryButton
+                          size="sm"
+                          onClick={() => {
+                            setEditingId(sow.id);
+                            setDraft({
+                              period_label: sow.period_label || "",
+                              title: sow.title || "",
+                              planned_activities: sow.responsibilities || "",
+                              expected_outcomes: sow.deliverables || "",
+                              start_date: "",
+                              end_date: "",
+                              attachments: [],
+                            });
+                            setShowForm(true);
+                          }}
+                        >
+                          {sow.status === "returned" ? "Revise & Resubmit" : "Edit & Submit Draft"}
+                        </SecondaryButton>
+                      </div>
+                    )}
+                    {sow.status === "accepted" && !acknowledged.has(sow.id) && (
+                      <div className="flex justify-end">
+                        <PrimaryButton
+                          size="sm"
+                          onClick={() => acknowledgeSoW(sow.id)}
+                          disabled={busy}
+                        >
+                          <CheckCircle2 className="w-4 h-4" /> Acknowledge
+                        </PrimaryButton>
+                      </div>
+                    )}
                   </div>
-                  {statusBadge(sow.status)}
-                </div>
-                <div className="text-sm text-foreground/80 space-y-1">
-                  <p>
-                    <span className="font-medium">Period:</span> {sow.period_label}
-                  </p>
-                  <p>
-                    <span className="font-medium">Responsibilities:</span> {sow.responsibilities}
-                  </p>
-                  {sow.deliverables && (
-                    <p>
-                      <span className="font-medium">Deliverables:</span> {sow.deliverables}
-                    </p>
-                  )}
-                  {sow.reporting_period && (
-                    <p>
-                      <span className="font-medium">Reporting:</span> {sow.reporting_period}
-                    </p>
-                  )}
-                </div>
-                {sow.hr_feedback && (
-                  <div className="rounded-md bg-muted/50 p-3 text-sm">
-                    <p className="text-xs font-semibold text-muted-foreground mb-0.5">
-                      HR Feedback
-                    </p>
-                    <p className="text-foreground/80">{sow.hr_feedback}</p>
-                  </div>
-                )}
-                {(sow.status === "draft" || sow.status === "returned") && (
-                  <div className="flex justify-end">
-                    <SecondaryButton
-                      size="sm"
-                      onClick={() => {
-                        setEditingId(sow.id);
-                        setDraft({
-                          period_label: sow.period_label || "",
-                          title: sow.title || "",
-                          planned_activities: sow.responsibilities || "",
-                          expected_outcomes: sow.deliverables || "",
-                          start_date: "",
-                          end_date: "",
-                          attachments: [],
-                        });
-                        setShowForm(true);
-                      }}
-                    >
-                      {sow.status === "returned" ? "Revise & Resubmit" : "Edit & Submit Draft"}
-                    </SecondaryButton>
-                  </div>
-                )}
-                {sow.status === "accepted" && !acknowledged.has(sow.id) && (
-                  <div className="flex justify-end">
-                    <PrimaryButton size="sm" onClick={() => acknowledgeSoW(sow.id)} disabled={busy}>
-                      <CheckCircle2 className="w-4 h-4" /> Acknowledge
-                    </PrimaryButton>
-                  </div>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </HistoryView>
         )}
       </div>
 

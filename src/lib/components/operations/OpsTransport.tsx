@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Vehicles & transport: fleet register, allocation, drivers, trip requests and schedule,
  * fuel and mileage, and maintenance. Conflict checks and odometer sync run in the database.
@@ -249,105 +250,119 @@ export function OpsTransport({ ws, reload }: { ws: OpsWorkspace; reload: () => P
               <Plus className="h-4 w-4" /> Request trip
             </button>
           </div>
-          <OpsTable
-            empty="No trips in this view."
-            headers={[
-              "Reference",
-              "Purpose & destination",
-              "Requested by",
-              "Departure",
-              "Vehicle · driver",
-              "Status",
-              "Actions",
-            ]}
-            rows={tripRows.map((t) => {
-              const mine = t.requested_by_staff_id === ws.me.staffId;
-              return [
-                <span key="r" className="font-mono text-xs">
-                  {t.reference}
-                </span>,
-                <span key="p">
-                  <span className="font-semibold">{t.purpose}</span>
-                  <br />
-                  <span className="text-xs text-muted-foreground">
-                    {t.destination} · {t.passengers} pax
-                  </span>
-                </span>,
-                t.requested_by_name ?? "—",
-                formatDateTime(t.departure_at),
-                t.vehicle_id
-                  ? `${vehicleLabel(t.vehicle_id)} · ${driverName(t.driver_id)}`
-                  : "Not yet assigned",
-                <StatusBadge key="s" status={labelOf(TRIP_STATUSES, t.status)} />,
-                <span key="a" className="flex flex-wrap gap-3">
-                  {manager && t.status === "requested" && (
-                    <>
-                      <button
-                        type="button"
-                        className={linkBtn}
-                        onClick={() => setModal({ kind: "decide", trip: t, mode: "approve" })}
-                      >
-                        <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        className={linkBtn}
-                        onClick={() => setModal({ kind: "decide", trip: t, mode: "reject" })}
-                      >
-                        <XCircle className="mr-1 inline h-3.5 w-3.5" />
-                        Reject
-                      </button>
-                    </>
-                  )}
-                  {manager && t.status === "approved" && (
-                    <button
-                      type="button"
-                      className={linkBtn}
-                      disabled={busy}
-                      onClick={() =>
-                        void quick("ops_trips", t.id, { status: "in_progress" }, "Trip started.")
-                      }
-                    >
-                      <Play className="mr-1 inline h-3.5 w-3.5" />
-                      Start
-                    </button>
-                  )}
-                  {manager && t.status === "in_progress" && (
-                    <button
-                      type="button"
-                      className={linkBtn}
-                      onClick={() => setModal({ kind: "complete", trip: t })}
-                    >
-                      <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
-                      Complete
-                    </button>
-                  )}
-                  {mine && t.status === "requested" && (
-                    <button
-                      type="button"
-                      className={linkBtn}
-                      disabled={busy}
-                      onClick={() =>
-                        void quick(
-                          "ops_trips",
-                          t.id,
-                          { status: "cancelled" },
-                          "Trip request cancelled.",
-                        )
-                      }
-                    >
-                      <Ban className="mr-1 inline h-3.5 w-3.5" />
-                      Cancel
-                    </button>
-                  )}
-                  {t.decision_note && (
-                    <span className="text-xs text-muted-foreground">{t.decision_note}</span>
-                  )}
-                </span>,
-              ];
-            })}
-          />
+          <HistoryView
+            section="transport"
+            rows={tripRows}
+            entry={(r) => String(r.id + "|" + r.status)}
+            enabled={tripFilter === "history"}
+          >
+            {(visible) => (
+              <OpsTable
+                empty="No trips in this view."
+                headers={[
+                  "Reference",
+                  "Purpose & destination",
+                  "Requested by",
+                  "Departure",
+                  "Vehicle · driver",
+                  "Status",
+                  "Actions",
+                ]}
+                rows={visible.map((t) => {
+                  const mine = t.requested_by_staff_id === ws.me.staffId;
+                  return [
+                    <span key="r" className="font-mono text-xs">
+                      {t.reference}
+                    </span>,
+                    <span key="p">
+                      <span className="font-semibold">{t.purpose}</span>
+                      <br />
+                      <span className="text-xs text-muted-foreground">
+                        {t.destination} · {t.passengers} pax
+                      </span>
+                    </span>,
+                    t.requested_by_name ?? "—",
+                    formatDateTime(t.departure_at),
+                    t.vehicle_id
+                      ? `${vehicleLabel(t.vehicle_id)} · ${driverName(t.driver_id)}`
+                      : "Not yet assigned",
+                    <StatusBadge key="s" status={labelOf(TRIP_STATUSES, t.status)} />,
+                    <span key="a" className="flex flex-wrap gap-3">
+                      {manager && t.status === "requested" && (
+                        <>
+                          <button
+                            type="button"
+                            className={linkBtn}
+                            onClick={() => setModal({ kind: "decide", trip: t, mode: "approve" })}
+                          >
+                            <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            className={linkBtn}
+                            onClick={() => setModal({ kind: "decide", trip: t, mode: "reject" })}
+                          >
+                            <XCircle className="mr-1 inline h-3.5 w-3.5" />
+                            Reject
+                          </button>
+                        </>
+                      )}
+                      {manager && t.status === "approved" && (
+                        <button
+                          type="button"
+                          className={linkBtn}
+                          disabled={busy}
+                          onClick={() =>
+                            void quick(
+                              "ops_trips",
+                              t.id,
+                              { status: "in_progress" },
+                              "Trip started.",
+                            )
+                          }
+                        >
+                          <Play className="mr-1 inline h-3.5 w-3.5" />
+                          Start
+                        </button>
+                      )}
+                      {manager && t.status === "in_progress" && (
+                        <button
+                          type="button"
+                          className={linkBtn}
+                          onClick={() => setModal({ kind: "complete", trip: t })}
+                        >
+                          <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
+                          Complete
+                        </button>
+                      )}
+                      {mine && t.status === "requested" && (
+                        <button
+                          type="button"
+                          className={linkBtn}
+                          disabled={busy}
+                          onClick={() =>
+                            void quick(
+                              "ops_trips",
+                              t.id,
+                              { status: "cancelled" },
+                              "Trip request cancelled.",
+                            )
+                          }
+                        >
+                          <Ban className="mr-1 inline h-3.5 w-3.5" />
+                          Cancel
+                        </button>
+                      )}
+                      {t.decision_note && (
+                        <span className="text-xs text-muted-foreground">{t.decision_note}</span>
+                      )}
+                    </span>,
+                  ];
+                })}
+              />
+            )}
+          </HistoryView>
         </div>
       )}
 

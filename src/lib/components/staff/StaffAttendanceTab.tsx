@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * StaffAttendanceTab — Digital attendance form with handwritten signature.
  *
@@ -675,30 +676,38 @@ export function StaffAttendanceTab() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                  <th className="pb-2 pr-4 font-medium">Date</th>
-                  <th className="pb-2 pr-4 font-medium">Time In</th>
-                  <th className="pb-2 pr-4 font-medium">Time Out</th>
-                  <th className="pb-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((h) => (
-                  <tr key={h.attendance_id} className="border-b border-border/50 last:border-0">
-                    <td className="py-2 pr-4 text-foreground">
-                      {new Date(h.attendance_date).toLocaleDateString("en-GB", {
-                        timeZone: "Africa/Blantyre",
-                      })}
-                    </td>
-                    <td className="py-2 pr-4 text-muted-foreground">{h.time_in || "—"}</td>
-                    <td className="py-2 pr-4 text-muted-foreground">{h.time_out || "—"}</td>
-                    <td className="py-2">{statusBadge(h.status)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <HistoryView
+              section="attendance"
+              rows={history}
+              entry={(r) => String([r.attendance_id, r.status, r.time_out].join("|"))}
+            >
+              {(visible) => (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                      <th className="pb-2 pr-4 font-medium">Date</th>
+                      <th className="pb-2 pr-4 font-medium">Time In</th>
+                      <th className="pb-2 pr-4 font-medium">Time Out</th>
+                      <th className="pb-2 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((h) => (
+                      <tr key={h.attendance_id} className="border-b border-border/50 last:border-0">
+                        <td className="py-2 pr-4 text-foreground">
+                          {new Date(h.attendance_date).toLocaleDateString("en-GB", {
+                            timeZone: "Africa/Blantyre",
+                          })}
+                        </td>
+                        <td className="py-2 pr-4 text-muted-foreground">{h.time_in || "—"}</td>
+                        <td className="py-2 pr-4 text-muted-foreground">{h.time_out || "—"}</td>
+                        <td className="py-2">{statusBadge(h.status)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </HistoryView>
           </div>
         )}
       </div>

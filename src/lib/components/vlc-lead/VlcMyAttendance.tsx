@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * VlcMyAttendance — Personal QR-code attendance for the VLC Lead.
  *
@@ -175,38 +176,46 @@ export function VlcMyAttendance({
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase text-muted-foreground border-b border-border">
-                  <th className="py-2 pr-3 font-semibold">Date</th>
-                  <th className="py-2 pr-3 font-semibold">Time In</th>
-                  <th className="py-2 pr-3 font-semibold">Time Out</th>
-                  <th className="py-2 pr-3 font-semibold">Method</th>
-                  <th className="py-2 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((h) => (
-                  <tr key={h.attendance_id} className="border-b border-border/60">
-                    <td className="py-2.5 pr-3 font-medium text-foreground">
-                      {fmtDate(h.attendance_date)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">{h.time_in ?? "—"}</td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">{h.time_out ?? "—"}</td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">
-                      {h.record_type === "qr_signin"
-                        ? "QR Code"
-                        : h.record_type === "daily_signin"
-                          ? "Manual"
-                          : h.record_type}
-                    </td>
-                    <td className="py-2.5">
-                      <StatusBadge status={h.status} className="text-[11px] !px-2 !py-0.5" />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <HistoryView
+              section="attendance"
+              rows={history}
+              entry={(r) => String([r.attendance_id, r.status, r.time_out].join("|"))}
+            >
+              {(visible) => (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs uppercase text-muted-foreground border-b border-border">
+                      <th className="py-2 pr-3 font-semibold">Date</th>
+                      <th className="py-2 pr-3 font-semibold">Time In</th>
+                      <th className="py-2 pr-3 font-semibold">Time Out</th>
+                      <th className="py-2 pr-3 font-semibold">Method</th>
+                      <th className="py-2 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((h) => (
+                      <tr key={h.attendance_id} className="border-b border-border/60">
+                        <td className="py-2.5 pr-3 font-medium text-foreground">
+                          {fmtDate(h.attendance_date)}
+                        </td>
+                        <td className="py-2.5 pr-3 text-muted-foreground">{h.time_in ?? "—"}</td>
+                        <td className="py-2.5 pr-3 text-muted-foreground">{h.time_out ?? "—"}</td>
+                        <td className="py-2.5 pr-3 text-muted-foreground">
+                          {h.record_type === "qr_signin"
+                            ? "QR Code"
+                            : h.record_type === "daily_signin"
+                              ? "Manual"
+                              : h.record_type}
+                        </td>
+                        <td className="py-2.5">
+                          <StatusBadge status={h.status} className="text-[11px] !px-2 !py-0.5" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </HistoryView>
           </div>
         )}
       </SectionCard>

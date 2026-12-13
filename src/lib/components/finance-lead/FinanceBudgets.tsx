@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * FinanceBudgets — organisational budget management & tracking.
  *
@@ -481,16 +482,20 @@ function BudgetDetail({
               <p className="text-[11px] font-semibold uppercase text-muted-foreground">
                 Revision History
               </p>
-              {revisions.map((r) => (
-                <div
-                  key={r.id}
-                  className="text-xs text-muted-foreground border-l-2 border-primary/40 pl-2"
-                >
-                  {fmtDate(r.revised_at)}: {fmtMoney(r.previous_limit, budget.currency)} →{" "}
-                  {fmtMoney(r.new_limit, budget.currency)}
-                  {r.reason ? ` — ${r.reason}` : ""}
-                </div>
-              ))}
+              <HistoryView section="budget-revisions" rows={revisions} entry={(r) => String(r.id)}>
+                {(visible) =>
+                  visible.map((r) => (
+                    <div
+                      key={r.id}
+                      className="text-xs text-muted-foreground border-l-2 border-primary/40 pl-2"
+                    >
+                      {fmtDate(r.revised_at)}: {fmtMoney(r.previous_limit, budget.currency)} →{" "}
+                      {fmtMoney(r.new_limit, budget.currency)}
+                      {r.reason ? ` — ${r.reason}` : ""}
+                    </div>
+                  ))
+                }
+              </HistoryView>
             </div>
           )}
         </div>

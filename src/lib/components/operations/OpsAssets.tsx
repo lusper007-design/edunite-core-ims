@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Asset register: records, allocation/transfer/maintenance/disposal history and warranty tracking.
  */
@@ -236,30 +237,34 @@ function AssetDetail({
       <h4 className="pt-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
         History
       </h4>
-      <OpsTable
-        empty="No allocation, maintenance or disposal records yet."
-        headers={[
-          "Date",
-          "Event",
-          "Holder / location",
-          "Condition",
-          "Cost",
-          "Details",
-          "Recorded by",
-        ]}
-        rows={events.map((e) => [
-          formatDate(e.event_date),
-          labelOf(ASSET_EVENT_TYPES, e.event_type),
-          e.to_holder_name ?? e.to_location ?? "—",
-          labelOf(CONDITIONS, e.condition),
-          e.cost ? money(e.cost) : "—",
-          <span key="d" className="text-xs">
-            {e.details ?? "—"}
-            {e.document.length > 0 ? ` · ${e.document.length} file(s)` : ""}
-          </span>,
-          e.recorded_by_name ?? "—",
-        ])}
-      />
+      <HistoryView section="assets" rows={events} entry={(r) => String(r.id)}>
+        {(visible) => (
+          <OpsTable
+            empty="No allocation, maintenance or disposal records yet."
+            headers={[
+              "Date",
+              "Event",
+              "Holder / location",
+              "Condition",
+              "Cost",
+              "Details",
+              "Recorded by",
+            ]}
+            rows={visible.map((e) => [
+              formatDate(e.event_date),
+              labelOf(ASSET_EVENT_TYPES, e.event_type),
+              e.to_holder_name ?? e.to_location ?? "—",
+              labelOf(CONDITIONS, e.condition),
+              e.cost ? money(e.cost) : "—",
+              <span key="d" className="text-xs">
+                {e.details ?? "—"}
+                {e.document.length > 0 ? ` · ${e.document.length} file(s)` : ""}
+              </span>,
+              e.recorded_by_name ?? "—",
+            ])}
+          />
+        )}
+      </HistoryView>
     </div>
   );
 }

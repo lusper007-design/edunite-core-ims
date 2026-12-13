@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * VlcLeaveRequests — VLC Lead personal leave applications.
  *
@@ -250,30 +251,38 @@ export function VlcLeaveRequests({
               hint="Your submitted leave requests and decisions appear here."
             />
           ) : (
-            <div className="space-y-2.5">
-              {history.map((h) => (
-                <div key={h.leave_id} className="rounded-lg border border-border/70 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground">{h.category}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {fmtDate(h.start_date)}
-                        {h.end_date ? ` – ${fmtDate(h.end_date)}` : ""}
-                      </p>
+            <HistoryView
+              section="leave"
+              rows={history}
+              entry={(r) => String(r.leave_id + "|" + r.status)}
+            >
+              {(visible) => (
+                <div className="space-y-2.5">
+                  {visible.map((h) => (
+                    <div key={h.leave_id} className="rounded-lg border border-border/70 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground">{h.category}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {fmtDate(h.start_date)}
+                            {h.end_date ? ` – ${fmtDate(h.end_date)}` : ""}
+                          </p>
+                        </div>
+                        <StatusBadge
+                          status={labelStatus(h.status)}
+                          className="text-[11px] !px-2 !py-0.5"
+                        />
+                      </div>
+                      {h.feedback && (
+                        <p className="text-xs text-muted-foreground mt-1.5 border-t border-border/40 pt-1.5">
+                          Feedback: {h.feedback}
+                        </p>
+                      )}
                     </div>
-                    <StatusBadge
-                      status={labelStatus(h.status)}
-                      className="text-[11px] !px-2 !py-0.5"
-                    />
-                  </div>
-                  {h.feedback && (
-                    <p className="text-xs text-muted-foreground mt-1.5 border-t border-border/40 pt-1.5">
-                      Feedback: {h.feedback}
-                    </p>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </HistoryView>
           )}
         </SectionCard>
       </div>

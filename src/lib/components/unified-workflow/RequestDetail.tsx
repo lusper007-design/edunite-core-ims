@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 // RequestDetail — expandable detail panel for a single unified workflow request.
 // Includes the lifecycle stage indicator, metadata, workflow actions (advance,
 // reject, return, forward, remind), linked tasks, comments and activity history.
@@ -242,28 +243,34 @@ export function RequestDetail({
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">No history recorded.</p>
         ) : (
-          <ol className="space-y-2">
-            {history.map((h) => (
-              <li key={h.id} className="flex gap-3 text-sm">
-                <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-foreground">
-                    <span className="font-semibold">{h.action}</span>
-                    {h.to_status && (
-                      <>
-                        {` → `}
-                        <span className="text-muted-foreground">{h.to_status}</span>
-                      </>
-                    )}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {h.actor_name ?? "System"} · {formatDateTime(h.created_at)}
-                  </p>
-                  {h.comments && <p className="text-sm text-foreground/80 mt-0.5">{h.comments}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
+          <HistoryView section="activity" rows={history} entry={(r) => String(r.id)}>
+            {(visible) => (
+              <ol className="space-y-2">
+                {visible.map((h) => (
+                  <li key={h.id} className="flex gap-3 text-sm">
+                    <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-foreground">
+                        <span className="font-semibold">{h.action}</span>
+                        {h.to_status && (
+                          <>
+                            {` → `}
+                            <span className="text-muted-foreground">{h.to_status}</span>
+                          </>
+                        )}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {h.actor_name ?? "System"} · {formatDateTime(h.created_at)}
+                      </p>
+                      {h.comments && (
+                        <p className="text-sm text-foreground/80 mt-0.5">{h.comments}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </HistoryView>
         )}
       </SectionCard>
 

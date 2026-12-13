@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * StaffLeaveTab — Leave Request Form + HR Request Form + history.
  * Routes to the existing HR review workflow. No fake balances.
@@ -432,35 +433,43 @@ export function StaffLeaveTab() {
             You haven't submitted any leave or HR requests yet.
           </p>
         ) : (
-          <div className="space-y-2">
-            {history.map((h) => (
-              <div key={h.id} className="rounded-lg border border-border/60 px-3 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">
-                      {h.title}
-                      <span className="ml-2 text-[10px] font-medium uppercase text-muted-foreground">
-                        {h.kind === "leave" ? "Leave" : "HR"}
+          <HistoryView
+            section="requests"
+            rows={history}
+            entry={(r) => String([r.kind, r.id, r.status].join("|"))}
+          >
+            {(visible) => (
+              <div className="space-y-2">
+                {visible.map((h) => (
+                  <div key={h.id} className="rounded-lg border border-border/60 px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground truncate">
+                          {h.title}
+                          <span className="ml-2 text-[10px] font-medium uppercase text-muted-foreground">
+                            {h.kind === "leave" ? "Leave" : "HR"}
+                          </span>
+                        </p>
+                        {h.detail && <p className="text-xs text-muted-foreground">{h.detail}</p>}
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                          STATUS_STYLES[h.status] ?? "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {label(h.status)}
                       </span>
-                    </p>
-                    {h.detail && <p className="text-xs text-muted-foreground">{h.detail}</p>}
+                    </div>
+                    {h.feedback && (
+                      <p className="text-xs text-muted-foreground mt-1.5 border-t border-border/40 pt-1.5">
+                        Feedback: {h.feedback}
+                      </p>
+                    )}
                   </div>
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
-                      STATUS_STYLES[h.status] ?? "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {label(h.status)}
-                  </span>
-                </div>
-                {h.feedback && (
-                  <p className="text-xs text-muted-foreground mt-1.5 border-t border-border/40 pt-1.5">
-                    Feedback: {h.feedback}
-                  </p>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </HistoryView>
         )}
       </div>
 

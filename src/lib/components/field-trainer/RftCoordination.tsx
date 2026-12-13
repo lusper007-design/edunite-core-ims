@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Regional Field Trainer — Application 8: National Coordination.
  *
@@ -489,27 +490,35 @@ export function RftCoordination({ ctx }: { ctx: FieldTrainerContextValue }) {
             {reviewsFor(historyFor.record_id).length === 0 ? (
               <p className="text-xs text-muted-foreground">No review actions recorded yet.</p>
             ) : (
-              reviewsFor(historyFor.record_id).map((rv) => (
-                <div key={rv.review_id} className="rounded-lg border border-border p-3">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                    <StatusBadge
-                      status={rv.action}
-                      map={{
-                        reviewed:
-                          "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400",
-                        returned:
-                          "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400",
-                        consolidated:
-                          "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400",
-                      }}
-                    />
-                    <span>{formatDateTime(rv.created_at)}</span>
-                  </div>
-                  {rv.feedback && (
-                    <p className="mt-1 text-foreground whitespace-pre-wrap">{rv.feedback}</p>
-                  )}
-                </div>
-              ))
+              <HistoryView
+                section="field-reviews"
+                rows={reviewsFor(historyFor.record_id)}
+                entry={(r) => String(r.review_id)}
+              >
+                {(visible) =>
+                  visible.map((rv) => (
+                    <div key={rv.review_id} className="rounded-lg border border-border p-3">
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                        <StatusBadge
+                          status={rv.action}
+                          map={{
+                            reviewed:
+                              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400",
+                            returned:
+                              "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400",
+                            consolidated:
+                              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400",
+                          }}
+                        />
+                        <span>{formatDateTime(rv.created_at)}</span>
+                      </div>
+                      {rv.feedback && (
+                        <p className="mt-1 text-foreground whitespace-pre-wrap">{rv.feedback}</p>
+                      )}
+                    </div>
+                  ))
+                }
+              </HistoryView>
             )}
           </div>
         )}

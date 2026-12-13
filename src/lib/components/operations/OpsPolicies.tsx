@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Organisational policy management: registration, categories, versioned history,
  * review dates, responsible departments, approval status and staff acknowledgement.
@@ -306,17 +307,21 @@ function PolicyDetail({
           <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Version history
           </h4>
-          <OpsTable
-            empty="No versions recorded."
-            headers={["Version", "Status", "Change note", "Recorded", "By"]}
-            rows={versions.map((v) => [
-              `v${v.version}`,
-              labelOf(POLICY_STATUSES, v.approval_status),
-              v.change_note ?? "—",
-              formatDate(v.created_at),
-              v.recorded_by_name ?? "—",
-            ])}
-          />
+          <HistoryView section="policies" rows={versions} entry={(r) => String(r.id)}>
+            {(visible) => (
+              <OpsTable
+                empty="No versions recorded."
+                headers={["Version", "Status", "Change note", "Recorded", "By"]}
+                rows={visible.map((v) => [
+                  `v${v.version}`,
+                  labelOf(POLICY_STATUSES, v.approval_status),
+                  v.change_note ?? "—",
+                  formatDate(v.created_at),
+                  v.recorded_by_name ?? "—",
+                ])}
+              />
+            )}
+          </HistoryView>
         </div>
         <div className="space-y-2">
           <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">

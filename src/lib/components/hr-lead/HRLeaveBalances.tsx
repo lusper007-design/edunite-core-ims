@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Leave Balances — expands existing leave functionality.
  * Shows annual leave entitlement, leave taken (from approved emis_leave_requests),
@@ -298,32 +299,40 @@ function HistoryTab({ staff, leaves }: { staff: HRStaffRow[]; leaves: any[] }) {
     );
   return (
     <div className="border border-border rounded-xl bg-card overflow-hidden">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-muted-foreground">
-          <tr>
-            <th className="text-left font-semibold px-4 py-3">Employee</th>
-            <th className="text-left font-semibold px-4 py-3">Category</th>
-            <th className="text-left font-semibold px-4 py-3">Dates</th>
-            <th className="text-left font-semibold px-4 py-3">Submitted</th>
-            <th className="text-left font-semibold px-4 py-3">Status</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {sorted.slice(0, 200).map((l) => (
-            <tr key={l.leave_id} className="hover:bg-muted/30">
-              <td className="px-4 py-3 font-medium text-foreground">{name(l.staff_id)}</td>
-              <td className="px-4 py-3">{l.category}</td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {fmtDate(l.start_date)} – {fmtDate(l.end_date)}
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">{fmtDate(l.created_at)}</td>
-              <td className="px-4 py-3">
-                <StatusBadge status={l.status} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <HistoryView
+        section="hr-leave"
+        rows={sorted}
+        entry={(r) => String(r.leave_id + "|" + r.status)}
+      >
+        {(visible) => (
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-muted-foreground">
+              <tr>
+                <th className="text-left font-semibold px-4 py-3">Employee</th>
+                <th className="text-left font-semibold px-4 py-3">Category</th>
+                <th className="text-left font-semibold px-4 py-3">Dates</th>
+                <th className="text-left font-semibold px-4 py-3">Submitted</th>
+                <th className="text-left font-semibold px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visible.slice(0, 200).map((l) => (
+                <tr key={l.leave_id} className="hover:bg-muted/30">
+                  <td className="px-4 py-3 font-medium text-foreground">{name(l.staff_id)}</td>
+                  <td className="px-4 py-3">{l.category}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {fmtDate(l.start_date)} – {fmtDate(l.end_date)}
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">{fmtDate(l.created_at)}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={l.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </HistoryView>
     </div>
   );
 }

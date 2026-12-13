@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Executive Assistant — Application 4: Executive Briefings.
  * Prepare and submit consolidated information to the Executive Director.
@@ -250,33 +251,41 @@ export function EaBriefings({ data, onRefresh }: { data: EaWorkspaceData; onRefr
         {data.briefings.length === 0 ? (
           <EmptyState message="No briefings submitted yet" hint="Prepare a briefing above." />
         ) : (
-          <div className="space-y-2.5">
-            {data.briefings.map((r: ExecutiveReport) => (
-              <div
-                key={r.id}
-                className="border border-border rounded-xl bg-card px-4 py-3 space-y-1.5"
-              >
-                <div className="flex items-center gap-2 flex-wrap">
-                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span className="text-sm font-semibold truncate">{r.title}</span>
-                  <StatusPill status={r.status} />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {r.reference} · {r.recipient_name ?? "Executive Director"} ·{" "}
-                  {fmtDate(r.created_at)}
-                </p>
-                {r.feedback && (
-                  <div className="rounded-lg border border-border bg-muted/40 p-2.5 mt-1">
-                    <p className="text-[11px] font-semibold uppercase text-muted-foreground mb-0.5">
-                      Executive feedback
+          <HistoryView
+            section="executive-reports"
+            rows={data.briefings}
+            entry={(r) => String(r.id + "|" + r.status)}
+          >
+            {(visible) => (
+              <div className="space-y-2.5">
+                {visible.map((r: ExecutiveReport) => (
+                  <div
+                    key={r.id}
+                    className="border border-border rounded-xl bg-card px-4 py-3 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm font-semibold truncate">{r.title}</span>
+                      <StatusPill status={r.status} />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {r.reference} · {r.recipient_name ?? "Executive Director"} ·{" "}
+                      {fmtDate(r.created_at)}
                     </p>
-                    <p className="text-sm whitespace-pre-wrap text-foreground">{r.feedback}</p>
+                    {r.feedback && (
+                      <div className="rounded-lg border border-border bg-muted/40 p-2.5 mt-1">
+                        <p className="text-[11px] font-semibold uppercase text-muted-foreground mb-0.5">
+                          Executive feedback
+                        </p>
+                        <p className="text-sm whitespace-pre-wrap text-foreground">{r.feedback}</p>
+                      </div>
+                    )}
+                    <AttachmentList attachments={(r as any).attachments} />
                   </div>
-                )}
-                <AttachmentList attachments={(r as any).attachments} />
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </HistoryView>
         )}
       </SectionCard>
     </div>

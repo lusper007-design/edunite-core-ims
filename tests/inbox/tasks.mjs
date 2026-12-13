@@ -23,6 +23,28 @@ const move = (actor, id, stage) =>
   );
 try {
   await taskSchema(db);
+  const preferences = read("20261213170000_personal_history.sql");
+  await admin(preferences);
+  await admin(preferences);
+  const view = async (person, op, keys = []) =>
+    (
+      await query(
+        person,
+        "select public.emis_personal_history('finance-requests',$1,$2::text[]) as result",
+        [op, keys],
+      )
+    )[0].result;
+  assert.deepEqual(await view("Val", "hide", ["A|Submitted", "A|Submitted"]), ["A|Submitted"]);
+  assert.deepEqual(await view("Sam", "list"), []);
+  await view("Sam", "restore", ["A|Submitted"]);
+  assert.deepEqual(await view("Val", "list"), ["A|Submitted"]);
+  await denied(query("Val", "select * from emis_history.hidden"));
+  await view("Val", "hide", ["B|Approved"]);
+  assert.deepEqual(await view("Val", "restore", ["B|Approved"]), ["A|Submitted"]);
+  assert.deepEqual(await view("Val", "restore", ["A|Submitted"]), []);
+  console.log(
+    "PASS private history preferences, duplicate entries, selective restore and account isolation",
+  );
   await admin(
     "insert into emis_staff_tasks(title,assigned_to_staff_id,department_code) values ('Legacy','Sam','VLCD')",
   );

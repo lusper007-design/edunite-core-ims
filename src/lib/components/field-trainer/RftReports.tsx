@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * Regional Field Trainer — Application 5: Coordinator Reports.
  * Prepare reports that consolidate field activities, selecting related
@@ -130,69 +131,83 @@ export function RftReports({ ctx }: { ctx: FieldTrainerContextValue }) {
 
       {!loading && !error && rows.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="text-left px-3 py-2 font-semibold">Reference</th>
-                <th className="text-left px-3 py-2 font-semibold">Title</th>
-                <th className="text-left px-3 py-2 font-semibold">Type</th>
-                <th className="text-left px-3 py-2 font-semibold">Period</th>
-                <th className="text-left px-3 py-2 font-semibold">Recipient</th>
-                <th className="text-left px-3 py-2 font-semibold">Submitted</th>
-                <th className="text-left px-3 py-2 font-semibold">Status</th>
-                <th className="text-left px-3 py-2 font-semibold">Feedback</th>
-                <th className="px-3 py-2"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((r) => (
-                <tr key={r.record_id} className="hover:bg-muted/20">
-                  <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
-                    {r.reference}
-                  </td>
-                  <td className="px-3 py-2 font-medium text-foreground">{r.title}</td>
-                  <td className="px-3 py-2 text-muted-foreground capitalize">{r.report_type}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.reporting_period || "—"}</td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {r.intended_recipient_staff_id
-                      ? (ctx.coordinator?.name ?? "National Coordinator")
-                      : "—"}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{formatDate(r.submitted_at)}</td>
-                  <td className="px-3 py-2">
-                    <StatusBadge status={r.status} map={STATUS_MAP} />
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground max-w-[200px] truncate">
-                    {r.review_feedback || "—"}
-                  </td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-3">
-                      {r.status === "draft" && (
-                        <button
-                          onClick={() => submitDraftReport(r)}
-                          disabled={submitting || !coordinatorAvailable}
-                          title={
-                            coordinatorAvailable
-                              ? "Submit to the National Coordinator"
-                              : "No National Coordinator configured"
-                          }
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50 disabled:no-underline"
-                        >
-                          <Send className="w-3.5 h-3.5" /> Submit
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setDetail(r)}
-                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                      >
-                        <Eye className="w-3.5 h-3.5" /> View
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <HistoryView
+            section="coordinator-reports"
+            rows={rows}
+            entry={(r) => String(r.record_id + "|" + r.status)}
+          >
+            {(visible) => (
+              <table className="w-full text-sm">
+                <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-semibold">Reference</th>
+                    <th className="text-left px-3 py-2 font-semibold">Title</th>
+                    <th className="text-left px-3 py-2 font-semibold">Type</th>
+                    <th className="text-left px-3 py-2 font-semibold">Period</th>
+                    <th className="text-left px-3 py-2 font-semibold">Recipient</th>
+                    <th className="text-left px-3 py-2 font-semibold">Submitted</th>
+                    <th className="text-left px-3 py-2 font-semibold">Status</th>
+                    <th className="text-left px-3 py-2 font-semibold">Feedback</th>
+                    <th className="px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {visible.map((r) => (
+                    <tr key={r.record_id} className="hover:bg-muted/20">
+                      <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                        {r.reference}
+                      </td>
+                      <td className="px-3 py-2 font-medium text-foreground">{r.title}</td>
+                      <td className="px-3 py-2 text-muted-foreground capitalize">
+                        {r.report_type}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        {r.reporting_period || "—"}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        {r.intended_recipient_staff_id
+                          ? (ctx.coordinator?.name ?? "National Coordinator")
+                          : "—"}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        {formatDate(r.submitted_at)}
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge status={r.status} map={STATUS_MAP} />
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground max-w-[200px] truncate">
+                        {r.review_feedback || "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-3">
+                          {r.status === "draft" && (
+                            <button
+                              onClick={() => submitDraftReport(r)}
+                              disabled={submitting || !coordinatorAvailable}
+                              title={
+                                coordinatorAvailable
+                                  ? "Submit to the National Coordinator"
+                                  : "No National Coordinator configured"
+                              }
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50 disabled:no-underline"
+                            >
+                              <Send className="w-3.5 h-3.5" /> Submit
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setDetail(r)}
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> View
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </HistoryView>
         </div>
       )}
 

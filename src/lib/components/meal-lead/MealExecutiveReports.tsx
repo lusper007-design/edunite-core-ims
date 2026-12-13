@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * MealExecutiveReports — Application 3.
  *
@@ -124,61 +125,72 @@ export function MealExecutiveReports({
             hint="Create a report and submit it to the Executive Lead for review."
           />
         ) : (
-          <div className="space-y-2.5">
-            {myReports.map((r) => (
-              <div key={r.id} className="border border-border rounded-xl bg-card overflow-hidden">
-                <div className="px-4 py-3 flex items-center gap-3 flex-wrap">
-                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold truncate">{r.title}</span>
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          STATUS_COLORS[r.status] ?? "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {statusLabel(r.status)}
-                      </span>
+          <HistoryView
+            section="executive-reports"
+            rows={myReports}
+            entry={(r) => String(r.id + "|" + r.status)}
+          >
+            {(visible) => (
+              <div className="space-y-2.5">
+                {visible.map((r) => (
+                  <div
+                    key={r.id}
+                    className="border border-border rounded-xl bg-card overflow-hidden"
+                  >
+                    <div className="px-4 py-3 flex items-center gap-3 flex-wrap">
+                      <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-semibold truncate">{r.title}</span>
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              STATUS_COLORS[r.status] ?? "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {statusLabel(r.status)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {r.reference} · {r.period_label}
+                          {r.recipient_name ? ` → ${r.recipient_name}` : ""}
+                        </p>
+                      </div>
+                      {r.status === "changes_requested" && (
+                        <SecondaryButton
+                          onClick={() => {
+                            setRevise(r);
+                            setShowForm(false);
+                          }}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" /> Revise & Resubmit
+                        </SecondaryButton>
+                      )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {r.reference} · {r.period_label}
-                      {r.recipient_name ? ` → ${r.recipient_name}` : ""}
-                    </p>
+                    {r.feedback && (
+                      <div className="px-4 pb-3 -mt-1">
+                        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-3">
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mb-1">
+                            Executive Feedback
+                          </p>
+                          <p className="text-sm">{r.feedback}</p>
+                        </div>
+                      </div>
+                    )}
+                    {r.status === "reviewed" && (
+                      <div className="px-4 pb-3 -mt-1">
+                        <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <p className="text-sm text-emerald-800 dark:text-emerald-200">
+                            Reviewed by the Executive Lead · {fmtDate(r.reviewed_at)}
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  {r.status === "changes_requested" && (
-                    <SecondaryButton
-                      onClick={() => {
-                        setRevise(r);
-                        setShowForm(false);
-                      }}
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" /> Revise & Resubmit
-                    </SecondaryButton>
-                  )}
-                </div>
-                {r.feedback && (
-                  <div className="px-4 pb-3 -mt-1">
-                    <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-3">
-                      <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mb-1">
-                        Executive Feedback
-                      </p>
-                      <p className="text-sm">{r.feedback}</p>
-                    </div>
-                  </div>
-                )}
-                {r.status === "reviewed" && (
-                  <div className="px-4 pb-3 -mt-1">
-                    <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <p className="text-sm text-emerald-800 dark:text-emerald-200">
-                        Reviewed by the Executive Lead · {fmtDate(r.reviewed_at)}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </HistoryView>
         )}
       </SectionCard>
     </div>

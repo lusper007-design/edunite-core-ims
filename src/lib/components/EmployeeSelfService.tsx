@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 import React, { useState } from "react";
 import { useIMS } from "../ims-context";
 import {
@@ -347,26 +348,34 @@ export function EmployeeSelfService() {
             {myProfileRequests.length === 0 ? (
               <EmptyState message="No update requests yet." />
             ) : (
-              myProfileRequests.map((req: ProfileChangeRequest) => (
-                <div
-                  key={req.id}
-                  className="p-3 rounded-lg border border-border bg-card space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground">{req.fieldName}</span>
-                    <StatusBadge status={req.status} />
-                  </div>
-                  <div className="text-[11px] text-muted-foreground">
-                    <span className="line-through">{req.oldValue}</span> →{" "}
-                    <span className="font-semibold text-foreground">{req.newValue}</span>
-                  </div>
-                  {req.reviewedBy && (
-                    <div className="text-[10px] text-muted-foreground">
-                      Reviewed by {req.reviewedBy} · {req.reviewedAt}
+              <HistoryView
+                section="profile"
+                rows={myProfileRequests}
+                entry={(r) => String(r.id + "|" + r.status)}
+              >
+                {(visible) =>
+                  visible.map((req: ProfileChangeRequest) => (
+                    <div
+                      key={req.id}
+                      className="p-3 rounded-lg border border-border bg-card space-y-1.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">{req.fieldName}</span>
+                        <StatusBadge status={req.status} />
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        <span className="line-through">{req.oldValue}</span> →{" "}
+                        <span className="font-semibold text-foreground">{req.newValue}</span>
+                      </div>
+                      {req.reviewedBy && (
+                        <div className="text-[10px] text-muted-foreground">
+                          Reviewed by {req.reviewedBy} · {req.reviewedAt}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              ))
+                  ))
+                }
+              </HistoryView>
             )}
           </SectionCard>
         </div>
@@ -506,30 +515,38 @@ export function EmployeeSelfService() {
                   hint="Submit your first request using the form."
                 />
               ) : (
-                myLeaves.map((lve: LeaveRequest) => (
-                  <div
-                    key={lve.id}
-                    className="p-4 rounded-lg border border-border bg-card space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <RefChip>{lve.reference}</RefChip>
-                      <StatusBadge status={lve.status} />
-                    </div>
-                    <div className="text-muted-foreground">
-                      <span className="font-semibold text-foreground">{lve.leaveType}</span> ·{" "}
-                      {lve.daysRequested} days · {lve.startDate} to {lve.endDate}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      Covering: {lve.coveringColleague}
-                    </div>
-                    <div className="border-t border-border pt-2 text-[11px] text-muted-foreground">
-                      Approval audit:{" "}
-                      {lve.approvalFlow
-                        .map((s) => `${s.stage}: ${s.comments ?? "In progress"}`)
-                        .join(" → ")}
-                    </div>
-                  </div>
-                ))
+                <HistoryView
+                  section="employee-leave"
+                  rows={myLeaves}
+                  entry={(r) => String(r.id + "|" + r.status)}
+                >
+                  {(visible) =>
+                    visible.map((lve: LeaveRequest) => (
+                      <div
+                        key={lve.id}
+                        className="p-4 rounded-lg border border-border bg-card space-y-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <RefChip>{lve.reference}</RefChip>
+                          <StatusBadge status={lve.status} />
+                        </div>
+                        <div className="text-muted-foreground">
+                          <span className="font-semibold text-foreground">{lve.leaveType}</span> ·{" "}
+                          {lve.daysRequested} days · {lve.startDate} to {lve.endDate}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          Covering: {lve.coveringColleague}
+                        </div>
+                        <div className="border-t border-border pt-2 text-[11px] text-muted-foreground">
+                          Approval audit:{" "}
+                          {lve.approvalFlow
+                            .map((s) => `${s.stage}: ${s.comments ?? "In progress"}`)
+                            .join(" → ")}
+                        </div>
+                      </div>
+                    ))
+                  }
+                </HistoryView>
               )}
             </SectionCard>
           </div>
@@ -666,23 +683,32 @@ export function EmployeeSelfService() {
             {myFinRequests.length === 0 ? (
               <EmptyState message="No financial requests submitted yet." />
             ) : (
-              myFinRequests.map((req: FinancialRequest) => (
-                <div
-                  key={req.id}
-                  className="p-3 rounded-lg border border-border bg-card space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <RefChip>
-                      {req.reference} ({req.formCode})
-                    </RefChip>
-                    <span className="font-bold text-foreground">
-                      {req.currency} {req.amount.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground text-[11px]">{req.purpose}</div>
-                  <StatusBadge status={req.status} />
-                </div>
-              ))
+              <HistoryView
+                section="employee-finance"
+                rows={myFinRequests}
+                entry={(r) => String(r.id + "|" + r.status)}
+              >
+                {(visible, remove) =>
+                  visible.map((req: FinancialRequest) => (
+                    <div
+                      key={req.id}
+                      className="p-3 rounded-lg border border-border bg-card space-y-1.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <RefChip>
+                          {req.reference} ({req.formCode})
+                        </RefChip>
+                        <span className="font-bold text-foreground">
+                          {req.currency} {req.amount.toLocaleString()}
+                        </span>
+                        {remove(req, req.reference)}
+                      </div>
+                      <div className="text-muted-foreground text-[11px]">{req.purpose}</div>
+                      <StatusBadge status={req.status} />
+                    </div>
+                  ))
+                }
+              </HistoryView>
             )}
           </SectionCard>
         </div>

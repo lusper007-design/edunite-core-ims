@@ -8,7 +8,6 @@ import {
   XCircle,
   Clock,
   CheckCircle2,
-  AlertCircle,
   Plus,
   X,
   Loader2,
@@ -187,7 +186,7 @@ export function InvitationsTab({
                 setConfirmationSummary(null);
                 setShowInviteModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 shadow transition-colors"
+              className="inline-flex min-h-11 whitespace-nowrap items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 shadow transition-colors"
             >
               <Plus className="w-4 h-4" />
               Invite Staff
@@ -195,24 +194,12 @@ export function InvitationsTab({
             <button
               onClick={onRefresh}
               title="Reload invitations"
-              className="p-2 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
+              aria-label="Reload invitations"
+              className="grid size-11 place-items-center p-2 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
-        </div>
-
-        {/* Sender details note per prompt */}
-        <div className="p-3 rounded-lg bg-muted/40 border border-border/60 text-xs space-y-1">
-          <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <AlertCircle className="w-3.5 h-3.5 text-primary" />
-            <span>Configured Invitation Sender:</span>
-          </div>
-          <p className="text-muted-foreground">
-            Invitations are dispatched from <code>invitations@notify.edunite2serve.org</code> via
-            verified domain delivery when Resend is configured, or via primary Hostinger SMTP
-            fallback. Passwords are never sent over email.
-          </p>
         </div>
       </div>
 

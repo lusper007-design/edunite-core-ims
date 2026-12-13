@@ -1,3 +1,4 @@
+import { HistoryView } from "@/lib/components/HistoryView";
 /**
  * OperationalReporting — Staff & Team Lead workspace
  *
@@ -462,16 +463,24 @@ export function OperationalReporting() {
               No Scope of Work submissions yet.
             </p>
           ) : (
-            (data?.scopeOfWork ?? []).map((s) => (
-              <SoWCard
-                key={s.id}
-                sow={s}
-                onRevise={() => {
-                  setReviseSoW(s);
-                  setShowSoW(false);
-                }}
-              />
-            ))
+            <HistoryView
+              section="work-plans"
+              rows={data?.scopeOfWork ?? []}
+              entry={(r) => String(r.id + "|" + r.status)}
+            >
+              {(visible) =>
+                visible.map((s) => (
+                  <SoWCard
+                    key={s.id}
+                    sow={s}
+                    onRevise={() => {
+                      setReviseSoW(s);
+                      setShowSoW(false);
+                    }}
+                  />
+                ))
+              }
+            </HistoryView>
           )}
         </div>
       )}
@@ -494,16 +503,24 @@ export function OperationalReporting() {
               No operational reports submitted yet.
             </p>
           ) : (
-            (data?.operationalReports ?? []).map((r) => (
-              <ReportCard
-                key={r.id}
-                report={r}
-                onRevise={() => {
-                  setReviseOpr(r);
-                  setShowOpr(false);
-                }}
-              />
-            ))
+            <HistoryView
+              section="operational-reports"
+              rows={data?.operationalReports ?? []}
+              entry={(r) => String(r.id + "|" + r.status)}
+            >
+              {(visible) =>
+                visible.map((r) => (
+                  <ReportCard
+                    key={r.id}
+                    report={r}
+                    onRevise={() => {
+                      setReviseOpr(r);
+                      setShowOpr(false);
+                    }}
+                  />
+                ))
+              }
+            </HistoryView>
           )}
         </div>
       )}
