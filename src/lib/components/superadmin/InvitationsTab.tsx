@@ -325,10 +325,11 @@ export function InvitationsTab({
                           <button
                             onClick={() => handleResend(inv.id)}
                             disabled={isProcessing === inv.id}
-                            className="px-2 py-1 text-xs rounded border border-border hover:bg-muted text-foreground inline-flex items-center gap-1"
+                            className="pl-3.5 pr-3 py-1 text-xs rounded border border-border hover:bg-muted text-foreground inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-w-[80px]"
                             title="Resend invitation email"
                           >
-                            <Send className="w-3 h-3" /> Resend
+                            <Send className="w-3 h-3 shrink-0" />{" "}
+                            <span className="whitespace-nowrap">Resend</span>
                           </button>
                           <button
                             onClick={() => handleRevoke(inv.id)}

@@ -660,12 +660,16 @@ body {
 .emis-directory td {
   overflow-wrap: anywhere;
 }
+.emis-directory td:last-child {
+  overflow-wrap: normal;
+}
 .emis-directory button {
   min-height: 2rem;
   min-width: 2rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
 }
 @media (max-width: 1150px) {
   .emis-directory,

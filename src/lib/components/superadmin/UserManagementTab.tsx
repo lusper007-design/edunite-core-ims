@@ -675,10 +675,12 @@ export function UserManagementTab({
                                   ? "Resend Invitation"
                                   : "Send Invitation"
                               }
-                              className="px-2.5 py-1 text-xs rounded-md bg-primary hover:bg-primary/90 text-white font-semibold inline-flex items-center gap-1 shadow-xs transition-all active:scale-95 disabled:opacity-60"
+                              className="pl-4 pr-3 py-1.5 text-xs rounded-md bg-primary hover:bg-primary/90 text-white font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 disabled:opacity-60 whitespace-nowrap shrink-0 min-w-[88px]"
                             >
-                              <Send className="w-3 h-3" />{" "}
-                              {s.invitationStatus === "pending" ? "Resend" : "Invite"}
+                              <Send className="w-3.5 h-3.5 shrink-0" />{" "}
+                              <span className="whitespace-nowrap">
+                                {s.invitationStatus === "pending" ? "Resend" : "Invite"}
+                              </span>
                             </button>
                           ) : (
                             <>
