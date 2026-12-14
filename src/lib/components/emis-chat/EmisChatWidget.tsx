@@ -11,7 +11,8 @@ import {
   SendIcon,
   TrashIcon,
 } from "./chat-widget-icons";
-import { findAnswer, findAnswerMatch } from "./emis-answer-engine";
+import { findAnswer, findAnswerMatch, personalize } from "./emis-answer-engine";
+import { useAssistantName } from "./use-assistant-name";
 import { askEmisAssistant } from "../../emis-assistant.functions";
 import {
   type AssistantChat,
@@ -84,6 +85,7 @@ function toConversation(chat: AssistantChat): Conversation {
 
 export function EmisChatWidget() {
   const askAssistant = useServerFn(askEmisAssistant);
+  const userName = useAssistantName();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"chat" | "history">("chat");
@@ -99,10 +101,33 @@ export function EmisChatWidget() {
 
   useEffect(() => setMounted(true), []);
 
+  // Greet the signed-in user by name, including in a thread created before sign-in.
+  useEffect(() => {
+    if (!userName) return;
+    setConversations((list) =>
+      list.map((conversation) => {
+        const first = conversation.messages[0];
+        if (
+          !first ||
+          first.role !== "assistant" ||
+          !/^Hello! I'm the EMIS Assistant/.test(first.text)
+        ) {
+          return conversation;
+        }
+        const text = `Hello, ${userName}! I'm the EMIS Assistant. Ask me anything about EMIS — requisitions, tasks, leave, attendance, reports or roles.`;
+        if (first.text === text) return conversation;
+        return {
+          ...conversation,
+          messages: [{ ...first, text }, ...conversation.messages.slice(1)],
+        };
+      }),
+    );
+  }, [userName]);
+
   // Paint the cached conversations immediately, then reconcile with Cloud.
   useEffect(() => {
     const saved = loadConversations();
-    const list = saved.length > 0 ? saved : [createConversation()];
+    const list = saved.length > 0 ? saved : [createConversation(userName)];
     setConversations(list);
     setActiveId(list[0]?.id ?? "");
     loadedRef.current = true;
@@ -225,18 +250,21 @@ export function EmisChatWidget() {
   const answer = async (convId: string, question: string, history: Turn[], spoken: boolean) => {
     const local = findAnswerMatch(question);
     if (local && local.score >= INSTANT_ANSWER_SCORE) {
-      appendMessage(convId, { id: newId(), role: "assistant", text: local.answer, ts: Date.now() });
-      if (spoken) speak(local.answer);
+      const instant = personalize(local.answer, userName);
+      appendMessage(convId, { id: newId(), role: "assistant", text: instant, ts: Date.now() });
+      if (spoken) speak(instant);
       return;
     }
     setTyping(true);
     try {
-      const result = await askAssistant({ data: { question, history } });
-      const reply = (result?.answer ?? "").trim() || findAnswer(question);
+      const result = await askAssistant({
+        data: { question, history, ...(userName ? { userName } : {}) },
+      });
+      const reply = personalize((result?.answer ?? "").trim(), userName) || findAnswer(question, userName);
       appendMessage(convId, { id: newId(), role: "assistant", text: reply, ts: Date.now() });
       if (spoken) speak(reply);
     } catch {
-      const fallback = findAnswer(question);
+      const fallback = findAnswer(question, userName);
       appendMessage(convId, {
         id: newId(),
         role: "assistant",
@@ -325,7 +353,7 @@ export function EmisChatWidget() {
   };
 
   const startNewChat = () => {
-    const fresh = createConversation();
+    const fresh = createConversation(userName);
     setConversations((prev) => [fresh, ...prev].slice(0, MAX_CONVERSATIONS));
     setActiveId(fresh.id);
     setView("chat");
@@ -345,7 +373,7 @@ export function EmisChatWidget() {
     const next = conversations.filter((c) => c.id !== id);
     void deleteAssistantChat({ data: { id } }).catch(() => {});
     if (next.length === 0) {
-      const fresh = createConversation();
+      const fresh = createConversation(userName);
       setConversations([fresh]);
       setActiveId(fresh.id);
       void createAssistantChat({ data: { id: fresh.id, title: fresh.title } }).catch(() => {});

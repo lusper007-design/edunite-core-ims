@@ -2,12 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { findAnswer } from "@/lib/components/emis-chat/emis-answer-engine";
+import { firstName } from "@/lib/components/emis-chat/chat-names";
 import { EMIS_ASSISTANT_SYSTEM_PROMPT } from "@/lib/emis-assistant-guide";
 
 type ChatTurn = { role: "user" | "assistant"; text: string };
 
 const InputSchema = z.object({
   question: z.string().min(1).max(2000),
+  userName: z.string().max(120).optional(),
   history: z
     .array(
       z.object({
@@ -18,6 +20,18 @@ const InputSchema = z.object({
     .max(12)
     .optional(),
 });
+
+/**
+ * The assistant speaks to the signed-in user by name and thanks them.
+ * The name is display data only — it never grants access to anything.
+ */
+function systemPromptFor(name?: string | null): string {
+  const who = firstName(name);
+  if (!who) {
+    return `${EMIS_ASSISTANT_SYSTEM_PROMPT}\n\nFinish every reply by thanking the user for using EMIS.`;
+  }
+  return `${EMIS_ASSISTANT_SYSTEM_PROMPT}\n\nYou are speaking with ${who}. Address them by their first name (${who}) at least once in every reply, and finish by thanking them for using EMIS.`;
+}
 
 type Provider = "openai" | "gemini" | "anthropic";
 
@@ -31,7 +45,12 @@ function resolveProvider(): { provider: Provider; key: string } | null {
   return null;
 }
 
-async function callOpenAi(key: string, turns: ChatTurn[], question: string): Promise<string> {
+async function callOpenAi(
+  key: string,
+  turns: ChatTurn[],
+  question: string,
+  system: string,
+): Promise<string> {
   const model = process.env["OPENAI_MODEL"] ?? "gpt-4o-mini";
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -44,7 +63,7 @@ async function callOpenAi(key: string, turns: ChatTurn[], question: string): Pro
       temperature: 0.3,
       max_tokens: 700,
       messages: [
-        { role: "system", content: EMIS_ASSISTANT_SYSTEM_PROMPT },
+        { role: "system", content: system },
         ...turns.map((t) => ({ role: t.role, content: t.text })),
         { role: "user", content: question },
       ],
@@ -65,7 +84,12 @@ const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-
 // Remember the model that answered last so later questions skip the probing.
 let cachedModel: string | null = null;
 
-async function callGemini(key: string, turns: ChatTurn[], question: string): Promise<string> {
+async function callGemini(
+  key: string,
+  turns: ChatTurn[],
+  question: string,
+  system: string,
+): Promise<string> {
   const configured = process.env["GEMINI_MODEL"];
   const models = configured
     ? [configured, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== configured)]
@@ -81,7 +105,7 @@ async function callGemini(key: string, turns: ChatTurn[], question: string): Pro
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: EMIS_ASSISTANT_SYSTEM_PROMPT }] },
+          systemInstruction: { parts: [{ text: system }] },
           contents: [
             ...turns.map((t) => ({
               role: t.role === "assistant" ? "model" : "user",
@@ -114,7 +138,12 @@ async function callGemini(key: string, turns: ChatTurn[], question: string): Pro
   throw new Error(lastError || "Gemini request failed");
 }
 
-async function callAnthropic(key: string, turns: ChatTurn[], question: string): Promise<string> {
+async function callAnthropic(
+  key: string,
+  turns: ChatTurn[],
+  question: string,
+  system: string,
+): Promise<string> {
   const model = process.env["ANTHROPIC_MODEL"] ?? "claude-3-5-haiku-latest";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -127,7 +156,7 @@ async function callAnthropic(key: string, turns: ChatTurn[], question: string): 
       model,
       max_tokens: 700,
       temperature: 0.3,
-      system: EMIS_ASSISTANT_SYSTEM_PROMPT,
+      system,
       messages: [
         ...turns.map((t) => ({ role: t.role, content: t.text })),
         { role: "user", content: question },
@@ -151,12 +180,14 @@ export const askEmisAssistant = createServerFn({ method: "POST" })
   .validator((data) => InputSchema.parse(data))
   .handler(async ({ data }) => {
     const question = data.question.trim();
+    const userName = firstName(data.userName);
+    const system = systemPromptFor(userName);
     const turns = (data.history ?? []).slice(-8);
     const resolved = resolveProvider();
 
     if (!resolved) {
       return {
-        answer: findAnswer(question),
+        answer: findAnswer(question, userName),
         configured: false,
         source: "guide" as const,
       };
@@ -165,10 +196,10 @@ export const askEmisAssistant = createServerFn({ method: "POST" })
     try {
       const answer =
         resolved.provider === "openai"
-          ? await callOpenAi(resolved.key, turns, question)
+          ? await callOpenAi(resolved.key, turns, question, system)
           : resolved.provider === "gemini"
-            ? await callGemini(resolved.key, turns, question)
-            : await callAnthropic(resolved.key, turns, question);
+            ? await callGemini(resolved.key, turns, question, system)
+            : await callAnthropic(resolved.key, turns, question, system);
 
       const trimmed = answer.trim();
       if (trimmed) {
@@ -182,7 +213,7 @@ export const askEmisAssistant = createServerFn({ method: "POST" })
     }
 
     return {
-      answer: findAnswer(question),
+      answer: findAnswer(question, userName),
       configured: true,
       source: "guide" as const,
     };

@@ -4,6 +4,8 @@
  * record data: it is the visitor's own chat history only.
  */
 
+import { firstName } from "./chat-names";
+
 export type ChatRole = "user" | "assistant";
 
 export type ChatMessage = {
@@ -45,18 +47,22 @@ export function newChatId(): string {
   });
 }
 
-export function welcomeText(): string {
-  return "Hi! I'm EMIS, your Edunite2Serve assistant. Ask me about requisitions, invoices, reports, tasks, attendance, leave, roles or any dashboard — or tap the microphone and speak your question.";
+export function welcomeText(name?: string | null): string {
+  const who = firstName(name);
+  if (!who) {
+    return "Hi! I'm EMIS, your Edunite2Serve assistant. Ask me about requisitions, invoices, reports, tasks, attendance, leave, roles or any dashboard — or tap the microphone and speak your question.";
+  }
+  return `Hello ${who}, I'm EMIS, your Edunite2Serve assistant. Thank you for using the system. Ask me about requisitions, invoices, reports, tasks, attendance, leave, roles or any dashboard — or tap the microphone and speak your question.`;
 }
 
-export function createConversation(): Conversation {
+export function createConversation(name?: string | null): Conversation {
   const now = Date.now();
   return {
     id: newChatId(),
     title: "New chat",
     createdAt: now,
     updatedAt: now,
-    messages: [{ id: WELCOME_MESSAGE_ID, role: "assistant", text: welcomeText(), ts: now }],
+    messages: [{ id: WELCOME_MESSAGE_ID, role: "assistant", text: welcomeText(name), ts: now }],
   };
 }
 
