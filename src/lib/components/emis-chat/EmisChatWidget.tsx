@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { chatWidgetCopy } from "../../chat-widget-copy";
 import { chatWidgetStyles } from "./chat-widget-styles";
 import {
   ChatIcon,
@@ -84,8 +84,8 @@ function toConversation(chat: AssistantChat): Conversation {
 
 export function EmisChatWidget() {
   const askAssistant = useServerFn(askEmisAssistant);
+  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-  const [showTeaser, setShowTeaser] = useState(true);
   const [view, setView] = useState<"chat" | "history">("chat");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState("");
@@ -96,6 +96,8 @@ export function EmisChatWidget() {
   const loadedRef = useRef(false);
   const threadRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => setMounted(true), []);
 
   // Paint the cached conversations immediately, then reconcile with Cloud.
   useEffect(() => {
@@ -277,7 +279,7 @@ export function EmisChatWidget() {
     };
     const Recognition = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
     if (!Recognition) {
-      setNote("Voice input isn't available in this browser. Please type your question instead.");
+      setNote("Voice input isn't available in this browser. Please type instead.");
       return;
     }
     const recognition = new Recognition();
@@ -300,8 +302,8 @@ export function EmisChatWidget() {
       setListening(false);
       setNote(
         event?.error === "not-allowed" || event?.error === "service-not-allowed"
-          ? "Microphone access is blocked. Allow it in your browser settings and try again."
-          : "I couldn't hear that clearly. Please try again or type your question.",
+          ? "Microphone access is blocked. Allow it in your browser settings."
+          : "I couldn't hear that clearly. Please try again.",
       );
     };
     recognition.onend = () => {
@@ -318,7 +320,7 @@ export function EmisChatWidget() {
     } catch {
       recognitionRef.current = null;
       setListening(false);
-      setNote("Voice input couldn't start. Please type your question.");
+      setNote("Voice input couldn't start. Please type instead.");
     }
   };
 
@@ -353,28 +355,35 @@ export function EmisChatWidget() {
     if (id === active?.id) setActiveId(next[0]?.id ?? "");
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div className="emis-chat-root">
       <style>{chatWidgetStyles}</style>
       {open ? (
-        <section className="emis-chat-panel" aria-label={chatWidgetCopy.panelTitle}>
-          <header className="emis-chat-head">
-            <div className="emis-chat-head-text">
-              <p className="emis-chat-title">
-                {view === "history" ? "Chat history" : chatWidgetCopy.panelTitle}
-              </p>
-              <p className="emis-chat-sub">
-                {view === "history"
-                  ? `${conversations.length} saved conversation${conversations.length === 1 ? "" : "s"}`
-                  : chatWidgetCopy.panelSubtitle}
-              </p>
+        <section className="emis-chat-panel" aria-label="EMIS Assistant">
+          <header className="emis-chat-header">
+            <div className="emis-chat-header-info">
+              <span className="emis-chat-avatar">
+                <ChatIcon width={18} height={18} />
+              </span>
+              <div>
+                <p className="emis-chat-title">
+                  {view === "history" ? "Chat history" : "EMIS Assistant"}
+                </p>
+                <p className="emis-chat-sub">
+                  {view === "history"
+                    ? `${conversations.length} saved`
+                    : "Ask about any EMIS screen"}
+                </p>
+              </div>
             </div>
             <div className="emis-chat-head-actions">
               <button
                 type="button"
                 className="emis-chat-icon-btn"
                 onClick={startNewChat}
-                aria-label="Start a new chat"
+                aria-label="New chat"
                 title="New chat"
               >
                 <PlusIcon />
@@ -390,9 +399,10 @@ export function EmisChatWidget() {
               </button>
               <button
                 type="button"
-                className="emis-chat-close"
+                className="emis-chat-icon-btn"
                 onClick={() => setOpen(false)}
-                aria-label={chatWidgetCopy.closeLabel}
+                aria-label="Close chat"
+                title="Close"
               >
                 <CloseIcon />
               </button>
@@ -441,28 +451,35 @@ export function EmisChatWidget() {
             <>
               <div className="emis-chat-thread" ref={threadRef}>
                 {messages.map((message) => (
-                  <div key={message.id} className="emis-chat-msg" data-role={message.role}>
-                    <div className="emis-chat-bubble">{message.text}</div>
+                  <div
+                    key={message.id}
+                    className={`emis-chat-msg ${message.role === "user" ? "out" : "in"}`}
+                  >
+                    <div className="emis-chat-bubble">
+                      <p className="emis-chat-bubble-text">{message.text}</p>
+                    </div>
                   </div>
                 ))}
                 {typing && (
-                  <div className="emis-chat-msg" data-role="assistant">
-                    <div className="emis-chat-bubble emis-chat-typing">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
+                  <div className="emis-chat-typing">
+                    <span />
+                    <span />
+                    <span />
                   </div>
                 )}
               </div>
 
               {!hasUserMessage && (
                 <div className="emis-chat-quick">
-                  {chatWidgetCopy.quickReplies.map((question) => (
+                  {[
+                    "How do I submit a requisition?",
+                    "Where are my tasks?",
+                    "How does leave work?",
+                  ].map((question) => (
                     <button
                       key={question}
                       type="button"
-                      className="emis-chat-quick-btn"
+                      className="emis-chat-quick-chip"
                       onClick={() => send(question)}
                     >
                       {question}
@@ -471,7 +488,7 @@ export function EmisChatWidget() {
                 </div>
               )}
 
-              {note && <p className="emis-chat-note">{note}</p>}
+              {note && <p className="emis-chat-status">{note}</p>}
 
               <form
                 className="emis-chat-composer"
@@ -480,71 +497,54 @@ export function EmisChatWidget() {
                   send(text);
                 }}
               >
-                <button
-                  type="button"
-                  className="emis-chat-mic"
-                  data-on={listening}
-                  onClick={startListening}
-                  aria-label={listening ? "Stop voice input" : "Ask by voice"}
-                  title={listening ? "Listening… tap to stop" : "Ask by voice"}
-                >
-                  <MicIcon />
-                </button>
-                <textarea
-                  className="emis-chat-input"
-                  rows={1}
-                  value={text}
-                  placeholder={
-                    listening ? "Listening… speak your question" : chatWidgetCopy.placeholder
-                  }
-                  onChange={(event) => setText(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      send(text);
-                    }
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="emis-chat-send"
-                  aria-label={chatWidgetCopy.sendLabel}
-                  disabled={!text.trim() || typing}
-                >
-                  <SendIcon />
-                </button>
+                <div className="emis-chat-composer-row">
+                  <button
+                    type="button"
+                    className="emis-chat-mic"
+                    data-on={listening}
+                    onClick={startListening}
+                    aria-label={listening ? "Stop voice input" : "Ask by voice"}
+                    title={listening ? "Listening… tap to stop" : "Ask by voice"}
+                  >
+                    <MicIcon />
+                  </button>
+                  <textarea
+                    className="emis-chat-input"
+                    rows={1}
+                    value={text}
+                    placeholder={listening ? "Listening…" : "Ask a question…"}
+                    onChange={(event) => setText(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        send(text);
+                      }
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="emis-chat-send"
+                    aria-label="Send"
+                    disabled={!text.trim() || typing}
+                  >
+                    <SendIcon />
+                  </button>
+                </div>
               </form>
-              <p className="emis-chat-disclaimer">{chatWidgetCopy.disclaimer}</p>
             </>
           )}
         </section>
       ) : (
-        <>
-          {showTeaser && (
-            <button
-              type="button"
-              className="emis-chat-teaser"
-              onClick={() => {
-                setOpen(true);
-                setShowTeaser(false);
-              }}
-            >
-              {chatWidgetCopy.teaser}
-            </button>
-          )}
-          <button
-            type="button"
-            className="emis-chat-launcher"
-            aria-label={chatWidgetCopy.launcherLabel}
-            onClick={() => {
-              setOpen(true);
-              setShowTeaser(false);
-            }}
-          >
-            <ChatIcon />
-          </button>
-        </>
+        <button
+          type="button"
+          className="emis-chat-launcher"
+          aria-label="Open EMIS Assistant"
+          onClick={() => setOpen(true)}
+        >
+          <ChatIcon />
+        </button>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
