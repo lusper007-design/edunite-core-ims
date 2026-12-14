@@ -165,12 +165,17 @@ export function ExecutiveFinanceRequisitions() {
     req: FinanceRequisition,
     mode: "approve" | "reject" | "return",
     comment: string,
-  ) => {
+    signature?: { image: string; name: string; title: string },
+  ): Promise<boolean> => {
     setErr(null);
     setMsg(null);
     if (mode !== "approve" && !comment.trim()) {
       setErr("Provide decision comments for a rejection or return.");
-      return;
+      return false;
+    }
+    if (mode === "approve" && !signature?.image) {
+      setErr("Sign the document before approving it.");
+      return false;
     }
     setBusy(true);
     try {
@@ -198,6 +203,15 @@ export function ExecutiveFinanceRequisitions() {
             comment.trim() || `Requisition ${decision.toLowerCase()} by the Executive Director.`,
         }),
       };
+      // The approval signature is stored on the document itself, so it stays
+      // attached as the requisition moves to Finance and the requesting Lead.
+      if (mode === "approve" && signature?.image) {
+        patch["signature_image"] = signature.image;
+        patch["signature_name"] = signature.name.trim() || null;
+        patch["signature_title"] = signature.title.trim() || null;
+        patch["signature_provider"] = "emis";
+        patch["signed_at"] = nowIso;
+      }
       const { error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .update(patch)
@@ -218,11 +232,17 @@ export function ExecutiveFinanceRequisitions() {
         }.`,
       );
 
-      setMsg(`Requisition ${req.reference} ${decision.toLowerCase()}.`);
+      setMsg(
+        mode === "approve"
+          ? `Requisition ${req.reference} approved and signed.`
+          : `Requisition ${req.reference} ${decision.toLowerCase()}.`,
+      );
       setOpenReq(null);
       await load();
+      return true;
     } catch (e: any) {
       setErr(e?.message ?? "Could not record the decision.");
+      return false;
     } finally {
       setBusy(false);
     }

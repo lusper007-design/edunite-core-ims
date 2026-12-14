@@ -64,6 +64,7 @@ export function ExecutiveRequest({
 }) {
   const signature = useSignatureDraft();
   const [signErr, setSignErr] = useState<string | null>(null);
+  const [signNote, setSignNote] = useState<string | null>(null);
   const [decisionComment, setDecisionComment] = useState("");
   const [invoiceInstructions, setInvoiceInstructions] = useState("");
   const [invoiceFeedback, setInvoiceFeedback] = useState("");
@@ -228,15 +229,12 @@ export function ExecutiveRequest({
             <SignatureAction
               type="finance_requisition"
               id={req.id}
-              hashParts={[
-                req.reference,
-                req.title,
-                req.amount != null ? String(req.amount) : null,
-              ]}
+              hashParts={[req.reference, req.title, req.amount != null ? String(req.amount) : null]}
               label="Sign approved requisition"
-              onSigned={() => setMsg("Signature recorded on the document.")}
+              onSigned={() => setSignNote("Signature recorded on the document.")}
             />
           )}
+          {signNote && <p className="text-xs text-emerald-700 dark:text-emerald-300">{signNote}</p>}
           <Field label="Instructions to CFO (optional)">
             <textarea
               className={`${inputCls} min-h-[70px] resize-none`}

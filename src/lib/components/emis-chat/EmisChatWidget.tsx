@@ -260,7 +260,8 @@ export function EmisChatWidget() {
       const result = await askAssistant({
         data: { question, history, ...(userName ? { userName } : {}) },
       });
-      const reply = personalize((result?.answer ?? "").trim(), userName) || findAnswer(question, userName);
+      const reply =
+        personalize((result?.answer ?? "").trim(), userName) || findAnswer(question, userName);
       appendMessage(convId, { id: newId(), role: "assistant", text: reply, ts: Date.now() });
       if (spoken) speak(reply);
     } catch {

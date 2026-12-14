@@ -159,9 +159,7 @@ export function SignatureBlock({
 }) {
   if (!record || !isSigned(record)) {
     if (!showUnsigned) return null;
-    return (
-      <p className={`text-xs text-muted-foreground ${className}`}>Not signed.</p>
-    );
+    return <p className={`text-xs text-muted-foreground ${className}`}>Not signed.</p>;
   }
   return (
     <div
