@@ -5427,6 +5427,7 @@ export type Database = {
       }
       meal_data_forms: {
         Row: {
+          assigned_collector_ids: string[]
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -5440,6 +5441,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          assigned_collector_ids?: string[]
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -5452,6 +5454,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_collector_ids?: string[]
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -7632,6 +7635,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      emis_executive_task_exclusions: { Args: never; Returns: string[] }
       emis_current_staff_id: {
         Args: Record<PropertyKey, never>
         Returns: string

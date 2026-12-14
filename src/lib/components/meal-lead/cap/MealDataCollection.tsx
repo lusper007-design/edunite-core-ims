@@ -1,3 +1,4 @@
+import { useTaskRecipients } from "../../useTaskRecipients";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Send, Plus, Trash2, ClipboardList } from "lucide-react";
@@ -26,6 +27,7 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
   const [questions, setQuestions] = useState<MealFormQuestion[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [staffChoices, setStaffChoices] = useState<{ staff_id: string; full_name: string }[]>([]);
+  const eligible = useTaskRecipients();
   const [assignedIds, setAssignedIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
     void (async () => {
       const { data: staff, error } = await supabase
         .from("emis_staff")
-        .select("staff_id,full_name")
+        .select("staff_id,full_name,position")
         .eq("status", "active")
         .order("full_name");
       if (active && !error) setStaffChoices(staff ?? []);
@@ -114,6 +116,10 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
                 )
               ) {
                 toast.error("Complete the form title, questions and answer choices.");
+                return;
+              }
+              if (assignedIds.some((id) => !eligible({ staff_id: id }))) {
+                toast.error("Review the selected collectors before saving.");
                 return;
               }
               const result = await insertRow("meal_data_forms", {
@@ -243,7 +249,7 @@ export function MealDataCollection({ data, after }: { data: MealProgrammeData; a
                 Leave empty to permit authorized MEAL staff.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-40 overflow-y-auto">
-                {staffChoices.map((staff) => (
+                {staffChoices.filter(eligible).map((staff) => (
                   <label key={staff.staff_id} className="flex gap-2 text-xs items-center">
                     <input
                       type="checkbox"

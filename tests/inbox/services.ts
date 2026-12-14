@@ -52,6 +52,36 @@ function from(table) {
       get(_, key) {
         if (key === "then")
           return (ok, fail) => {
+            if (location.search.includes("mealQA") && table === "emis_staff" && !single)
+              return ok({
+                data: [
+                  { staff_id: "Sam", full_name: "Field Collector", position: "Collector" },
+                  {
+                    staff_id: "Eden",
+                    full_name: "Executive Reviewer",
+                    position: "Executive Director",
+                  },
+                ],
+              });
+            if (location.search.includes("mealQA") && table === "meal_data_forms")
+              return ok({ data: JSON.parse(sessionStorage.getItem("forms") || "[]"), error: null });
+            if (location.search.includes("mealQA") && table === "emis_departments")
+              return ok({ data: [{ code: "MEAL", name: "MEAL" }] });
+            if (location.search.includes("mealQA") && table === "emis_executive_reports")
+              return ok({
+                data: [
+                  {
+                    id: "one",
+                    author: { full_name: "Mia" },
+                    title: "Annual report " + "Long".repeat(20),
+                    department_code: "MEAL",
+                    created_at: "2026-12-14",
+                    status: "submitted",
+                    period_label: "January through December 2026",
+                    executive_summary: "Complete narrative",
+                  },
+                ],
+              });
             if (table === "emis_notifications") return call("bell", args).then(ok, fail);
             if (new URLSearchParams(location.search).has("taskQA")) {
               if (table === "emis_staff_tasks")
@@ -158,6 +188,11 @@ function from(table) {
             return ok({ data: single ? null : [], error: null, count: 0 });
           };
         return (a, b) => {
+          if (table === "meal_data_forms" && key === "insert")
+            sessionStorage.setItem(
+              "forms",
+              JSON.stringify([{ ...a, id: "form1", created_at: new Date().toISOString() }]),
+            );
           if (key === "maybeSingle" || key === "single") single = true;
           if (["insert", "delete", "upsert", "update"].includes(key)) args.write = true;
           if (table === "emis_staff_tasks") {

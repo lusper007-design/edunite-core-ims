@@ -91,15 +91,16 @@ export function MEALCustomizer() {
   const isMEALStaff =
     currentUser.role === "system_admin" ||
     currentUser.role === "coo" ||
-    currentUser.role === "executive_director" ||
+    String(currentUser.role) === "meal_lead" ||
     currentUser.mealDesignation === "lead" ||
     currentUser.mealDesignation === "monitor" ||
     currentUser.mealDesignation === "collector" ||
     currentUser.mealDesignation === "reviewer";
 
-  const draftForms = state.hrForms.filter((f) => f.status === "Draft");
-  const publishedForms = state.hrForms.filter((f) => f.status === "Published");
-  const closedForms = state.hrForms.filter((f) => f.status === "Closed");
+  const mealForms = state.hrForms.filter((f) => f.module === "meal");
+  const draftForms = mealForms.filter((f) => f.status === "Draft");
+  const publishedForms = mealForms.filter((f) => f.status === "Published");
+  const closedForms = mealForms.filter((f) => f.status === "Closed");
 
   const formEditorForm = useCallback(
     (form?: HRForm) => ({
@@ -197,6 +198,7 @@ export function MEALCustomizer() {
 
   const saveDraft = () => {
     if (!editor.title.trim()) {
+      document.getElementById("meal-form-title")?.focus();
       toast.error("Please give your form a title.");
       return;
     }
@@ -206,6 +208,7 @@ export function MEALCustomizer() {
     }
     if (editMode === "new" || editMode === null) {
       createHRForm({
+        module: "meal",
         title: editor.title,
         description: editor.description,
         questions: editor.questions,
@@ -235,7 +238,7 @@ export function MEALCustomizer() {
   };
 
   const startEditForm = (formId: string) => {
-    const form = state.hrForms.find((f) => f.id === formId);
+    const form = mealForms.find((f) => f.id === formId);
     if (!form || form.status !== "Draft") return;
     setEditMode("edit");
     setEditFormId(formId);
@@ -272,12 +275,33 @@ export function MEALCustomizer() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Question builder */}
           <div className="lg:col-span-8 space-y-4">
+            <SectionCard title="Form details" bodyClassName="space-y-3">
+              <label className="block text-sm font-medium">
+                Form title *
+                <input
+                  id="meal-form-title"
+                  autoFocus
+                  required
+                  className="block w-full rounded-lg border bg-background p-3 mt-1"
+                  value={editor.title}
+                  onChange={(e) => setEditor({ ...editor, title: e.target.value })}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Description
+                <textarea
+                  className="block w-full rounded-lg border bg-background p-3 mt-1"
+                  value={editor.description}
+                  onChange={(e) => setEditor({ ...editor, description: e.target.value })}
+                />
+              </label>
+            </SectionCard>
             <SectionCard
               title="Questions"
               description={`Add and arrange form questions (${editor.questions.length})`}
               icon={List}
               actions={
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {INPUT_TYPES.map((t) => {
                     const Icon = QUESTION_TYPE_ICONS[t];
                     return (
@@ -532,9 +556,9 @@ export function MEALCustomizer() {
   /* Render: Form Management Dashboard                                  */
   /* ------------------------------------------------------------------ */
 
-  const allResponses = state.hrFormResponses.sort((a, b) =>
-    b.submittedAt.localeCompare(a.submittedAt),
-  );
+  const allResponses = state.hrFormResponses
+    .filter((r) => mealForms.some((f) => f.id === r.formId))
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 
   return (
     <div className="space-y-5">
@@ -708,7 +732,7 @@ export function MEALCustomizer() {
                 <div className="flex items-center gap-2">
                   <PrimaryButton
                     onClick={() => {
-                      const form = state.hrForms.find((f) => f.id === viewFormId!);
+                      const form = mealForms.find((f) => f.id === viewFormId!);
                       if (form) {
                         const resp = responsesForForm(form.id);
                         const csv = [
@@ -748,7 +772,7 @@ export function MEALCustomizer() {
 
               <SectionCard title="Form Responses" icon={MessageCircle} bodyClassName="space-y-3">
                 {(() => {
-                  const form = state.hrForms.find((f) => f.id === viewFormId!);
+                  const form = mealForms.find((f) => f.id === viewFormId!);
                   const responses = responsesForForm(viewFormId);
                   if (!form) return <EmptyState message="Form not found." />;
                   if (responses.length === 0) {
@@ -821,7 +845,7 @@ export function MEALCustomizer() {
                 <SectionCard title="Response Details" icon={Eye} bodyClassName="space-y-4">
                   {(() => {
                     const response = state.hrFormResponses.find((r) => r.id === viewResponseId);
-                    const formForResp = state.hrForms.find((f) => f.id === viewFormId!);
+                    const formForResp = mealForms.find((f) => f.id === viewFormId!);
                     if (!response || !formForResp) return null;
                     return (
                       <div className="space-y-3">
@@ -892,7 +916,7 @@ export function MEALCustomizer() {
                       </thead>
                       <tbody className="divide-y divide-border">
                         {allResponses.map((r) => {
-                          const form = state.hrForms.find((f) => f.id === r.formId);
+                          const form = mealForms.find((f) => f.id === r.formId);
                           return (
                             <tr key={r.id} className="hover:bg-muted/30 group">
                               <td className="p-3">

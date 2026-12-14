@@ -379,7 +379,7 @@ export function InfoCallout({
 }) {
   const bg: Record<StatusTone, string> = {
     neutral: "bg-muted/40 border-border",
-    info: "bg-[color-mix(in_oklab,var(--brand-cyan)_8%,white)] border-[color-mix(in_oklab,var(--brand-cyan)_30%,white)]",
+    info: "bg-[color-mix(in_oklab,var(--brand-cyan)_8%,white)] border-[color-mix(in_oklab,var(--brand-cyan)_30%,white)] dark:bg-sky-950 dark:border-sky-800",
     review: "bg-primary/5 border-primary/20",
     pending: "bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800",
     positive: "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800",

@@ -100,8 +100,28 @@ export function ReportTable({
   showPeriod?: boolean | undefined;
 }) {
   return (
-    <div className="border border-border rounded-2xl bg-card overflow-hidden">
-      <table className="w-full text-sm">
+    <div className="border border-border rounded-2xl bg-card overflow-x-auto [overflow-wrap:anywhere]">
+      <div className="divide-y divide-border md:hidden">
+        {reports.map((r) => (
+          <button
+            type="button"
+            key={r.id}
+            onClick={() => onOpenReport?.(r.id)}
+            className="grid w-full min-w-0 gap-1.5 p-4 text-left text-sm hover:bg-muted/50"
+          >
+            <span className="font-semibold text-base">{r.title}</span>
+            <span>
+              {r.author_name ?? r.author_email ?? "Unknown reporter"} · {r.department_code}
+            </span>
+            {showPeriod && r.period_label && <span>Period · {r.period_label}</span>}
+            <span className="flex flex-wrap items-center gap-2 justify-between text-muted-foreground">
+              {fmtDate(r.created_at)}
+              <StatusBadge status={r.status} />
+            </span>
+          </button>
+        ))}
+      </div>
+      <table className="hidden md:table w-full min-w-[48rem] table-fixed text-sm">
         <thead className="bg-muted/50 text-muted-foreground">
           <tr>
             <th className="text-left font-semibold px-4 py-3">Report</th>

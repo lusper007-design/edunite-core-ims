@@ -127,6 +127,7 @@ function readUrlRoute(): { app: string | null; section: StaffTab | null } {
 function execSectionFromTab(tab: string): Section {
   const map: Record<string, Section> = {
     "exec-overview": "overview",
+    "exec-approvals": "approvals",
     "exec-leads": "leads",
     "exec-lead-reports": "lead-reports",
     "exec-pending-reviews": "pending-reviews",
@@ -483,15 +484,17 @@ function ShellWithAuth() {
               )}
             {showTeamActions && (
               <TeamActions
+                canCreate={!isExecLead}
                 open={({ mode, id }) => setActiveTab("inbox-" + mode + (id ? ":" + id : ""))}
               />
             )}
             {inInbox && (
               <ConnectedInbox
+                canCreate={!isExecLead}
                 key={effectiveTab}
                 focus={{
                   mode: effectiveTab.startsWith("inbox-chat") ? "chat" : "reports",
-                  ...(inboxId ? { id: inboxId } : {}),
+                  ...(inboxId && !(isExecLead && inboxId === "new") ? { id: inboxId } : {}),
                 }}
               />
             )}
@@ -549,6 +552,7 @@ function ShellWithAuth() {
                   onSectionChange={(sec) => {
                     const map: Record<string, string> = {
                       overview: "exec-overview",
+                      approvals: "exec-approvals",
                       leads: "exec-leads",
                       "lead-reports": "exec-lead-reports",
                       "pending-reviews": "exec-pending-reviews",

@@ -1,3 +1,4 @@
+import { useTaskRecipients } from "../useTaskRecipients";
 /**
  * AssignTaskModal — VLC Lead assigns a new task to a VLC staff member.
  */
@@ -10,7 +11,7 @@ import { taskRecipient } from "../../task-write";
 import { COLUMNS, type VlcStaff, type ProgressionStage } from "./types";
 
 export function AssignTaskModal({
-  staff,
+  staff: team,
   onClose,
   onSaved,
 }: {
@@ -18,6 +19,7 @@ export function AssignTaskModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const staff = team.filter(useTaskRecipients());
   const { currentUser } = useIMS();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

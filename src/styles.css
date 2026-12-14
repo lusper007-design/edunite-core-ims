@@ -768,3 +768,23 @@ body:has([aria-label="Task and comments"][role="dialog"])
   [data-sonner-toaster][data-y-position="top"] {
   top: calc(4rem + env(safe-area-inset-top, 0px));
 }
+
+.dark .meal-workspace {
+  color-scheme: dark;
+}
+.dark .meal-workspace :is(input, select, option, textarea) {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.dark .meal-workspace :is(.text-primary, .text-emerald-600, .text-green-600) {
+  color: #5eead4;
+}
+.dark .meal-workspace :is(.text-blue-600, .text-indigo-600) {
+  color: #93c5fd;
+}
+.dark .meal-workspace .text-amber-600 {
+  color: #fcd34d;
+}
+.dark .meal-workspace .text-purple-600 {
+  color: #d8b4fe;
+}

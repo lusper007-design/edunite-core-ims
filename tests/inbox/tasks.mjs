@@ -89,6 +89,34 @@ try {
   const progress = read("20261213133000_task_progress_alerts.sql");
   await admin(progress);
   await admin(progress);
+  await admin(
+    "create table meal_data_forms(id uuid primary key default gen_random_uuid());create table emis_cross_dept_requests(status text constraint emis_cross_dept_requests_status_check check(status in ('Submitted','Approved by Executive Director')));",
+  );
+  await admin("create table if not exists emis_executive_decisions(assigned_to_staff_id text);");
+  const repair = read("20261214093000_executive_meal.sql");
+  await admin(repair);
+  await admin(repair);
+  await admin(
+    "insert into emis_cross_dept_requests values ('Approved by Executive Director');update emis_cross_dept_requests set status='Invoice Requested';update emis_cross_dept_requests set status='Invoice Submitted';update emis_cross_dept_requests set status='Invoice Received';insert into meal_data_forms(assigned_collector_ids) values(array['Sam']);",
+  );
+  assert.deepEqual(
+    (await db.query("select assigned_collector_ids from meal_data_forms")).rows[0]
+      .assigned_collector_ids,
+    ["Sam"],
+  );
+  await assert.rejects(admin("insert into emis_cross_dept_requests values ('invalid')"), {
+    code: "23514",
+  });
+  await assert.rejects(assign("Eden", "Eden", "ADMIN"), /non-executive assignee/);
+  await assert.rejects(
+    admin("update emis_staff_tasks set assigned_to_staff_id='Eden' where title='Test'"),
+    /non-executive assignee/,
+  );
+  await assert.rejects(
+    admin("insert into emis_executive_decisions(assigned_to_staff_id) values('Eden')"),
+    /non-executive assignee/,
+  );
+  console.log("PASS invoice transitions, collector IDs, executive task guard and migration replay");
   const cleanup = read("20261213160000_comment_notification_undo.sql");
   await admin(cleanup);
   await admin(cleanup);

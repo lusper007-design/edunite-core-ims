@@ -62,12 +62,22 @@ export function MEALModule() {
     createMealLearning,
     reviewMealLearning,
     createMealReport,
+    submitMealReport,
     approveMealReport,
     publishMealReport,
   } = useIMS();
 
   const [activeTab, setActiveTab] = useState<MEALTab>("overview");
 
+  const [editing, setEditing] = useState<MealPlan | null>(null);
+  const [showReport, setShowReport] = useState(false);
+  const plans = state.mealPlans.filter((p) => p.status === "Approved" || p.status === "Active");
+  const openPlan = (plan: MealPlan | null) => {
+    setEditing(plan);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>("#meal-plan input")?.focus(),
+    );
+  };
   const isMEALLead =
     currentUser.role === "system_admin" ||
     (currentUser.role as string) === "meal_lead" ||
@@ -122,7 +132,7 @@ export function MEALModule() {
   const pendingReports = state.mealReports.filter((r) => r.status === "Draft").length;
 
   const inputCls =
-    "w-full text-xs p-2 rounded border border-input bg-background focus:ring-1 focus:ring-ring focus:outline-none";
+    "w-full min-w-0 text-sm min-h-11 p-2 rounded border border-input bg-background focus:ring-1 focus:ring-ring focus:outline-none";
 
   /* ------------------------------------------------------------------ */
   /* Overview                                                           */
@@ -151,8 +161,8 @@ export function MEALModule() {
             tone="neutral"
           />
           <StatCard
-            label="Active Plans"
-            value={state.mealPlans.filter((p) => p.status === "Active").length}
+            label="Plans ready for monitoring"
+            value={plans.length}
             hint="Approved and active"
             icon={Target}
             tone="positive"
@@ -367,7 +377,7 @@ export function MEALModule() {
           isMEALLead && (
             <PrimaryButton
               onClick={() => {
-                // Open create plan modal - inline form below
+                openPlan(null);
               }}
               icon={<Send className="w-3 h-3" />}
             >
@@ -456,10 +466,7 @@ export function MEALModule() {
                 )}
                 <div className="flex gap-2 pt-2 border-t border-border">
                   {canEdit && (
-                    <SecondaryButton
-                      size="sm"
-                      onClick={() => toast.error("Edit plan - use inline form")}
-                    >
+                    <SecondaryButton size="sm" onClick={() => openPlan(plan)}>
                       Edit
                     </SecondaryButton>
                   )}
@@ -493,8 +500,14 @@ export function MEALModule() {
       </SectionCard>
 
       {isMEALLead && (
-        <SectionCard title="Create MEAL Plan" icon={Send} bodyClassName="space-y-4">
+        <SectionCard
+          title={editing ? "Edit MEAL Plan" : "Create MEAL Plan"}
+          icon={Send}
+          bodyClassName="space-y-4"
+        >
           <form
+            id="meal-plan"
+            key={editing?.id ?? "new"}
             onSubmit={(e) => {
               e.preventDefault();
               const formData = new FormData(e.target as HTMLFormElement);
@@ -505,11 +518,25 @@ export function MEALModule() {
               const periodStart = formData.get("periodStart") as string;
               const periodEnd = formData.get("periodEnd") as string;
 
-              if (!title || !departmentId || !periodStart || !periodEnd) {
+              if (!title.trim() || !departmentId || !periodStart || !periodEnd) {
                 toast.error("Please fill in all required fields.");
                 return;
               }
 
+              if (periodEnd < periodStart)
+                return void toast.error("End date must follow the start date.");
+              if (editing) {
+                updateMealPlan(editing.id, {
+                  title,
+                  description,
+                  departmentId,
+                  programOrGrantId,
+                  periodStart,
+                  periodEnd,
+                });
+                setEditing(null);
+                return;
+              }
               createMealPlan({
                 title,
                 description,
@@ -519,18 +546,37 @@ export function MEALModule() {
                 periodEnd,
                 indicators: [],
               });
-              toast.success(`MEAL plan "${title}" created.`);
+              e.currentTarget.reset();
             }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
           >
             <Field label="Plan Title" required>
-              <input name="title" type="text" className={inputCls} required />
+              <input
+                name="title"
+                defaultValue={editing?.title ?? ""}
+                type="text"
+                className={inputCls}
+                required
+              />
             </Field>
             <Field label="Description">
-              <input name="description" type="text" className={inputCls} />
+              <input
+                name="description"
+                defaultValue={editing?.description ?? ""}
+                type="text"
+                className={inputCls}
+              />
             </Field>
             <Field label="Department" required>
-              <select name="departmentId" className={inputCls} required>
+              <select
+                name="departmentId"
+                defaultValue={editing?.departmentId ?? ""}
+                className={inputCls}
+                required
+              >
+                {!state.departments.length && currentUser.departmentId && (
+                  <option value={currentUser.departmentId}>{currentUser.departmentId}</option>
+                )}
                 {state.departments.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -541,20 +587,33 @@ export function MEALModule() {
             <Field label="Program / Grant ID (optional)">
               <input
                 name="programOrGrantId"
+                defaultValue={editing?.programOrGrantId ?? ""}
                 type="text"
                 className={inputCls}
                 placeholder="e.g. GRT-2025-001"
               />
             </Field>
             <Field label="Period Start" required>
-              <input name="periodStart" type="date" className={inputCls} required />
+              <input
+                name="periodStart"
+                defaultValue={editing?.periodStart ?? ""}
+                type="date"
+                className={inputCls}
+                required
+              />
             </Field>
             <Field label="Period End" required>
-              <input name="periodEnd" type="date" className={inputCls} required />
+              <input
+                name="periodEnd"
+                defaultValue={editing?.periodEnd ?? ""}
+                type="date"
+                className={inputCls}
+                required
+              />
             </Field>
             <div className="sm:col-span-3 lg:col-span-3">
               <PrimaryButton type="submit" className="w-full sm:w-auto">
-                <Send className="w-3.5 h-3.5" /> Create Plan
+                <Send className="w-3.5 h-3.5" /> {editing ? "Save changes" : "Create Plan"}
               </PrimaryButton>
             </div>
           </form>
@@ -573,9 +632,12 @@ export function MEALModule() {
         description="Collect activity data, track indicators, and validate submitted information."
         icon={BarChart3}
         actions={
-          isMEALCollector && (
+          isMEALCollector &&
+          plans.length > 0 && (
             <PrimaryButton
-              onClick={() => toast.error("New monitoring record - use inline form")}
+              onClick={() =>
+                document.querySelector<HTMLSelectElement>('select[name="planId"]')?.focus()
+              }
               icon={<Send className="w-3 h-3" />}
             >
               New Record
@@ -682,7 +744,18 @@ export function MEALModule() {
         )}
       </SectionCard>
 
-      {isMEALCollector && (
+      {isMEALCollector && plans.length === 0 && (
+        <SectionCard title="No approved plans yet">
+          <p className="mb-3 text-sm">
+            Monitoring uses approved and active plans.{" "}
+            {isMEALLead
+              ? "Create, submit and approve a plan in Planning to start recording activities."
+              : "Ask the MEAL lead to approve a plan."}
+          </p>
+          <SecondaryButton onClick={() => setActiveTab("planning")}>View planning</SecondaryButton>
+        </SectionCard>
+      )}
+      {isMEALCollector && plans.length > 0 && (
         <SectionCard title="Create Monitoring Record" icon={Send} bodyClassName="space-y-4">
           <form
             onSubmit={(e) => {
@@ -697,7 +770,7 @@ export function MEALModule() {
               const dataSource = formData.get("dataSource") as string;
               const notes = formData.get("notes") as string;
 
-              const plan = state.mealPlans.find((p) => p.id === planId);
+              const plan = plans.find((p) => p.id === planId);
               if (!plan) {
                 toast.error("Please select a valid MEAL plan.");
                 return;
@@ -722,13 +795,11 @@ export function MEALModule() {
             <Field label="MEAL Plan" required>
               <select name="planId" className={inputCls} required>
                 <option value="">Select a plan</option>
-                {state.mealPlans
-                  .filter((p) => p.status === "Approved" || p.status === "Active")
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.reference} - {p.title}
-                    </option>
-                  ))}
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.reference} - {p.title}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="Activity Name" required>
@@ -936,16 +1007,81 @@ export function MEALModule() {
         icon={FileText}
         actions={
           isMEALLead && (
-            <PrimaryButton
-              onClick={() => toast.error("New report - use inline form")}
-              icon={<Send className="w-3 h-3" />}
-            >
+            <PrimaryButton onClick={() => setShowReport(true)} icon={<Send className="w-3 h-3" />}>
               New Report
             </PrimaryButton>
           )
         }
       />
 
+      {showReport && isMEALLead && (
+        <SectionCard title="Create report">
+          <form
+            className="grid gap-4 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const field = (name: string) => String(fd.get(name) ?? "").trim();
+              const title = field("reportTitle"),
+                summary = field("summary"),
+                periodStart = field("periodStart"),
+                periodEnd = field("periodEnd");
+              if (!title || !summary) return void toast.error("Enter a title and summary.");
+              if (periodEnd < periodStart)
+                return void toast.error("End date must follow the start date.");
+              createMealReport({
+                title,
+                summary,
+                periodStart,
+                periodEnd,
+                reportType: field("reportType") as MealReport["reportType"],
+                dataSources: fd.getAll("sources").map(String),
+              });
+              setShowReport(false);
+            }}
+          >
+            <Field label="Report title" required>
+              <input autoFocus name="reportTitle" className={inputCls} required />
+            </Field>
+            <Field label="Report type">
+              <select name="reportType" className={inputCls}>
+                {["Activity", "Indicator", "Evaluation", "Learning", "Quarterly", "Annual"].map(
+                  (t) => (
+                    <option key={t}>{t}</option>
+                  ),
+                )}
+              </select>
+            </Field>
+            <Field label="Start date" required>
+              <input type="date" name="periodStart" required className={inputCls} />
+            </Field>
+            <Field label="End date" required>
+              <input type="date" name="periodEnd" required className={inputCls} />
+            </Field>
+            {plans.length > 0 && (
+              <fieldset className="sm:col-span-2 space-y-2 text-sm">
+                <legend>Related plans</legend>
+                {plans.map((p) => (
+                  <label key={p.id} className="block">
+                    <input type="checkbox" name="sources" value={p.reference} /> {p.title}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <div className="sm:col-span-2">
+              <Field label="Summary" required>
+                <textarea className={inputCls} rows={5} required name="summary" />
+              </Field>
+            </div>
+            <div className="flex gap-2 flex-wrap sm:col-span-2">
+              <PrimaryButton type="submit">Save draft</PrimaryButton>
+              <SecondaryButton type="button" onClick={() => setShowReport(false)}>
+                Cancel
+              </SecondaryButton>
+            </div>
+          </form>
+        </SectionCard>
+      )}
       <SectionCard
         title="MEAL Reports"
         description={`Reports generated from verified MEAL data (${state.mealReports.length})`}
@@ -984,10 +1120,10 @@ export function MEALModule() {
                     <span className="text-foreground font-medium">{report.dataSources.length}</span>
                   </div>
                 </div>
-                <div className="text-[11px] text-muted-foreground">{report.summary}</div>
+                <div className="text-sm whitespace-pre-wrap break-words">{report.summary}</div>
                 <div className="flex gap-2 pt-2 border-t border-border">
                   {report.status === "Draft" && isMEALLead && (
-                    <SecondaryButton size="sm" onClick={() => toast.error("Submit report")}>
+                    <SecondaryButton size="sm" onClick={() => submitMealReport(report.id)}>
                       Submit
                     </SecondaryButton>
                   )}
@@ -1025,9 +1161,9 @@ export function MEALModule() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="meal-workspace text-foreground space-y-5">
       <PageHeader
-        title="MEAL â€” Monitoring, Evaluation, Accountability & Learning"
+        title="MEAL — Monitoring, Evaluation, Accountability & Learning"
         description="MEAL department dashboard: planning, monitoring, evaluation, learning, and reporting."
         icon={Target}
         actions={

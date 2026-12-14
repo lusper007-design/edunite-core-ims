@@ -770,7 +770,13 @@ function Thread({
     </div>
   );
 }
-export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus }) {
+export function ConnectedInbox({
+  focus = { mode: "reports" },
+  canCreate = true,
+}: {
+  focus?: Focus;
+  canCreate?: boolean;
+}) {
   const [mode, setMode] = useState(focus.mode);
   const [insights, showInsights] = useState(false);
   const [selected, select] = useState(focus.id ?? "");
@@ -896,7 +902,7 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
         >
           <RefreshCw className="size-4" />
         </button>
-        {!chat && (
+        {!chat && canCreate && (
           <button className={button} onClick={() => select("new")}>
             <Plus className="size-4" />
             New report
@@ -1153,7 +1159,13 @@ export function ConnectedInbox({ focus = { mode: "reports" } }: { focus?: Focus 
   );
 }
 
-export function TeamActions({ open }: { open: (to: Focus) => void }) {
+export function TeamActions({
+  open,
+  canCreate = true,
+}: {
+  open: (to: Focus) => void;
+  canCreate?: boolean;
+}) {
   const [counts, setCounts] = useState<number[]>([]);
   const load = useCallback(async () => {
     try {
@@ -1165,31 +1177,37 @@ export function TeamActions({ open }: { open: (to: Focus) => void }) {
   }, []);
   useRefresh(load, 60000);
   return (
-    <div className="emis-actions grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
+    <div
+      className={`emis-actions grid grid-cols-2 gap-2 sm:gap-4 ${canCreate ? "sm:grid-cols-3" : ""}`}
+    >
       {(
         [
           ["Reports", "Awaiting action", InboxIcon, "reports", "bg-sky-100 text-sky-800"],
           ["Messages", "Unread", MessagesSquare, "chat", "bg-teal-100 text-teal-800"],
           ["New report", "Choose a recipient", Plus, "reports", "bg-white/15 text-white"],
         ] as const
-      ).map(([title, desc, Icon, mode, tone], i) => (
-        <button
-          key={title}
-          onClick={() => open(i === 2 ? { mode, id: "new" } : { mode })}
-          className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left sm:gap-3 sm:p-4 ${i === 2 ? "col-span-2 sm:col-span-1 border-transparent bg-teal-800 text-white hover:bg-teal-900" : "bg-card hover:border-primary"}`}
-        >
-          <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
-            <Icon className="size-5" />
-          </span>
-          <span className="min-w-0">
-            <strong className="block text-sm">{title}</strong>
-            <span className={`block text-xs ${i === 2 ? "text-teal-50" : "text-muted-foreground"}`}>
-              {i === 2 ? desc : counts[i] !== undefined ? desc + " · " + counts[i] : ""}
+      )
+        .slice(0, canCreate ? 3 : 2)
+        .map(([title, desc, Icon, mode, tone], i) => (
+          <button
+            key={title}
+            onClick={() => open(i === 2 ? { mode, id: "new" } : { mode })}
+            className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left sm:gap-3 sm:p-4 ${i === 2 ? "col-span-2 sm:col-span-1 border-transparent bg-teal-800 text-white hover:bg-teal-900" : "bg-card hover:border-primary"}`}
+          >
+            <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
+              <Icon className="size-5" />
             </span>
-          </span>
-          <ArrowRight className="ml-auto hidden size-4 opacity-70 sm:block" />
-        </button>
-      ))}
+            <span className="min-w-0">
+              <strong className="block text-sm">{title}</strong>
+              <span
+                className={`block text-xs ${i === 2 ? "text-teal-50" : "text-muted-foreground"}`}
+              >
+                {i === 2 ? desc : counts[i] !== undefined ? desc + " · " + counts[i] : ""}
+              </span>
+            </span>
+            <ArrowRight className="ml-auto hidden size-4 opacity-70 sm:block" />
+          </button>
+        ))}
     </div>
   );
 }

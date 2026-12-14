@@ -149,7 +149,7 @@ export function ReportDetail({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 [overflow-wrap:anywhere]">
       <BackButton onBack={onBack} />
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-lg font-bold text-foreground">{report.title}</h2>
@@ -160,7 +160,7 @@ export function ReportDetail({
         <div className="lg:col-span-2 space-y-4">
           <div className="border border-border rounded-2xl bg-card p-5 space-y-4">
             <DetailField label="Reference" value={report.reference} />
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-2 gap-4">
               <DetailField label="Submitting Lead" value={report.author_name} />
               <DetailField label="Department" value={report.department_code} />
               <DetailField label="Reporting Period" value={report.period_label} />
@@ -198,7 +198,7 @@ export function ReportDetail({
                     ) : (
                       <Download className="w-4 h-4" />
                     )}{" "}
-                    <span className="truncate">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       {att.name || att.filename || `Attachment ${i + 1}`}
                     </span>
                   </button>

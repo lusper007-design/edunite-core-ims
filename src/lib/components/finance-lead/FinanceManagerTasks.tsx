@@ -1,3 +1,4 @@
+import { useTaskRecipients } from "../useTaskRecipients";
 import { DeleteComment } from "../TaskCommentActions";
 import { taskRecipient, taskError } from "@/lib/task-write";
 /**
@@ -59,7 +60,7 @@ export function FinanceManagerTasks({
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const managers = data.financeManagers;
+  const managers = data.financeManagers.filter(useTaskRecipients());
 
   const filtered = useMemo(() => {
     return data.tasks.filter((t) => {

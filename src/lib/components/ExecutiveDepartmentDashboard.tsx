@@ -1,3 +1,5 @@
+import { useTaskRecipients } from "./useTaskRecipients";
+import { ExecutiveApprovalInbox } from "./exec-lead/ExecutiveApprovalInbox";
 import { useTaskSync } from "@/lib/use-task-sync";
 /**
  * ExecutiveDepartmentDashboard — Executive Director Dashboard.
@@ -175,9 +177,9 @@ export function ExecutiveDepartmentDashboard({
   // configured as a department's lead_staff_id. The Executive Director can
   // assign tasks to and review reports from any Lead across the organisation.
   // Each Lead is pooled with three attributes: Name, Email, and position.
-  const leadStaff = useMemo(
-    () => staff.filter((s) => (s.position || "").toLowerCase().includes("lead")),
-    [staff],
+  const eligible = useTaskRecipients();
+  const leadStaff = staff.filter(
+    (s) => eligible(s) && (s.position || "").toLowerCase().includes("lead"),
   );
   const openTasks = useMemo(
     () => tasks.filter((t) => t.progression === "todo" || t.progression === "in_progress"),
@@ -275,9 +277,10 @@ export function ExecutiveDepartmentDashboard({
         <TaskAssignment tasks={tasks} leadStaff={leadStaff} onAssigned={refresh} />
       )}
       {section === "overdue-tasks" && <OverdueTasks tasks={overdueTasks} staff={staff} />}
+      {section === "approvals" && <ExecutiveApprovalInbox />}
       {section === "finance-requisitions" && <ExecutiveFinanceRequisitions />}
       {section === "performance" && <OrganisationalPerformanceOverview onNavigate={setSection} />}
-      {section === "decisions" && <ExecutiveDecisions leadStaff={staff} />}
+      {section === "decisions" && <ExecutiveDecisions leadStaff={staff.filter(eligible)} />}
       {section === "report-detail" && (
         <ReportDetail
           reportId={reportId}

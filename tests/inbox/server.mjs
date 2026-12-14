@@ -46,7 +46,8 @@ export async function start(port = 0, taskFixture) {
  }))
  module.exports={
  getEmisDepartmentsFn:empty,getOrgRolesFn:empty,
- getSuperAdminOverviewFn:async()=>({ok:true,staff:roster(),stats:{departments:[],recentAuditEvents:[],accountsAwaitingConfig:0,activeAccounts:18,departmentsCount:0,failedInvitations:0,missingDashboardAssignments:0,pendingInvitations:0,securityWarnings:0,suspendedAccounts:0,totalAuditEvents:0,totalRolesCount:12,totalRosterStaff:18,twoFactorEnrolledCount:0}}),getSuperAdminStaffListFn:async()=>({ok:true,staff:roster()}),getSecurityAuditLogsFn:empty,getEmisAccessGrantsFn:empty,listEmisRecords:empty,
+ getSuperAdminOverviewFn:async()=>({ok:true,staff:roster(),stats:{departments:[],recentAuditEvents:[],accountsAwaitingConfig:0,activeAccounts:18,departmentsCount:0,failedInvitations:0,missingDashboardAssignments:0,pendingInvitations:0,securityWarnings:0,suspendedAccounts:0,totalAuditEvents:0,totalRolesCount:12,totalRosterStaff:18,twoFactorEnrolledCount:0}}),getSuperAdminStaffListFn:async()=>({ok:true,staff:roster()}),getSecurityAuditLogsFn:empty,getEmisAccessGrantsFn:empty,listEmisRecords:async({data})=>JSON.parse(sessionStorage.getItem(staffId+data.recordType)||"[]"),
+ saveEmisRecord:async({data})=>{const key=staffId+data.recordType;const rows=JSON.parse(sessionStorage.getItem(key)||"[]");const row={...data,id:data.id||crypto.randomUUID()};sessionStorage.setItem(key,JSON.stringify([...rows.filter(r=>r.id!==row.id),row]));return row},
  getFieldTrainerContext:async()=>({staffId,staffName:staffId,coordinator:{staffId:"Noel",name:"Noel"},isNationalCoordinator:staffId==="Noel",trainers:[]})
  }`,
             loader: "js",

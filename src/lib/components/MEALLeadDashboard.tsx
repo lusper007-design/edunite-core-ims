@@ -100,7 +100,7 @@ export function MEALLeadDashboard({ activeSection, onSectionChange }: MEALLeadDa
   const nav = (v: MealViewId) => setView(v);
 
   return (
-    <div className="space-y-5">
+    <div className="meal-workspace text-foreground space-y-5">
       {view === "overview" && <MealLeadOverview data={data} onNavigate={nav} />}
       {view === "data" && (
         <MealDataCollection data={data} onRefresh={refresh} refreshing={refreshing} />

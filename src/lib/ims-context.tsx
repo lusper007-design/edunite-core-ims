@@ -187,6 +187,7 @@ interface IMSContextType extends IMSOrgActions, IMSAdminActions {
       "id" | "reference" | "generatedBy" | "generatedByName" | "generatedAt" | "status"
     >,
   ) => void;
+  submitMealReport: (id: string) => void;
   approveMealReport: (reportId: string) => void;
   publishMealReport: (reportId: string) => void;
 }
@@ -203,6 +204,7 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
   const [sessionUser, setSessionUser] = useState<UserAccount | null>(null);
   const currentUser = sessionUser ?? GUEST_USER;
 
+  const pendingWrites = useRef(new Map<string, Promise<void>>());
   const hydratedForUserRef = useRef<string | null>(null);
   const dbIdByItemKeyRef = useRef<Map<string, string>>(new Map());
   const lastSyncedJsonRef = useRef<Map<string, string>>(new Map());
@@ -251,6 +253,7 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
         const evaluations: MealEvaluationRecord[] = [];
         const learnings: MealLearningRecord[] = [];
         const reports: MealReport[] = [];
+        const forms: HRForm[] = [];
 
         for (const r of mealRows as any[]) {
           const payload = (r.payload ?? {}) as Record<string, any>;
@@ -266,7 +269,8 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
           };
           dbIdByItemKeyRef.current.set(`W06:${id}`, r.id);
           lastSyncedJsonRef.current.set(`W06:${id}`, JSON.stringify(item));
-          if (kind === "plan") plans.push(item as MealPlan);
+          if (kind === "form") forms.push({ ...item, module: "meal" } as HRForm);
+          else if (kind === "plan") plans.push(item as MealPlan);
           else if (kind === "monitoring") monitoring.push(item as MealMonitoringRecord);
           else if (kind === "evaluation") evaluations.push(item as MealEvaluationRecord);
           else if (kind === "learning") learnings.push(item as MealLearningRecord);
@@ -309,11 +313,12 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
         setState((prev) => ({
           ...prev,
           ...(hydratedFin.length > 0 ? { financialRequests: hydratedFin } : {}),
-          ...(plans.length > 0 ? { mealPlans: plans } : {}),
-          ...(monitoring.length > 0 ? { mealMonitoringRecords: monitoring } : {}),
+          hrForms: [...prev.hrForms.filter((f) => f.module !== "meal"), ...forms],
+          mealPlans: plans,
+          mealMonitoringRecords: monitoring,
           ...(evaluations.length > 0 ? { mealEvaluationRecords: evaluations } : {}),
           ...(learnings.length > 0 ? { mealLearningRecords: learnings } : {}),
-          ...(reports.length > 0 ? { mealReports: reports } : {}),
+          mealReports: reports,
           ...(dbDepts.length > 0 ? { departments: dbDepts } : {}),
           ...(dbUsers.length > 0 ? { users: dbUsers } : {}),
         }));
@@ -342,26 +347,39 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
         const serialized = JSON.stringify(item);
         if (lastSyncedJsonRef.current.get(key) === serialized) continue;
         lastSyncedJsonRef.current.set(key, serialized);
-        const existingDbId = dbIdByItemKeyRef.current.get(key);
-        const payload = mealKind ? { ...item, __mealKind: mealKind } : { ...item };
-        void saveEmisRecord({
-          data: {
-            ...(existingDbId ? { id: existingDbId } : {}),
-            recordType,
-            reference: item.reference,
-            status: item.status,
-            payload: payload as any,
-            ...(currentUser.employeeId ? { createdByStaffId: currentUser.employeeId } : {}),
-            ...(currentUser.name ? { createdByName: currentUser.name } : {}),
-          },
-        })
-          .then((saved: any) => {
-            if (saved?.id) dbIdByItemKeyRef.current.set(key, saved.id);
+        // Serialize successive saves so a quick submit updates the new draft.
+        const write = async () => {
+          if (hydratedForUserRef.current !== uid) return;
+          const existingDbId = dbIdByItemKeyRef.current.get(key);
+          const payload = mealKind ? { ...item, __mealKind: mealKind } : { ...item };
+          await saveEmisRecord({
+            data: {
+              ...(existingDbId ? { id: existingDbId } : {}),
+              recordType,
+              reference: item.reference,
+              status: item.status,
+              payload: payload as any,
+              ...(currentUser.employeeId ? { createdByStaffId: currentUser.employeeId } : {}),
+              ...(currentUser.name ? { createdByName: currentUser.name } : {}),
+            },
           })
-          .catch(() => {
-            // Allow retry on next state update if transient network failure occurs
-            lastSyncedJsonRef.current.delete(key);
-          });
+            .then((saved: any) => {
+              if (saved?.id) dbIdByItemKeyRef.current.set(key, saved.id);
+            })
+            .catch(() => {
+              // Allow retry on next state update if transient network failure occurs
+              if (lastSyncedJsonRef.current.get(key) === serialized) {
+                lastSyncedJsonRef.current.delete(key);
+                toast.error("Changes could not be saved. Check your connection and try again.");
+              }
+            });
+        };
+        const previous = pendingWrites.current.get(key);
+        const next = previous ? previous.then(write) : write();
+        pendingWrites.current.set(key, next);
+        void next.finally(() => {
+          if (pendingWrites.current.get(key) === next) pendingWrites.current.delete(key);
+        });
       }
     };
 
@@ -370,6 +388,11 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
     syncBatch("W06", state.mealMonitoringRecords as any[], "monitoring");
     syncBatch("W06", state.mealEvaluationRecords as any[], "evaluation");
     syncBatch("W06", state.mealLearningRecords as any[], "learning");
+    syncBatch(
+      "W06",
+      state.hrForms.filter((f) => f.module === "meal"),
+      "form",
+    );
     syncBatch("W06", state.mealReports as any[], "report");
   }, [
     sessionUser?.id,
@@ -380,6 +403,7 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
     state.mealMonitoringRecords,
     state.mealEvaluationRecords,
     state.mealLearningRecords,
+    state.hrForms,
     state.mealReports,
   ]);
 
@@ -899,7 +923,7 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
     >,
   ) => {
     const now = new Date().toISOString().replace("T", " ").substring(0, 16);
-    const ref = `E2S-HRF-2025-${Math.floor(1000 + Math.random() * 9000)}`;
+    const ref = `E2S-${data.module === "meal" ? "MEAL" : "HRF"}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const newForm: HRForm = {
       ...data,
       id: `hrf-${Date.now()}`,
@@ -1569,6 +1593,24 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
     toast.success(`MEAL report "${newReport.title}" created as draft.`);
   };
 
+  const submitMealReport = (id: string) => {
+    const report = state.mealReports.find((r) => r.id === id && r.status === "Draft");
+    if (!report) return;
+    const audit = createAuditLog(
+      currentUser,
+      "MEAL_REPORT_SUBMITTED",
+      "MEAL_REPORTS",
+      report.reference,
+      "Submitted " + report.title,
+    );
+    setState((prev) => ({
+      ...prev,
+      mealReports: prev.mealReports.map((r) =>
+        r.id === id && r.status === "Draft" ? { ...r, status: "Submitted" as const } : r,
+      ),
+      auditLogs: [audit, ...prev.auditLogs],
+    }));
+  };
   const approveMealReport = (reportId: string) => {
     const report = state.mealReports.find((r) => r.id === reportId);
     if (!report) return;
@@ -1753,6 +1795,7 @@ export function IMSProvider({ children }: { children: React.ReactNode }) {
         createMealLearning,
         reviewMealLearning,
         createMealReport,
+        submitMealReport,
         approveMealReport,
         publishMealReport,
         recordPaymentOutcome,
