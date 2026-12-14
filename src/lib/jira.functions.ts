@@ -13,9 +13,13 @@ export interface JiraSettingsView {
   defaultProjectKey: string;
   defaultIssueType: string;
   syncEnabled: boolean;
+  inboundEnabled: boolean;
   statusMap: Record<string, string>;
   lastTestedAt: string | null;
   lastTestMessage: string | null;
+  webhookLastEventAt: string | null;
+  webhookLastStatus: string | null;
+  webhookLastMessage: string | null;
 }
 
 export interface JiraMappingView {
@@ -56,9 +60,13 @@ export const getJiraSettings = createServerFn({ method: "GET" })
       defaultProjectKey: String(row["default_project_key"] ?? ""),
       defaultIssueType: String(row["default_issue_type"] ?? "Task"),
       syncEnabled: row["sync_enabled"] === true,
+      inboundEnabled: row["inbound_enabled"] === true,
       statusMap: (row["status_map"] ?? {}) as Record<string, string>,
       lastTestedAt: (row["last_tested_at"] as string | null) ?? null,
       lastTestMessage: (row["last_test_message"] as string | null) ?? null,
+      webhookLastEventAt: (row["webhook_last_event_at"] as string | null) ?? null,
+      webhookLastStatus: (row["webhook_last_status"] as string | null) ?? null,
+      webhookLastMessage: (row["webhook_last_message"] as string | null) ?? null,
     };
 
     const mappings: JiraMappingView[] = ((maps ?? []) as Array<Record<string, unknown>>).map(
@@ -89,6 +97,7 @@ const settingsSchema = z.object({
   defaultProjectKey: z.string().trim().max(50),
   defaultIssueType: z.string().trim().max(50),
   syncEnabled: z.boolean(),
+  inboundEnabled: z.boolean(),
   statusMap: z.record(z.string(), z.string()).optional(),
 });
 
@@ -103,6 +112,7 @@ export const saveJiraSettings = createServerFn({ method: "POST" })
       default_project_key: data.defaultProjectKey,
       default_issue_type: data.defaultIssueType || "Task",
       sync_enabled: data.syncEnabled,
+      inbound_enabled: data.inboundEnabled,
       updated_at: new Date().toISOString(),
     };
     if (data.statusMap) patch["status_map"] = data.statusMap;

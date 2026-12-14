@@ -1,11 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Json } from "@/integrations/supabase/types";
-import {
-  applyInboundPatch,
-  buildInboundPatch,
-  reverseStatusMap,
-} from "@/lib/jira/inbound.server";
+import { applyInboundPatch, buildInboundPatch, reverseStatusMap } from "@/lib/jira/inbound.server";
 
 /**
  * Jira Cloud webhook receiver.
