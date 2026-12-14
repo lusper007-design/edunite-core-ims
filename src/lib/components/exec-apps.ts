@@ -43,6 +43,18 @@ export const EXEC_APPS: LauncherModule[] = [
     tile: "bg-[#008A65] text-white hover:bg-[#007555]",
   },
   {
+    id: "exec-approvals",
+    label: "Leave approvals",
+    icon: ClipboardCheck,
+    tile: "bg-teal-700 text-white",
+  },
+  {
+    id: "exec-finance-requisitions",
+    label: "Finance reviews",
+    icon: ClipboardCheck,
+    tile: "bg-indigo-700 text-white",
+  },
+  {
     id: "exec-leads",
     label: "Department Leads",
     icon: Users,

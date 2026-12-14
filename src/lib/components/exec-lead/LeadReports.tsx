@@ -59,8 +59,8 @@ export function ReviewedReports({
       {reports.length === 0 ? (
         <EmptyState text="No reports have been reviewed yet." />
       ) : (
-        <div className="border border-border rounded-2xl bg-card overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="border border-border rounded-2xl bg-card overflow-x-auto">
+          <table className="w-full min-w-[48rem] text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
                 <th className="text-left font-semibold px-4 py-3">Report</th>

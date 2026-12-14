@@ -332,11 +332,25 @@ export const resolveMyRole = createServerFn({ method: "GET" })
     // state. Super Admins keep their elevated role; everyone else uses the
     // dashboard_key assigned to their staff record (defaulting to "employee").
     const dashboardKey = staff?.dashboard_key ?? "employee";
+    // A verified executive assignment takes precedence over a stale staff landing page.
+    const executiveAssignment =
+      !isSuperAdmin && ["employee", "staff-dashboard", "staff"].includes(dashboardKey)
+        ? await admin
+            .from("emis_staff_role_assignments")
+            .select("role_code")
+            .eq("staff_id", binding.staff_id)
+            .eq("is_active", true)
+            .in("role_code", ["executive_director", "executive_lead"])
+            .limit(1)
+            .maybeSingle()
+        : null;
     const assignedRole = isSuperAdmin
       ? "system_admin"
-      : ["system_admin", "super_admin", "platform_admin", "super-admin"].includes(dashboardKey)
-        ? "employee"
-        : dashboardKey;
+      : executiveAssignment?.data
+        ? "executive_director"
+        : ["system_admin", "super_admin", "platform_admin", "super-admin"].includes(dashboardKey)
+          ? "employee"
+          : dashboardKey;
 
     return {
       role: assignedRole,

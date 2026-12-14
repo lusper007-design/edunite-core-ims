@@ -1,3 +1,4 @@
+import { isExecutiveRole } from "./launcher-modules";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,6 +31,7 @@ export function defaultTabForRole(
     case "superadmin":
     case "platform_admin":
       return "super-admin";
+    case "executive_lead":
     case "executive_director":
     case "executive-dashboard":
     case "exec-overview":
@@ -214,7 +216,13 @@ export function AuthSync({ onResolved }: { onResolved?: (tab: string, role: User
         return;
       }
 
-      const effectiveRole = (isSuperAdmin ? "system_admin" : (dbRole ?? "employee")) as UserRole;
+      const effectiveRole = (
+        isSuperAdmin
+          ? "system_admin"
+          : dbRole && dbRole !== "board" && isExecutiveRole(dbRole)
+            ? "executive_director"
+            : (dbRole ?? "employee")
+      ) as UserRole;
       const metaName =
         typeof authUser.user_metadata?.["full_name"] === "string"
           ? authUser.user_metadata["full_name"].trim()
@@ -305,8 +313,6 @@ export function AuthSync({ onResolved }: { onResolved?: (tab: string, role: User
         const d = (roleRes?.departmentId || "").toLowerCase();
         if (p.includes("super admin") || p.includes("system admin")) {
           routeHint = "system_admin";
-        } else if (p.includes("executive director") || p.includes("executive") || d === "ed") {
-          routeHint = "executive_director";
         } else if (p.includes("vlc lead") || (p.includes("lead") && d.endsWith("vlc"))) {
           routeHint = "vlc_lead";
         } else if (p.includes("hr lead") || p.includes("human resources lead")) {
@@ -326,7 +332,7 @@ export function AuthSync({ onResolved }: { onResolved?: (tab: string, role: User
         }
       }
 
-      const tab = defaultTabForRole(routeHint);
+      const tab = isExecutiveRole(effectiveRole) ? "exec-overview" : defaultTabForRole(routeHint);
       setResolved(tab);
       onResolved?.(tab, effectiveRole);
     }

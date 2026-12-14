@@ -1,3 +1,4 @@
+import { useTaskRecipients } from "./useTaskRecipients";
 /**
  * LeadInbox — Shared inbox component for Department Leads.
  *
@@ -336,6 +337,7 @@ function ExrReviewCard({
   const [review, setReview] = useState<"accept" | "return" | null>(null);
   const [showActionForm, setShowActionForm] = useState(false);
   const [actionDesc, setActionDesc] = useState("");
+  const eligible = useTaskRecipients();
   const [actionAssignee, setActionAssignee] = useState(report.author_staff_id);
   const [actionDue, setActionDue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -359,6 +361,7 @@ function ExrReviewCard({
   };
 
   const handleAssignAction = async () => {
+    if (!eligible({ staff_id: actionAssignee })) return setErr("Select a team member.");
     if (!actionDesc.trim()) {
       setErr("Action description is required.");
       return;
@@ -469,14 +472,24 @@ function ExrReviewCard({
                           value={actionAssignee}
                           onChange={(e) => setActionAssignee(e.target.value)}
                         >
-                          <option value={report.author_staff_id}>
-                            {report.author_name ?? "Report Author"}
-                          </option>
-                          {reporters.map((r) => (
-                            <option key={r.reporter_staff_id} value={r.reporter_staff_id}>
-                              {r.full_name} — {r.position}
+                          {eligible({ staff_id: report.author_staff_id }) ? (
+                            <option value={report.author_staff_id}>
+                              {report.author_name ?? "Report Author"}
                             </option>
-                          ))}
+                          ) : (
+                            <option value={report.author_staff_id} disabled>
+                              Select a team member
+                            </option>
+                          )}
+                          {reporters
+                            .filter((r) =>
+                              eligible({ staff_id: r.reporter_staff_id, position: r.position }),
+                            )
+                            .map((r) => (
+                              <option key={r.reporter_staff_id} value={r.reporter_staff_id}>
+                                {r.full_name} — {r.position}
+                              </option>
+                            ))}
                         </select>
                       </div>
                       <div className="space-y-1">

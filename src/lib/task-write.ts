@@ -15,6 +15,7 @@ export function taskError(error: unknown) {
   const code = error && typeof error === "object" && "code" in error ? error.code : "";
   const message =
     error && typeof error === "object" && "message" in error ? String(error.message) : "";
+  if (message.includes("non-executive assignee")) return message;
   if (
     code === "42501" ||
     code === "PGRST116" ||

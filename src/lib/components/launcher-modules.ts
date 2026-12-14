@@ -170,7 +170,13 @@ export function isSuperAdminRole(role: UserRole): boolean {
 
 export function isExecutiveRole(role: UserRole): boolean {
   const r = role as string;
-  return r === "executive_director" || r === "board" || r === "executive-dashboard";
+  return (
+    r === "executive_lead" ||
+    r === "exec-overview" ||
+    r === "executive_director" ||
+    r === "board" ||
+    r === "executive-dashboard"
+  );
 }
 
 export function isHRRole(role: UserRole): boolean {
@@ -227,6 +233,10 @@ export function canAccessTab(
   if (/^inbox-(chat|reports)(:.+)?$/.test(tab)) return r !== "partner" && r !== "auditor";
   const isSuperAdmin = isSuperAdminRole(role);
   const isExec = isExecutiveRole(role);
+  if (isExec)
+    return (
+      tab.startsWith("exec-") || ["executive-dashboard", "notifications", "policies"].includes(tab)
+    );
   const isHR = isHRRole(role);
   const isFinance = isFinanceUser(role, financeDesignation);
   const isVlcLead = r === "vlc_lead" || r === "vlc_overview";
@@ -482,6 +492,7 @@ export function resolveLauncherModules(
   const isSuperAdmin = isSuperAdminRole(role);
   const isVlcLead = (role as string) === "vlc_lead" || (role as string) === "vlc_overview";
 
+  if (isExecRole) return EXEC_APPS;
   if (isHRContext) {
     return HR_APPS;
   }
@@ -515,10 +526,6 @@ export function resolveLauncherModules(
   const isRftContext = activeTab === "rft-overview" || activeTab.startsWith("rft-");
   if (isRftContext && ((role as string) === "regional_field_trainer" || isSuperAdmin)) {
     return RFT_APPS;
-  }
-
-  if (isExecRole) {
-    return EXEC_APPS;
   }
 
   return visibleModules(role, mealDesignation, financeDesignation);

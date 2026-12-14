@@ -11,6 +11,7 @@ export type Section =
   | "reviewed-reports"
   | "tasks"
   | "overdue-tasks"
+  | "approvals"
   | "finance-requisitions"
   | "decisions"
   | "performance"

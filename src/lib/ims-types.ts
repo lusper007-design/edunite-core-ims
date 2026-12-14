@@ -694,6 +694,7 @@ export interface HRFormQuestion {
 }
 
 export interface HRForm {
+  module?: "meal";
   id: string;
   reference: string;
   title: string;
