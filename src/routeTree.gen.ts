@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as ApiBootstrapSuperadminRouteImport } from './routes/api/bootstrap-superadmin'
+import { Route as ApiGeminiModelsRouteImport } from './routes/api/gemini-models'
 import { Route as ApiHealthCheckRouteImport } from './routes/api/health-check'
 import { Route as ApiImsRemindersRouteImport } from './routes/api/ims-reminders'
 import { Route as ApiJiraWebhookRouteImport } from './routes/api/jira-webhook'
@@ -49,6 +50,11 @@ const ApiBootstrapSuperadminRoute = ApiBootstrapSuperadminRouteImport.update({
   path: '/api/bootstrap-superadmin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGeminiModelsRoute = ApiGeminiModelsRouteImport.update({
+  id: '/api/gemini-models',
+  path: '/api/gemini-models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthCheckRoute = ApiHealthCheckRouteImport.update({
   id: '/api/health-check',
   path: '/api/health-check',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/app': typeof AuthenticatedAppRoute
   '/api/bootstrap-superadmin': typeof ApiBootstrapSuperadminRoute
+  '/api/gemini-models': typeof ApiGeminiModelsRoute
   '/api/health-check': typeof ApiHealthCheckRoute
   '/api/ims-reminders': typeof ApiImsRemindersRoute
   '/api/jira-webhook': typeof ApiJiraWebhookRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/app': typeof AuthenticatedAppRoute
   '/api/bootstrap-superadmin': typeof ApiBootstrapSuperadminRoute
+  '/api/gemini-models': typeof ApiGeminiModelsRoute
   '/api/health-check': typeof ApiHealthCheckRoute
   '/api/ims-reminders': typeof ApiImsRemindersRoute
   '/api/jira-webhook': typeof ApiJiraWebhookRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/api/bootstrap-superadmin': typeof ApiBootstrapSuperadminRoute
+  '/api/gemini-models': typeof ApiGeminiModelsRoute
   '/api/health-check': typeof ApiHealthCheckRoute
   '/api/ims-reminders': typeof ApiImsRemindersRoute
   '/api/jira-webhook': typeof ApiJiraWebhookRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/app'
     | '/api/bootstrap-superadmin'
+    | '/api/gemini-models'
     | '/api/health-check'
     | '/api/ims-reminders'
     | '/api/jira-webhook'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/app'
     | '/api/bootstrap-superadmin'
+    | '/api/gemini-models'
     | '/api/health-check'
     | '/api/ims-reminders'
     | '/api/jira-webhook'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_authenticated/app'
     | '/api/bootstrap-superadmin'
+    | '/api/gemini-models'
     | '/api/health-check'
     | '/api/ims-reminders'
     | '/api/jira-webhook'
@@ -148,6 +160,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   SetupRoute: typeof SetupRoute
   ApiBootstrapSuperadminRoute: typeof ApiBootstrapSuperadminRoute
+  ApiGeminiModelsRoute: typeof ApiGeminiModelsRoute
   ApiHealthCheckRoute: typeof ApiHealthCheckRoute
   ApiImsRemindersRoute: typeof ApiImsRemindersRoute
   ApiJiraWebhookRoute: typeof ApiJiraWebhookRoute
@@ -198,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBootstrapSuperadminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/gemini-models': {
+      id: '/api/gemini-models'
+      path: '/api/gemini-models'
+      fullPath: '/api/gemini-models'
+      preLoaderRoute: typeof ApiGeminiModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health-check': {
       id: '/api/health-check'
       path: '/api/health-check'
@@ -246,6 +266,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   SetupRoute: SetupRoute,
   ApiBootstrapSuperadminRoute: ApiBootstrapSuperadminRoute,
+  ApiGeminiModelsRoute: ApiGeminiModelsRoute,
   ApiHealthCheckRoute: ApiHealthCheckRoute,
   ApiImsRemindersRoute: ApiImsRemindersRoute,
   ApiJiraWebhookRoute: ApiJiraWebhookRoute,

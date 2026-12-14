@@ -58,33 +58,52 @@ async function callOpenAi(key: string, turns: ChatTurn[], question: string): Pro
   return json.choices?.[0]?.message?.content ?? "";
 }
 
+// Google retires model ids over time, so fall back through the current ones
+// instead of failing the whole chat when the configured model is gone.
+const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
+
 async function callGemini(key: string, turns: ChatTurn[], question: string): Promise<string> {
-  const model = process.env["GEMINI_MODEL"] ?? "gemini-2.0-flash";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: EMIS_ASSISTANT_SYSTEM_PROMPT }] },
-        contents: [
-          ...turns.map((t) => ({
-            role: t.role === "assistant" ? "model" : "user",
-            parts: [{ text: t.text }],
-          })),
-          { role: "user", parts: [{ text: question }] },
-        ],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
-      }),
-      signal: AbortSignal.timeout(25000),
-    },
-  );
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const json = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  const parts = json.candidates?.[0]?.content?.parts ?? [];
-  return parts.map((p) => p.text ?? "").join("");
+  const configured = process.env["GEMINI_MODEL"];
+  const models = configured
+    ? [configured, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== configured)]
+    : GEMINI_FALLBACK_MODELS;
+
+  let lastError = "";
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: EMIS_ASSISTANT_SYSTEM_PROMPT }] },
+          contents: [
+            ...turns.map((t) => ({
+              role: t.role === "assistant" ? "model" : "user",
+              parts: [{ text: t.text }],
+            })),
+            { role: "user", parts: [{ text: question }] },
+          ],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
+        }),
+        signal: AbortSignal.timeout(25000),
+      },
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const parts = json.candidates?.[0]?.content?.parts ?? [];
+      const text = parts.map((p) => p.text ?? "").join("");
+      if (text.trim()) return text;
+      lastError = `Gemini ${model}: empty response`;
+      continue;
+    }
+    lastError = `Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`;
+    // Only a missing/retired model is worth retrying with another id.
+    if (res.status !== 404) break;
+  }
+  throw new Error(lastError || "Gemini request failed");
 }
 
 async function callAnthropic(key: string, turns: ChatTurn[], question: string): Promise<string> {
