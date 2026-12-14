@@ -77,7 +77,6 @@ function when(value: string | null): string {
   return date.toLocaleString();
 }
 
-
 export function JiraIntegrationTab() {
   const loadSettings = useServerFn(getJiraSettings);
   const loadDashboard = useServerFn(getJiraDashboard);
@@ -364,7 +363,11 @@ export function JiraIntegrationTab() {
           </Field>
           <Field
             label="API token"
-            hint={settings?.hasToken ? "A token is stored. Leave blank to keep it." : "Create one in Atlassian account settings."}
+            hint={
+              settings?.hasToken
+                ? "A token is stored. Leave blank to keep it."
+                : "Create one in Atlassian account settings."
+            }
           >
             <input
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -678,9 +681,7 @@ export function JiraIntegrationTab() {
                     <td className="py-2 pr-3">
                       <StatusBadge status={event.outcome} />
                     </td>
-                    <td className="py-2 text-xs text-muted-foreground">
-                      {event.message ?? "—"}
-                    </td>
+                    <td className="py-2 text-xs text-muted-foreground">{event.message ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
