@@ -39,7 +39,7 @@ export const getJiraSettings = createServerFn({ method: "GET" })
 
     const { data: maps } = await admin
       .from("emis_jira_department_map")
-      .select("department_code, project_key, issue_type, is_active");
+      .select("department_code, project_key, issue_type, is_enabled");
     const { data: departments } = await admin.from("emis_departments").select("code, name");
 
     const names = new Map<string, string>();
@@ -67,7 +67,7 @@ export const getJiraSettings = createServerFn({ method: "GET" })
         departmentName: names.get(String(m["department_code"])) ?? String(m["department_code"]),
         projectKey: String(m["project_key"]),
         issueType: String(m["issue_type"] ?? "Task"),
-        isActive: m["is_active"] === true,
+        isActive: m["is_enabled"] === true,
       }),
     );
 
@@ -148,7 +148,7 @@ export const saveJiraMapping = createServerFn({ method: "POST" })
       department_code: data.departmentCode,
       project_key: data.projectKey,
       issue_type: data.issueType || "Task",
-      is_active: data.isActive ?? true,
+      is_enabled: data.isActive ?? true,
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error(error.message);

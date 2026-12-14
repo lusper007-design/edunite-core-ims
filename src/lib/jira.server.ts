@@ -161,11 +161,11 @@ async function projectForDepartment(
   if (departmentCode) {
     const { data } = await client
       .from("emis_jira_department_map")
-      .select("project_key, issue_type, is_active")
+      .select("project_key, issue_type, is_enabled")
       .eq("department_code", departmentCode)
       .maybeSingle();
     const row = data as Record<string, unknown> | null;
-    if (row && row["is_active"] === true && row["project_key"]) {
+    if (row && row["is_enabled"] === true && row["project_key"]) {
       return {
         projectKey: String(row["project_key"]),
         issueType: String(row["issue_type"] ?? cfg.defaultIssueType),
@@ -340,7 +340,7 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
       await markLink(taskId, {
         sync_state: "failed",
         last_error: updated.error,
-        attempts: Number(link?.["attempts"] ?? 0) + 1,
+        retry_count: Number(link?.["retry_count"] ?? 0) + 1,
         next_retry_at: new Date(Date.now() + 60_000).toISOString(),
       });
       await logJiraEvent(
@@ -368,7 +368,7 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
       await markLink(taskId, {
         sync_state: "failed",
         last_error: created.error,
-        attempts: Number(link?.["attempts"] ?? 0) + 1,
+        retry_count: Number(link?.["retry_count"] ?? 0) + 1,
         next_retry_at: new Date(Date.now() + 60_000).toISOString(),
       });
       await logJiraEvent(
@@ -388,8 +388,8 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
   const transitionError = await transitionTo(cfg, issueKey, statusName);
 
   // Comments: only ones not already mirrored.
-  const synced = Array.isArray(link?.["synced_comment_ids"])
-    ? (link["synced_comment_ids"] as string[])
+  const synced = Array.isArray(link?.["pushed_comment_ids"])
+    ? (link["pushed_comment_ids"] as string[])
     : [];
   const comments = Array.isArray(task.comments)
     ? (task.comments as Array<Record<string, unknown>>)
@@ -413,11 +413,11 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
     jira_status: statusName,
     sync_state: "synced",
     last_error: transitionError,
-    attempts: 0,
+    retry_count: 0,
     next_retry_at: null,
     last_synced_at: new Date().toISOString(),
-    last_source: "ims",
-    synced_comment_ids: [...synced, ...newIds],
+    last_direction: "ims",
+    pushed_comment_ids: [...synced, ...newIds],
   });
   await logJiraEvent(
     `out-${taskId}-${Date.now()}`,
@@ -466,7 +466,7 @@ export async function retryPending(
   const client = await db();
   const { data } = await client
     .from("emis_jira_task_links")
-    .select("task_id, attempts")
+    .select("task_id, retry_count")
     .eq("sync_state", "failed")
     .limit(limit);
   const rows = (data ?? []) as Array<{ task_id: string }>;
@@ -575,7 +575,7 @@ export async function applyInbound(
   // record that Jira was the last writer for this task.
   await client.from("emis_jira_outbox").delete().eq("task_id", taskId);
   await markLink(taskId, {
-    last_source: "jira",
+    last_direction: "jira",
     jira_status: statusName ?? (link["jira_status"] as string | null) ?? null,
     last_synced_at: new Date().toISOString(),
     sync_state: "synced",
