@@ -121,7 +121,7 @@ export function JiraIntegrationTab() {
   const applySettings = useCallback((view: JiraSettingsView) => {
     setSettings(view);
     setSiteUrl(view.siteUrl);
-    setEmail(view.email);
+    setEmail(view.accountEmail);
     setDefaultProjectKey(view.defaultProjectKey);
     setDefaultIssueType(view.defaultIssueType || "Task");
     setSyncEnabled(view.syncEnabled);
@@ -134,8 +134,8 @@ export function JiraIntegrationTab() {
     setLoadError(null);
     try {
       const [settingsResult, dashboardResult] = await Promise.all([
-        loadSettings({ data: {} }),
-        loadDashboard({ data: {} }),
+        loadSettings(),
+        loadDashboard(),
       ]);
       applySettings(settingsResult.settings);
       setMappings(settingsResult.mappings);
@@ -155,10 +155,10 @@ export function JiraIntegrationTab() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const result = await persistSettings({
+      await persistSettings({
         data: {
           siteUrl,
-          email,
+          accountEmail: email,
           apiToken,
           webhookSecret,
           defaultProjectKey,
@@ -167,7 +167,7 @@ export function JiraIntegrationTab() {
           statusMap,
         },
       });
-      applySettings(result.settings);
+      await refresh();
       toast.success("Jira settings saved.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save Jira settings.");
@@ -179,7 +179,7 @@ export function JiraIntegrationTab() {
   const handleTest = async () => {
     setTesting(true);
     try {
-      const result = await runConnectionTest({ data: {} });
+      const result = await runConnectionTest();
       if (result.ok) {
         toast.success(result.message);
       } else {
@@ -255,7 +255,7 @@ export function JiraIntegrationTab() {
   const handleRetry = async () => {
     setRetrying(true);
     try {
-      const result = await retryFailed({ data: { limit: 25 } });
+      const result = await retryFailed();
       toast.success(
         `Retried ${result.retried} task${result.retried === 1 ? "" : "s"} — ${result.succeeded} synced, ${result.failed} failed.`,
       );

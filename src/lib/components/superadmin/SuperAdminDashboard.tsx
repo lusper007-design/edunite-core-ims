@@ -14,6 +14,7 @@ import {
   Loader2,
   Activity,
   GitFork,
+  Plug,
   Wrench,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ import { DepartmentAccess } from "../hr/DepartmentAccess";
 import { ReportingRelationshipsAdmin } from "../ReportingRelationshipsAdmin";
 import { SuperAdminWorkflowTab } from "./SuperAdminWorkflowTab";
 import { SystemMaintenanceTab } from "./SystemMaintenanceTab";
+import { JiraIntegrationTab } from "./JiraIntegrationTab";
 import type { SuperAdminTab, SuperAdminState } from "./types";
 
 /** Tile colour classes for the nine Super Admin applications (coordinated palette). */
@@ -49,6 +51,7 @@ export const APP_TILE_COLORS: Record<SuperAdminTab, string> = {
   settings: "bg-brand text-white",
   workflows: "bg-brand-orange text-white",
   maintenance: "bg-brand-teal text-white",
+  jira: "bg-brand-deepgreen text-white",
 };
 
 export const SUPERADMIN_TABS: {
@@ -71,6 +74,7 @@ export const SUPERADMIN_TABS: {
   { id: "settings", label: "System Settings", icon: Settings },
   { id: "workflows", label: "Workflow Management", icon: GitFork },
   { id: "maintenance", label: "System Maintenance", icon: Wrench },
+  { id: "jira", label: "Jira Integration", icon: Plug },
 ];
 
 interface SuperAdminDashboardProps {
@@ -442,6 +446,8 @@ export function SuperAdminDashboard({
         {tab === "settings" && <SystemSettingsTab />}
 
         {tab === "maintenance" && <SystemMaintenanceTab />}
+
+        {tab === "jira" && <JiraIntegrationTab />}
       </div>
     </div>
   );

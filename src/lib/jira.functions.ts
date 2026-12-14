@@ -182,7 +182,13 @@ export const retryJiraSync = createServerFn({ method: "POST" })
     const { retryPending, processOutbox } = await import("@/lib/jira.server");
     const outbox = await processOutbox(25);
     const retries = await retryPending(10);
-    return { processed: outbox.processed, retried: retries.retried };
+    const results = [...outbox.results, ...retries.results];
+    return {
+      processed: outbox.processed,
+      retried: retries.retried,
+      succeeded: results.filter((row) => row.state === "synced").length,
+      failed: results.filter((row) => row.state === "failed").length,
+    };
   });
 
 const bulkSchema = z.object({
