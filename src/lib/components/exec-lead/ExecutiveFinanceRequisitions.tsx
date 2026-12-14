@@ -38,6 +38,7 @@ import {
   resolveStaffId,
 } from "../finance-lead/FinanceShared";
 import { ExecutiveRequest } from "./ExecutiveRequest";
+import { documentFingerprint, signDocument } from "../signatures/DocumentSignature";
 
 export function ExecutiveFinanceRequisitions() {
   const dispatch = useServerFn(dispatchWorkflowNotificationFn);
@@ -188,6 +189,31 @@ export function ExecutiveFinanceRequisitions() {
           : mode === "reject"
             ? "Rejected by Executive Director"
             : "Returned by Executive Director";
+      // An approval is signed on the document itself. The signature is written
+      // to the requisition and to the signature audit trail before the decision
+      // is saved, so it stays attached as the document moves to Finance and the
+      // requesting Lead. A rejection or return is never signed.
+      if (mode === "approve" && signature?.image && !req.signed_at) {
+        const hash = await documentFingerprint([
+          req.reference,
+          req.title,
+          req.amount != null ? String(req.amount) : null,
+          req.currency ?? null,
+        ]);
+        const signed = await signDocument({
+          type: "finance_requisition",
+          id: req.id,
+          image: signature.image,
+          name: signature.name,
+          title: signature.title,
+          hash,
+          decision: "approved",
+        });
+        if (!signed.ok) {
+          setErr(signed.error);
+          return false;
+        }
+      }
       const patch: Record<string, unknown> = {
         status,
         ed_decision: decision,
@@ -203,15 +229,6 @@ export function ExecutiveFinanceRequisitions() {
             comment.trim() || `Requisition ${decision.toLowerCase()} by the Executive Director.`,
         }),
       };
-      // The approval signature is stored on the document itself, so it stays
-      // attached as the requisition moves to Finance and the requesting Lead.
-      if (mode === "approve" && signature?.image) {
-        patch["signature_image"] = signature.image;
-        patch["signature_name"] = signature.name.trim() || null;
-        patch["signature_title"] = signature.title.trim() || null;
-        patch["signature_provider"] = "emis";
-        patch["signed_at"] = nowIso;
-      }
       const { error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .update(patch)

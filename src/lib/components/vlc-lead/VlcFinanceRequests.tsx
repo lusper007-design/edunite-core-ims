@@ -31,6 +31,7 @@ import { dispatchWorkflowNotificationFn } from "@/lib/staff-submission-notificat
 import { TaskDocumentUploader } from "../staff/TaskDocumentUploader";
 import { type TaskAttachment } from "../staff/use-task-attachments";
 import { resolveStaffId, fmtDate, fmtDateTime, inputCls } from "./vlcShared";
+import { SignatureBlock } from "../signatures/DocumentSignature";
 import { FINANCE_DEPT } from "../finance-lead/FinanceShared";
 
 interface FinanceRow {
@@ -48,6 +49,13 @@ interface FinanceRow {
   invoice_submitted_at: string | null;
   comments: any[] | null;
   created_at: string;
+  /** The Executive's approval signature, carried on the document itself. */
+  signature_image: string | null;
+  signature_name: string | null;
+  signature_title: string | null;
+  signature_provider: string | null;
+  signature_reference: string | null;
+  signed_at: string | null;
 }
 
 const CURRENCIES = ["USD", "KES", "EUR", "GBP", "MWK"];
@@ -124,7 +132,7 @@ export function VlcFinanceRequests() {
       const { data, error } = await (supabase as any)
         .from("emis_cross_dept_requests")
         .select(
-          "id, reference, title, amount, currency, description, status, cfo_comments, ed_decision, ed_feedback, invoice_reference, invoice_submitted_at, comments, created_at",
+          "id, reference, title, amount, currency, description, status, cfo_comments, ed_decision, ed_feedback, invoice_reference, invoice_submitted_at, comments, created_at, signature_image, signature_name, signature_title, signature_provider, signature_reference, signed_at",
         )
         .eq("created_by_staff_id", staffId)
         .eq("receiving_department_code", FINANCE_DEPT)
@@ -475,6 +483,19 @@ export function VlcFinanceRequests() {
                           Invoice {r.invoice_reference ?? ""} submitted{" "}
                           {fmtDate(r.invoice_submitted_at)}
                         </p>
+                      )}
+                      {r.signed_at && (
+                        <SignatureBlock
+                          record={{
+                            signature_image: r.signature_image,
+                            signature_name: r.signature_name,
+                            signature_title: r.signature_title,
+                            signature_provider: r.signature_provider,
+                            signature_reference: r.signature_reference,
+                            signed_at: r.signed_at,
+                          }}
+                          className="mt-2"
+                        />
                       )}
                       {(r.status === "Returned for Correction" ||
                         r.status === "Returned by Executive Director") && (
