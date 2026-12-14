@@ -23,6 +23,13 @@ import {
 } from "lucide-react";
 import type { FinanceRequisition } from "../finance-lead/FinanceShared";
 import { fmtDateTime, inputCls } from "../finance-lead/FinanceShared";
+import {
+  SignatureAction,
+  SignatureBlock,
+  SignatureFields,
+  isSigned,
+  useSignatureDraft,
+} from "../signatures/DocumentSignature";
 
 const ATTACHMENT_BUCKET = "emis-attachments";
 
@@ -31,7 +38,9 @@ export interface ExecFinanceActions {
     req: FinanceRequisition,
     mode: "approve" | "reject" | "return",
     comment: string,
-  ) => void;
+    /** Present only for an approval — the signature travels with the document. */
+    signature?: { image: string; name: string; title: string },
+  ) => Promise<boolean>;
   onRequestInvoice: (req: FinanceRequisition, instructions: string) => void;
   onInvoiceFeedback: (req: FinanceRequisition, feedback: string, acknowledge: boolean) => void;
   /** Send a free-form message to the Finance Lead (CFO) at any workflow stage. */
@@ -53,6 +62,8 @@ export function ExecutiveRequest({
   err: string | null;
   msg: string | null;
 }) {
+  const signature = useSignatureDraft();
+  const [signErr, setSignErr] = useState<string | null>(null);
   const [decisionComment, setDecisionComment] = useState("");
   const [invoiceInstructions, setInvoiceInstructions] = useState("");
   const [invoiceFeedback, setInvoiceFeedback] = useState("");
@@ -110,6 +121,9 @@ export function ExecutiveRequest({
         </div>
       )}
 
+      {/* The signature stays on the document once approved. */}
+      <SignatureBlock record={req} className="mt-3" />
+
       <details>
         <summary className="cursor-pointer py-3 text-sm font-semibold text-primary">
           Message Finance Lead
@@ -150,6 +164,21 @@ export function ExecutiveRequest({
               placeholder="Add decision notes for the Finance Lead and requesting department…"
             />
           </Field>
+          <SignatureFields
+            image={signature.image}
+            onImage={signature.setImage}
+            name={signature.name}
+            onName={signature.setName}
+            title={signature.title}
+            onTitle={signature.setTitle}
+            disabled={busy}
+            note="Approving signs this requisition. Your signature stays on the document as it moves to Finance and the requesting department."
+          />
+          {signErr && (
+            <p role="alert" className="text-xs text-destructive">
+              {signErr}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2 justify-end [&>button]:flex-auto [&>button]:!px-2 [&>button]:!text-sm">
             <SecondaryButton
               onClick={() => actions.onDecide(req, "return", decisionComment)}
@@ -166,11 +195,23 @@ export function ExecutiveRequest({
               Reject
             </SecondaryButton>
             <PrimaryButton
-              onClick={() => actions.onDecide(req, "approve", decisionComment)}
-              disabled={busy}
+              onClick={async () => {
+                if (!signature.ready) {
+                  setSignErr("Sign the document before approving it.");
+                  return;
+                }
+                setSignErr(null);
+                const ok = await actions.onDecide(req, "approve", decisionComment, {
+                  image: signature.image ?? "",
+                  name: signature.name,
+                  title: signature.title,
+                });
+                if (ok) signature.reset();
+              }}
+              disabled={busy || !signature.ready}
               icon={<CheckCircle2 className="w-4 h-4" />}
             >
-              Approve
+              Approve &amp; Sign
             </PrimaryButton>
           </div>
         </div>
@@ -182,6 +223,20 @@ export function ExecutiveRequest({
           <div className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400 font-semibold">
             <CheckCircle2 className="w-4 h-4" /> Approved — eligible for an invoice request
           </div>
+          {/* An approval recorded before signing can still be signed here. */}
+          {!isSigned(req) && (
+            <SignatureAction
+              type="finance_requisition"
+              id={req.id}
+              hashParts={[
+                req.reference,
+                req.title,
+                req.amount != null ? String(req.amount) : null,
+              ]}
+              label="Sign approved requisition"
+              onSigned={() => setMsg("Signature recorded on the document.")}
+            />
+          )}
           <Field label="Instructions to CFO (optional)">
             <textarea
               className={`${inputCls} min-h-[70px] resize-none`}

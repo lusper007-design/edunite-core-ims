@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Download, Paperclip } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "../ui-primitives";
+import { SignatureBlock } from "../signatures/DocumentSignature";
 import { fmtDate, fmtDateTime, type FinanceRequisition } from "./FinanceShared";
 
 function amount(req: FinanceRequisition) {
@@ -158,6 +159,18 @@ export function RequisitionReader({
             <strong className="block">Executive decision · {req.ed_decision}</strong>
             {req.ed_feedback}
           </div>
+        )}
+        {req.signed_at && (
+          <SignatureBlock
+            record={{
+              signature_image: req.signature_image,
+              signature_name: req.signature_name,
+              signature_title: req.signature_title,
+              signature_provider: req.signature_provider,
+              signature_reference: req.signature_reference,
+              signed_at: req.signed_at,
+            }}
+          />
         )}
         <details className="text-sm">
           <summary className="cursor-pointer py-3 font-semibold text-primary">
