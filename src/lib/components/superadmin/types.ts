@@ -9,7 +9,8 @@ export type SuperAdminTab =
   | "audit"
   | "settings"
   | "workflows"
-  | "maintenance";
+  | "maintenance"
+  | "jira";
 
 export interface SuperAdminState {
   stats: SuperAdminOverviewStats | null;

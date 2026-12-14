@@ -660,8 +660,8 @@ export async function jiraStats(): Promise<JiraStats> {
     }
   }
   const { data: events } = await client
-    .from("emis_jira_sync_events")
-    .select("event_id, task_id, direction, action, outcome, message, created_at")
+    .from("emis_jira_sync_log")
+    .select("id, task_id, direction, action, status, message, created_at")
     .order("created_at", { ascending: false })
     .limit(25);
   return {
@@ -669,11 +669,11 @@ export async function jiraStats(): Promise<JiraStats> {
     ...counts,
     lastSyncedAt,
     recentEvents: ((events ?? []) as Array<Record<string, unknown>>).map((e) => ({
-      eventId: String(e["event_id"]),
+      eventId: String(e["id"]),
       taskId: (e["task_id"] as string | null) ?? null,
       direction: String(e["direction"]),
       action: String(e["action"]),
-      outcome: String(e["outcome"]),
+      outcome: String(e["status"]),
       message: (e["message"] as string | null) ?? null,
       createdAt: String(e["created_at"]),
     })),
