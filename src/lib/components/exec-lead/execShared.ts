@@ -54,6 +54,13 @@ export interface TaskRow {
 export type ExecReport = ExecutiveReport & {
   author_email?: string;
   attachments?: any[];
+  /** In-document Executive signature, present once the report is approved. */
+  signature_image?: string | null;
+  signature_name?: string | null;
+  signature_title?: string | null;
+  signature_provider?: string | null;
+  signature_reference?: string | null;
+  signed_at?: string | null;
 };
 
 export function todayISO() {

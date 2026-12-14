@@ -122,9 +122,43 @@ export function ReportDetail({
       toast.error("Select a Lead and write a message.");
       return;
     }
+    // An approval is signed on the document itself. Returning a report for
+    // refinements is not an approval, so it is never signed.
+    const approving = outcome === "correct";
+    if (approving && !signature.ready) {
+      toast.error("Sign the document before approving it.");
+      return;
+    }
     setBusy(true);
     setEmailStatus(null);
     try {
+      if (approving) {
+        const hash = await documentFingerprint([
+          report.reference,
+          report.title,
+          report.author_name,
+          report.period_label,
+          report.executive_summary,
+          report.key_achievements,
+          report.challenges,
+          report.resource_needs,
+        ]);
+        const signed = await signDocument({
+          type: "executive_report",
+          id: report.id,
+          image: signature.image ?? "",
+          name: signature.name,
+          title: signature.title,
+          hash,
+          decision: "approved",
+        });
+        if (!signed.ok) {
+          setEmailStatus(signed.error);
+          toast.error(signed.error);
+          return;
+        }
+        signature.reset();
+      }
       const res = (await reviewFn({
         data: {
           reportId: report.id,
@@ -233,6 +267,7 @@ export function ReportDetail({
               <p className="text-xs text-muted-foreground">
                 Reviewed {fmtDateTime(report.reviewed_at)}
               </p>
+              <SignatureBlock record={report} />
             </div>
           )}
         </div>
@@ -291,6 +326,18 @@ export function ReportDetail({
                 placeholder="Write your review feedback to the Lead…"
               />
             </FormField>
+            {isPending && outcome === "correct" && (
+              <SignatureFields
+                image={signature.image}
+                onImage={signature.setImage}
+                name={signature.name}
+                onName={signature.setName}
+                title={signature.title}
+                onTitle={signature.setTitle}
+                disabled={busy}
+                note="Approving signs this report. Your signature stays on the document as it moves on."
+              />
+            )}
             {isPending ? (
               <PrimaryButton onClick={sendReview} disabled={busy} className="w-full">
                 <Send className="w-4 h-4" /> {busy ? "Sending…" : "Send Review"}

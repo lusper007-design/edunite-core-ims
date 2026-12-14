@@ -27,7 +27,10 @@ export interface SignatureRecord {
   signed_at?: string | null;
 }
 
-export function isSigned(record: SignatureRecord | null | undefined): boolean {
+/** Narrows the record so the signed fields are known to be present. */
+export function isSigned(
+  record: SignatureRecord | null | undefined,
+): record is SignatureRecord & { signature_image: string; signed_at: string } {
   return Boolean(record?.signed_at && record.signature_image);
 }
 
@@ -112,7 +115,7 @@ export function SignatureFields({
       <p className="text-xs text-muted-foreground">
         {note ?? "Your signature is stored on the document and travels with it."}
       </p>
-      <SignaturePad value={image} onChange={onImage} disabled={disabled} />
+      <SignaturePad value={image} onChange={onImage} disabled={Boolean(disabled)} />
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs font-semibold text-muted-foreground">
           Full name
@@ -154,7 +157,7 @@ export function SignatureBlock({
   showUnsigned?: boolean;
   className?: string;
 }) {
-  if (!isSigned(record)) {
+  if (!record || !isSigned(record)) {
     if (!showUnsigned) return null;
     return (
       <p className={`text-xs text-muted-foreground ${className}`}>Not signed.</p>
