@@ -115,7 +115,9 @@ export async function jiraRequest<T = unknown>(
   }
 }
 
-export async function testJiraConnection(cfg: JiraConfig): Promise<{ ok: boolean; message: string }> {
+export async function testJiraConnection(
+  cfg: JiraConfig,
+): Promise<{ ok: boolean; message: string }> {
   const me = await jiraRequest<{ displayName?: string; emailAddress?: string }>(
     cfg,
     "/rest/api/3/myself",
@@ -209,7 +211,7 @@ function adf(text: string): unknown {
 
 function plainText(node: unknown): string {
   if (!node || typeof node !== "object") return "";
-  const n = node as { text?: string; content?: unknown[] };
+  const n = node as { text?: string; content?: unknown[]; type?: string };
   if (typeof n.text === "string") return n.text;
   if (Array.isArray(n.content)) {
     return n.content.map(plainText).join(n.type === "paragraph" ? "\n" : "");
@@ -217,7 +219,11 @@ function plainText(node: unknown): string {
   return "";
 }
 
-async function transitionTo(cfg: JiraConfig, issueKey: string, targetStatus: string): Promise<string | null> {
+async function transitionTo(
+  cfg: JiraConfig,
+  issueKey: string,
+  targetStatus: string,
+): Promise<string | null> {
   const res = await jiraRequest<{ transitions: Array<{ id: string; to?: { name?: string } }> }>(
     cfg,
     `/rest/api/3/issue/${issueKey}/transitions`,
@@ -244,22 +250,17 @@ export async function logJiraEvent(
   message: string | null,
 ): Promise<void> {
   const client = await db();
-  await client
-    .from("emis_jira_sync_events")
-    .insert({
-      event_id: eventId,
-      task_id: taskId,
-      direction,
-      action,
-      outcome,
-      message: message ? message.slice(0, 1000) : null,
-    });
+  await client.from("emis_jira_sync_events").insert({
+    event_id: eventId,
+    task_id: taskId,
+    direction,
+    action,
+    outcome,
+    message: message ? message.slice(0, 1000) : null,
+  });
 }
 
-async function markLink(
-  taskId: string,
-  patch: Record<string, unknown>,
-): Promise<void> {
+async function markLink(taskId: string, patch: Record<string, unknown>): Promise<void> {
   const client = await db();
   await client
     .from("emis_jira_task_links")
@@ -301,7 +302,14 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
   if (!target) {
     const message = "No Jira project configured for this department.";
     await markLink(taskId, { sync_state: "skipped", last_error: message });
-    await logJiraEvent(`out-${taskId}-${Date.now()}`, taskId, "outbound", "skip", "skipped", message);
+    await logJiraEvent(
+      `out-${taskId}-${Date.now()}`,
+      taskId,
+      "outbound",
+      "skip",
+      "skipped",
+      message,
+    );
     return { taskId, state: "skipped", message };
   }
 
@@ -335,7 +343,14 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
         attempts: Number(link?.["attempts"] ?? 0) + 1,
         next_retry_at: new Date(Date.now() + 60_000).toISOString(),
       });
-      await logJiraEvent(`out-${taskId}-${Date.now()}`, taskId, "outbound", "update", "failed", updated.error);
+      await logJiraEvent(
+        `out-${taskId}-${Date.now()}`,
+        taskId,
+        "outbound",
+        "update",
+        "failed",
+        updated.error,
+      );
       return { taskId, state: "failed", message: updated.error ?? "Update failed", issueKey };
     }
   } else {
@@ -356,7 +371,14 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
         attempts: Number(link?.["attempts"] ?? 0) + 1,
         next_retry_at: new Date(Date.now() + 60_000).toISOString(),
       });
-      await logJiraEvent(`out-${taskId}-${Date.now()}`, taskId, "outbound", "create", "failed", created.error);
+      await logJiraEvent(
+        `out-${taskId}-${Date.now()}`,
+        taskId,
+        "outbound",
+        "create",
+        "failed",
+        created.error,
+      );
       return { taskId, state: "failed", message: created.error ?? "Create failed" };
     }
     issueKey = created.data.key;
@@ -369,7 +391,9 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
   const synced = Array.isArray(link?.["synced_comment_ids"])
     ? (link["synced_comment_ids"] as string[])
     : [];
-  const comments = Array.isArray(task.comments) ? (task.comments as Array<Record<string, unknown>>) : [];
+  const comments = Array.isArray(task.comments)
+    ? (task.comments as Array<Record<string, unknown>>)
+    : [];
   const newIds: string[] = [];
   for (const comment of comments) {
     const id = typeof comment["id"] === "string" ? comment["id"] : null;
@@ -411,7 +435,9 @@ export async function syncTask(taskId: string): Promise<SyncOutcome> {
   };
 }
 
-export async function processOutbox(limit = 25): Promise<{ processed: number; results: SyncOutcome[] }> {
+export async function processOutbox(
+  limit = 25,
+): Promise<{ processed: number; results: SyncOutcome[] }> {
   const client = await db();
   const { data } = await client
     .from("emis_jira_outbox")
@@ -434,7 +460,9 @@ export async function processOutbox(limit = 25): Promise<{ processed: number; re
   return { processed: rows.length, results };
 }
 
-export async function retryPending(limit = 10): Promise<{ retried: number; results: SyncOutcome[] }> {
+export async function retryPending(
+  limit = 10,
+): Promise<{ retried: number; results: SyncOutcome[] }> {
   const client = await db();
   const { data } = await client
     .from("emis_jira_task_links")
@@ -459,7 +487,10 @@ export interface InboundPayload {
     key?: string;
     fields?: Record<string, unknown>;
   };
-  changelog?: { id?: string; items?: Array<{ field?: string; fromString?: string; toString?: string }> };
+  changelog?: {
+    id?: string;
+    items?: Array<{ field?: string; fromString?: string; toString?: string }>;
+  };
 }
 
 function reverseStatus(cfg: JiraConfig, jiraStatus: string): string | null {
@@ -529,7 +560,14 @@ export async function applyInbound(
     .update(patch)
     .eq("task_id", taskId);
   if (updateError) {
-    await logJiraEvent(`${eventId}-fail`, taskId, "inbound", "apply", "failed", updateError.message);
+    await logJiraEvent(
+      `${eventId}-fail`,
+      taskId,
+      "inbound",
+      "apply",
+      "failed",
+      updateError.message,
+    );
     return { ok: false, message: updateError.message };
   }
 
@@ -611,9 +649,7 @@ export interface JiraStats {
 
 export async function jiraStats(): Promise<JiraStats> {
   const client = await db();
-  const { data } = await client
-    .from("emis_jira_task_links")
-    .select("sync_state, last_synced_at");
+  const { data } = await client.from("emis_jira_task_links").select("sync_state, last_synced_at");
   const rows = (data ?? []) as Array<{ sync_state: string; last_synced_at: string | null }>;
   const counts = { synced: 0, pending: 0, failed: 0, skipped: 0 };
   let lastSyncedAt: string | null = null;

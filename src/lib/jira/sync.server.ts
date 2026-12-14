@@ -24,7 +24,11 @@ export type PushResult = {
 const accountCache = new Map<string, string | null>();
 
 async function loadTask(db: LooseDb, taskId: string): Promise<TaskRow | null> {
-  const { data } = await db.from("emis_staff_tasks").select("*").eq("task_id", taskId).maybeSingle();
+  const { data } = await db
+    .from("emis_staff_tasks")
+    .select("*")
+    .eq("task_id", taskId)
+    .maybeSingle();
   const row = asRecord(data);
   return Object.keys(row).length > 0 ? row : null;
 }
@@ -41,7 +45,11 @@ async function loadLink(db: LooseDb, taskId: string): Promise<TaskRow | null> {
 
 async function staffEmail(db: LooseDb, staffId: string | null): Promise<string | null> {
   if (!staffId) return null;
-  const { data } = await db.from("emis_staff").select("email").eq("staff_id", staffId).maybeSingle();
+  const { data } = await db
+    .from("emis_staff")
+    .select("email")
+    .eq("staff_id", staffId)
+    .maybeSingle();
   return text(asRecord(data)["email"]);
 }
 
@@ -161,10 +169,12 @@ async function saveLink(
   taskId: string,
   patch: Record<string, unknown>,
 ): Promise<void> {
-  await db.from("emis_jira_task_links").upsert(
-    { task_id: taskId, ...patch, updated_at: new Date().toISOString() },
-    { onConflict: "task_id" },
-  );
+  await db
+    .from("emis_jira_task_links")
+    .upsert(
+      { task_id: taskId, ...patch, updated_at: new Date().toISOString() },
+      { onConflict: "task_id" },
+    );
 }
 
 async function moveIssue(
@@ -334,10 +344,7 @@ export async function pushTask(
     last_source: "ims",
     synced_comment_ids: [...syncedComments, ...commentResult.ids],
   });
-  await db
-    .from("emis_staff_tasks")
-    .update({ jira_key: issueKey })
-    .eq("task_id", taskId);
+  await db.from("emis_staff_tasks").update({ jira_key: issueKey }).eq("task_id", taskId);
 
   await logEvent(db, {
     eventId: randomUUID(),

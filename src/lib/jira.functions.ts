@@ -40,9 +40,7 @@ export const getJiraSettings = createServerFn({ method: "GET" })
     const { data: maps } = await admin
       .from("emis_jira_department_map")
       .select("department_code, project_key, issue_type, is_active");
-    const { data: departments } = await admin
-      .from("emis_departments")
-      .select("code, name");
+    const { data: departments } = await admin.from("emis_departments").select("code, name");
 
     const names = new Map<string, string>();
     for (const d of (departments ?? []) as Array<{ code: string; name: string }>) {
@@ -63,15 +61,15 @@ export const getJiraSettings = createServerFn({ method: "GET" })
       lastTestMessage: (row["last_test_message"] as string | null) ?? null,
     };
 
-    const mappings: JiraMappingView[] = (
-      (maps ?? []) as Array<Record<string, unknown>>
-    ).map((m) => ({
-      departmentCode: String(m["department_code"]),
-      departmentName: names.get(String(m["department_code"])) ?? String(m["department_code"]),
-      projectKey: String(m["project_key"]),
-      issueType: String(m["issue_type"] ?? "Task"),
-      isActive: m["is_active"] === true,
-    }));
+    const mappings: JiraMappingView[] = ((maps ?? []) as Array<Record<string, unknown>>).map(
+      (m) => ({
+        departmentCode: String(m["department_code"]),
+        departmentName: names.get(String(m["department_code"])) ?? String(m["department_code"]),
+        projectKey: String(m["project_key"]),
+        issueType: String(m["issue_type"] ?? "Task"),
+        isActive: m["is_active"] === true,
+      }),
+    );
 
     return {
       settings,
@@ -111,10 +109,7 @@ export const saveJiraSettings = createServerFn({ method: "POST" })
     if (data.apiToken) patch["api_token"] = data.apiToken;
     if (data.webhookSecret) patch["webhook_secret"] = data.webhookSecret;
 
-    const { error } = await admin
-      .from("emis_jira_config")
-      .update(patch)
-      .eq("id", "default");
+    const { error } = await admin.from("emis_jira_config").update(patch).eq("id", "default");
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -203,5 +198,18 @@ export const bulkSyncJira = createServerFn({ method: "POST" })
   .validator((data: unknown) => bulkSchema.parse(data ?? {}))
   .handler(async ({ data }) => {
     const { bulkSync } = await import("@/lib/jira.server");
-    return bulkSync(data);
+    // exactOptionalPropertyTypes: omit absent filters instead of passing undefined.
+    const options: {
+      departments?: string[];
+      statuses?: string[];
+      from?: string;
+      to?: string;
+      limit?: number;
+    } = {};
+    if (data.departments) options.departments = data.departments;
+    if (data.statuses) options.statuses = data.statuses;
+    if (data.from) options.from = data.from;
+    if (data.to) options.to = data.to;
+    if (data.limit !== undefined) options.limit = data.limit;
+    return bulkSync(options);
   });

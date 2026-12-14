@@ -17,6 +17,7 @@ import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/ap
 import { Route as ApiBootstrapSuperadminRouteImport } from './routes/api/bootstrap-superadmin'
 import { Route as ApiHealthCheckRouteImport } from './routes/api/health-check'
 import { Route as ApiImsRemindersRouteImport } from './routes/api/ims-reminders'
+import { Route as ApiJiraWebhookRouteImport } from './routes/api/jira-webhook'
 import { Route as ApiMailDiagnosticRouteImport } from './routes/api/mail-diagnostic'
 
 const IndexRoute = IndexRouteImport.update({
@@ -58,6 +59,11 @@ const ApiImsRemindersRoute = ApiImsRemindersRouteImport.update({
   path: '/api/ims-reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJiraWebhookRoute = ApiJiraWebhookRouteImport.update({
+  id: '/api/jira-webhook',
+  path: '/api/jira-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMailDiagnosticRoute = ApiMailDiagnosticRouteImport.update({
   id: '/api/mail-diagnostic',
   path: '/api/mail-diagnostic',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/api/bootstrap-superadmin': typeof ApiBootstrapSuperadminRoute
   '/api/health-check': typeof ApiHealthCheckRoute
   '/api/ims-reminders': typeof ApiImsRemindersRoute
+  '/api/jira-webhook': typeof ApiJiraWebhookRoute
   '/api/mail-diagnostic': typeof ApiMailDiagnosticRoute
 }
 export interface FileRoutesByTo {
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/api/bootstrap-superadmin': typeof ApiBootstrapSuperadminRoute
   '/api/health-check': typeof ApiHealthCheckRoute
   '/api/ims-reminders': typeof ApiImsRemindersRoute
+  '/api/jira-webhook': typeof ApiJiraWebhookRoute
   '/api/mail-diagnostic': typeof ApiMailDiagnosticRoute
 }
 export interface FileRoutesById {
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/api/bootstrap-superadmin': typeof ApiBootstrapSuperadminRoute
   '/api/health-check': typeof ApiHealthCheckRoute
   '/api/ims-reminders': typeof ApiImsRemindersRoute
+  '/api/jira-webhook': typeof ApiJiraWebhookRoute
   '/api/mail-diagnostic': typeof ApiMailDiagnosticRoute
 }
 export interface FileRouteTypes {
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/api/bootstrap-superadmin'
     | '/api/health-check'
     | '/api/ims-reminders'
+    | '/api/jira-webhook'
     | '/api/mail-diagnostic'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/api/bootstrap-superadmin'
     | '/api/health-check'
     | '/api/ims-reminders'
+    | '/api/jira-webhook'
     | '/api/mail-diagnostic'
   id:
     | '__root__'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/api/bootstrap-superadmin'
     | '/api/health-check'
     | '/api/ims-reminders'
+    | '/api/jira-webhook'
     | '/api/mail-diagnostic'
   fileRoutesById: FileRoutesById
 }
@@ -138,6 +150,7 @@ export interface RootRouteChildren {
   ApiBootstrapSuperadminRoute: typeof ApiBootstrapSuperadminRoute
   ApiHealthCheckRoute: typeof ApiHealthCheckRoute
   ApiImsRemindersRoute: typeof ApiImsRemindersRoute
+  ApiJiraWebhookRoute: typeof ApiJiraWebhookRoute
   ApiMailDiagnosticRoute: typeof ApiMailDiagnosticRoute
 }
 
@@ -199,6 +212,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiImsRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jira-webhook': {
+      id: '/api/jira-webhook'
+      path: '/api/jira-webhook'
+      fullPath: '/api/jira-webhook'
+      preLoaderRoute: typeof ApiJiraWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mail-diagnostic': {
       id: '/api/mail-diagnostic'
       path: '/api/mail-diagnostic'
@@ -228,6 +248,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBootstrapSuperadminRoute: ApiBootstrapSuperadminRoute,
   ApiHealthCheckRoute: ApiHealthCheckRoute,
   ApiImsRemindersRoute: ApiImsRemindersRoute,
+  ApiJiraWebhookRoute: ApiJiraWebhookRoute,
   ApiMailDiagnosticRoute: ApiMailDiagnosticRoute,
 }
 export const routeTree = rootRouteImport

@@ -16,7 +16,11 @@ export const getJiraSettingsFn = createServerFn({ method: "GET" })
   .middleware([requireSuperAdminMiddleware])
   .handler(async () => {
     const db = await adminDb();
-    const { data } = await db.from("emis_jira_config").select("*").eq("id", "default").maybeSingle();
+    const { data } = await db
+      .from("emis_jira_config")
+      .select("*")
+      .eq("id", "default")
+      .maybeSingle();
     const row = asRecord(data);
     const siteUrl = text(row["site_url"]) ?? "";
     const email = text(row["account_email"]) ?? "";
@@ -173,7 +177,9 @@ export const getJiraMonitorFn = createServerFn({ method: "GET" })
     const [{ data: links }, { data: events }] = await Promise.all([
       db
         .from("emis_jira_task_links")
-        .select("task_id,jira_issue_key,jira_project_key,jira_status,sync_state,last_error,attempts,next_retry_at,last_synced_at,last_source")
+        .select(
+          "task_id,jira_issue_key,jira_project_key,jira_status,sync_state,last_error,attempts,next_retry_at,last_synced_at,last_source",
+        )
         .order("last_synced_at", { ascending: false })
         .limit(200),
       db

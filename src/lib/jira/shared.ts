@@ -90,7 +90,10 @@ export function adfToPlainText(node: unknown): string {
     if (record["type"] === "paragraph") out.push("\n");
   };
   walk(node);
-  return out.join("").replace(/\n{3,}/g, "\n\n").trim();
+  return out
+    .join("")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export function backoffMinutes(attempts: number): number {

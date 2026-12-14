@@ -73,7 +73,9 @@ export async function jiraFetch(
 
       if (response.status === 429) {
         const retryAfter = Number(response.headers.get("retry-after") ?? "2");
-        await new Promise((resolve) => setTimeout(resolve, Math.min(10, Math.max(1, retryAfter)) * 1000));
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.min(10, Math.max(1, retryAfter)) * 1000),
+        );
         continue;
       }
 
@@ -88,8 +90,11 @@ export async function jiraFetch(
       }
       if (!response.ok) {
         const body = asRecord(parsed);
-        const messages = Array.isArray(body["errorMessages"]) ? body["errorMessages"].join("; ") : "";
-        const detail = messages || text(body["message"]) || text(body["error"]) || raw.slice(0, 300);
+        const messages = Array.isArray(body["errorMessages"])
+          ? body["errorMessages"].join("; ")
+          : "";
+        const detail =
+          messages || text(body["message"]) || text(body["error"]) || raw.slice(0, 300);
         return {
           ok: false,
           status: response.status,
