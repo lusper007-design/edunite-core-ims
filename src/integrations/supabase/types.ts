@@ -2741,6 +2741,284 @@ export type Database = {
           },
         ]
       }
+      emis_jira_config: {
+        Row: {
+          account_email: string | null
+          api_token: string | null
+          created_at: string
+          default_issue_type: string
+          default_project_key: string | null
+          id: string
+          last_test_at: string | null
+          last_test_message: string | null
+          last_test_ok: boolean | null
+          site_url: string | null
+          status_map: NonNullable<Json>
+          sync_enabled: boolean
+          updated_at: string
+          webhook_secret: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_email?: string | null
+          api_token?: string | null
+          created_at?: string
+          default_issue_type?: string
+          default_project_key?: string | null
+          id?: string
+          last_test_at?: string | null
+          last_test_message?: string | null
+          last_test_ok?: boolean | null
+          site_url?: string | null
+          status_map?: NonNullable<Json>
+          sync_enabled?: boolean
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Update: {
+          account_email?: string | null
+          api_token?: string | null
+          created_at?: string
+          default_issue_type?: string
+          default_project_key?: string | null
+          id?: string
+          last_test_at?: string | null
+          last_test_message?: string | null
+          last_test_ok?: boolean | null
+          site_url?: string | null
+          status_map?: NonNullable<Json>
+          sync_enabled?: boolean
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Relationships: []
+      }
+      emis_jira_department_map: {
+        Row: {
+          created_at: string
+          department_code: string
+          is_enabled: boolean
+          issue_type: string
+          project_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          department_code: string
+          is_enabled?: boolean
+          issue_type?: string
+          project_key: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          department_code?: string
+          is_enabled?: boolean
+          issue_type?: string
+          project_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      emis_jira_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: number
+          processed_at: string | null
+          reason: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: number
+          processed_at?: string | null
+          reason?: string
+          task_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: number
+          processed_at?: string | null
+          reason?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emis_jira_outbox_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "emis_staff_tasks"
+            referencedColumns: ["task_id"]
+          },
+        ]
+      }
+      emis_jira_sync_events: {
+        Row: {
+          action: string
+          created_at: string
+          direction: string
+          event_id: string
+          message: string | null
+          outcome: string
+          task_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          direction: string
+          event_id: string
+          message?: string | null
+          outcome: string
+          task_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          direction?: string
+          event_id?: string
+          message?: string | null
+          outcome?: string
+          task_id?: string | null
+        }
+        Relationships: []
+      }
+      emis_jira_sync_log: {
+        Row: {
+          action: string
+          actor_staff_id: string | null
+          created_at: string
+          direction: string
+          event_id: string | null
+          id: string
+          message: string | null
+          status: string
+          task_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_staff_id?: string | null
+          created_at?: string
+          direction: string
+          event_id?: string | null
+          id?: string
+          message?: string | null
+          status: string
+          task_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_staff_id?: string | null
+          created_at?: string
+          direction?: string
+          event_id?: string | null
+          id?: string
+          message?: string | null
+          status?: string
+          task_id?: string | null
+        }
+        Relationships: []
+      }
+      emis_jira_task_links: {
+        Row: {
+          created_at: string
+          jira_issue_id: string | null
+          jira_issue_key: string | null
+          jira_project_key: string | null
+          last_direction: string | null
+          last_error: string | null
+          last_event_id: string | null
+          last_synced_at: string | null
+          next_retry_at: string | null
+          pushed_attachment_ids: string[]
+          pushed_comment_ids: string[]
+          remote_updated_at: string | null
+          retry_count: number
+          sync_state: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          jira_issue_id?: string | null
+          jira_issue_key?: string | null
+          jira_project_key?: string | null
+          last_direction?: string | null
+          last_error?: string | null
+          last_event_id?: string | null
+          last_synced_at?: string | null
+          next_retry_at?: string | null
+          pushed_attachment_ids?: string[]
+          pushed_comment_ids?: string[]
+          remote_updated_at?: string | null
+          retry_count?: number
+          sync_state?: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          jira_issue_id?: string | null
+          jira_issue_key?: string | null
+          jira_project_key?: string | null
+          last_direction?: string | null
+          last_error?: string | null
+          last_event_id?: string | null
+          last_synced_at?: string | null
+          next_retry_at?: string | null
+          pushed_attachment_ids?: string[]
+          pushed_comment_ids?: string[]
+          remote_updated_at?: string | null
+          retry_count?: number
+          sync_state?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emis_jira_task_links_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "emis_staff_tasks"
+            referencedColumns: ["task_id"]
+          },
+        ]
+      }
+      emis_jira_webhook_events: {
+        Row: {
+          event_id: string
+          issue_key: string | null
+          message: string | null
+          processed_at: string | null
+          received_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          issue_key?: string | null
+          message?: string | null
+          processed_at?: string | null
+          received_at?: string
+          status?: string
+        }
+        Update: {
+          event_id?: string
+          issue_key?: string | null
+          message?: string | null
+          processed_at?: string | null
+          received_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       emis_job_applications: {
         Row: {
           applicant_name: string
@@ -7332,6 +7610,37 @@ export type Database = {
       emis_is_system_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      emis_jira_apply_inbound: {
+        Args: {
+          p_event_id?: string
+          p_fields: Json
+          p_issue_key: string
+          p_remote_updated?: string
+        }
+        Returns: string
+      }
+      emis_jira_claim_pending: {
+        Args: { p_limit?: number }
+        Returns: {
+          jira_issue_key: string
+          retry_count: number
+          task_id: string
+        }[]
+      }
+      emis_jira_mark_failed: {
+        Args: { p_error: string; p_max?: number; p_task: string }
+        Returns: undefined
+      }
+      emis_jira_mark_synced: {
+        Args: {
+          p_event?: string
+          p_issue_id: string
+          p_issue_key: string
+          p_project: string
+          p_task: string
+        }
+        Returns: undefined
       }
       emis_lead_inbox: { Args: { p_category: string }; Returns: Json }
       emis_link_enterprise_financial_request: {
