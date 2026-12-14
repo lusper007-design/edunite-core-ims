@@ -137,6 +137,12 @@ export function ExecutiveDepartmentDashboard({
         author_email: r.author?.email,
         recipient_name: r.recipient?.full_name,
         attachments: r.attachments || [],
+        signature_image: r.signature_image ?? null,
+        signature_name: r.signature_name ?? null,
+        signature_title: r.signature_title ?? null,
+        signature_provider: r.signature_provider ?? null,
+        signature_reference: r.signature_reference ?? null,
+        signed_at: r.signed_at ?? null,
       }));
       setReports(mapped);
       setDepartments(deptRes.data ?? []);

@@ -89,6 +89,13 @@ export interface ExecutiveReport {
   source_report_ids: string[];
   created_at: string;
   updated_at: string;
+  // in-document signature, present once the Executive approves the report
+  signature_image?: string | null;
+  signature_name?: string | null;
+  signature_title?: string | null;
+  signature_provider?: string | null;
+  signature_reference?: string | null;
+  signed_at?: string | null;
   // joined
   author_name?: string;
   author_position?: string;

@@ -12,6 +12,13 @@ import { reviewExecutiveReport } from "../../executive.functions";
 import { StatusBadge, EmptyState, BackButton, DetailField, FormField } from "./execUi";
 import { fmtDateTime } from "./execShared";
 import { PrimaryButton } from "../ui-primitives";
+import {
+  SignatureBlock,
+  SignatureFields,
+  documentFingerprint,
+  signDocument,
+  useSignatureDraft,
+} from "../signatures/DocumentSignature";
 
 const ATTACHMENT_BUCKET = "emis-attachments";
 
@@ -36,6 +43,7 @@ export function ReportDetail({
   const [busy, setBusy] = useState(false);
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const signature = useSignatureDraft();
 
   useEffect(() => {
     if (report) setRecipient(report.author_staff_id);

@@ -59,6 +59,13 @@ export interface FinanceRequisition {
   invoice_submitted_at: string | null;
   invoice_feedback: string | null;
   invoice_feedback_at: string | null;
+  // In-document Executive signature, present once the requisition is approved
+  signature_image: string | null;
+  signature_name: string | null;
+  signature_title: string | null;
+  signature_provider: string | null;
+  signature_reference: string | null;
+  signed_at: string | null;
 }
 
 export interface FinanceStaff {
@@ -207,6 +214,12 @@ export function mapRequisitionRow(
     invoice_submitted_at: r.invoice_submitted_at ?? null,
     invoice_feedback: r.invoice_feedback ?? null,
     invoice_feedback_at: r.invoice_feedback_at ?? null,
+    signature_image: r.signature_image ?? null,
+    signature_name: r.signature_name ?? null,
+    signature_title: r.signature_title ?? null,
+    signature_provider: r.signature_provider ?? null,
+    signature_reference: r.signature_reference ?? null,
+    signed_at: r.signed_at ?? null,
   };
 }
 
