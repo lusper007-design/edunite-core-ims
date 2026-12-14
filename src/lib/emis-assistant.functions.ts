@@ -62,11 +62,16 @@ async function callOpenAi(key: string, turns: ChatTurn[], question: string): Pro
 // instead of failing the whole chat when the configured model is gone.
 const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
 
+// Remember the model that answered last so later questions skip the probing.
+let cachedModel: string | null = null;
+
 async function callGemini(key: string, turns: ChatTurn[], question: string): Promise<string> {
   const configured = process.env["GEMINI_MODEL"];
   const models = configured
     ? [configured, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== configured)]
     : GEMINI_FALLBACK_MODELS;
+
+  if (cachedModel && !models.includes(cachedModel)) models.unshift(cachedModel);
 
   let lastError = "";
   for (const model of models) {
@@ -84,9 +89,9 @@ async function callGemini(key: string, turns: ChatTurn[], question: string): Pro
             })),
             { role: "user", parts: [{ text: question }] },
           ],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
+          generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
         }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(12000),
       },
     );
     if (res.ok) {
@@ -95,7 +100,10 @@ async function callGemini(key: string, turns: ChatTurn[], question: string): Pro
       };
       const parts = json.candidates?.[0]?.content?.parts ?? [];
       const text = parts.map((p) => p.text ?? "").join("");
-      if (text.trim()) return text;
+      if (text.trim()) {
+        cachedModel = model;
+        return text;
+      }
       lastError = `Gemini ${model}: empty response`;
       continue;
     }

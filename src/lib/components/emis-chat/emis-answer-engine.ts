@@ -25,12 +25,15 @@ function scoreEntry(entry: EmisKbEntry, q: string): number {
   return score;
 }
 
-export function findAnswer(question: string): string {
-  const nq = normalize(question);
-  if (!nq) {
-    return "Could you type your question? For example: “How do I submit a requisition?”";
-  }
+export type AnswerMatch = { answer: string; score: number };
 
+/**
+ * Best knowledge-base entry plus its confidence score, so the widget can answer
+ * common questions instantly and only call the AI when the local match is weak.
+ */
+export function findAnswerMatch(question: string): AnswerMatch | null {
+  const nq = normalize(question);
+  if (!nq) return null;
   let best: EmisKbEntry | null = null;
   let bestScore = 0;
   for (const entry of emisKnowledgeBase) {
@@ -40,8 +43,17 @@ export function findAnswer(question: string): string {
       best = entry;
     }
   }
+  return best && bestScore > 0 ? { answer: best.answer, score: bestScore } : null;
+}
 
-  if (best && bestScore > 0) return best.answer;
+export function findAnswer(question: string): string {
+  const nq = normalize(question);
+  if (!nq) {
+    return "Could you type your question? For example: “How do I submit a requisition?”";
+  }
+
+  const match = findAnswerMatch(question);
+  if (match) return match.answer;
 
   // Greetings / small talk.
   if (/\b(hi|hello|hey|greetings|good (morning|afternoon|evening))\b/.test(nq)) {
