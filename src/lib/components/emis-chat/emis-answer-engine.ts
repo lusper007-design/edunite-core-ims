@@ -1,6 +1,11 @@
 // Local answer engine for the EMIS Assistant.
 // Used as the instant/offline fallback when the live AI model is unavailable.
 import { emisKnowledgeBase, type EmisKbEntry } from "./emis-knowledge-base";
+import {
+  capabilityAnswerFor,
+  capabilityKbEntries,
+  capabilityUpdateSummary,
+} from "./emis-capabilities";
 import { firstName } from "./chat-names";
 
 export function normalize(s: string): string {
@@ -19,12 +24,17 @@ function scoreEntry(entry: EmisKbEntry, q: string): number {
     const nk = normalize(kw);
     if (!nk) continue;
     if (nq.includes(nk)) {
-      // Longer keyword matches weigh more.
-      score += 1 + Math.min(nk.length / 6, 2);
+      // Longer keyword matches weigh more; live-generated entries weigh more
+      // still so their current application lists win over stored descriptions.
+      score += (1 + Math.min(nk.length / 6, 2)) * (entry.priority ?? 1);
     }
   }
   return score;
 }
+
+// Curated answers plus entries generated from the live launcher registry, so a
+// new or renamed application is answered without editing the knowledge base.
+const KNOWLEDGE: EmisKbEntry[] = [...emisKnowledgeBase, ...capabilityKbEntries()];
 
 export type AnswerMatch = { answer: string; score: number };
 
@@ -37,7 +47,7 @@ export function findAnswerMatch(question: string): AnswerMatch | null {
   if (!nq) return null;
   let best: EmisKbEntry | null = null;
   let bestScore = 0;
-  for (const entry of emisKnowledgeBase) {
+  for (const entry of KNOWLEDGE) {
     const s = scoreEntry(entry, question);
     if (s > bestScore) {
       bestScore = s;
@@ -91,15 +101,33 @@ export function findAnswer(question: string, name?: string | null): string {
       ? `Goodbye ${who}, and thank you for using EMIS. Open the assistant anytime you need quick help.`
       : "Goodbye! Feel free to open the EMIS Assistant anytime you need quick help.";
   }
-  if (/\b(who are you|what are you|your name|what can you do|help)\b/.test(nq)) {
+
+  // "What does the system do now?" — answered from the live registry, so it
+  // always reflects the current build rather than a stored description.
+  if (
+    /\b(latest|newest|new|updated|updates|changed|changes|current|features|capabilities|modules|what can (the|this) system do|what does (the|this) system do|what is in emis|what's in emis)\b/.test(
+      nq,
+    )
+  ) {
     return personalize(
-      "I'm the EMIS Assistant — a built-in guide for the Edunite2Serve Integrated Management System. I can explain how requisitions, tasks, attendance, leave, dashboards and roles work. Try asking “How do I submit a requisition?” or “Where are my tasks?”.",
+      `Here is what EMIS currently offers, taken from the running system:\n\n${capabilityUpdateSummary()}\n\nAsk me about any dashboard or application and I'll explain how it works.`,
       who,
     );
   }
 
+  if (/\b(who are you|what are you|your name|what can you do|help)\b/.test(nq)) {
+    return personalize(
+      "I'm the EMIS Assistant — a built-in guide for the Edunite2Serve Integrated Management System. I can explain how requisitions, tasks, attendance, leave, reports, dashboards and roles work. Try asking “How do I submit a requisition?” or “Where are my tasks?”.",
+      who,
+    );
+  }
+
+  // "Where do I find X?" for an application that exists in this build.
+  const capability = capabilityAnswerFor(question);
+  if (capability) return personalize(capability, who);
+
   return personalize(
-    "I'm not sure I have a specific answer for that yet, but I can help with EMIS topics like requisitions, finance approvals, tasks, attendance, leave, dashboards, roles and password resets. Could you rephrase, or pick one of the quick questions below?",
+    "I'm not sure I have a specific answer for that yet, but I can help with EMIS topics like requisitions, finance approvals, tasks, attendance, leave, reports, dashboards, roles and password resets. Could you rephrase, or pick one of the quick questions below?",
     who,
   );
 }

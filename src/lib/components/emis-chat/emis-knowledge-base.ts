@@ -6,6 +6,12 @@
 export interface EmisKbEntry {
   keywords: string[];
   answer: string;
+  /**
+   * Relative weight when several entries match. Entries generated from the live
+   * launcher registry set 2, so a dashboard question is answered with the
+   * applications that exist in the current build rather than a stored list.
+   */
+  priority?: number;
 }
 
 export const emisKnowledgeBase: EmisKbEntry[] = [
@@ -114,12 +120,12 @@ export const emisKnowledgeBase: EmisKbEntry[] = [
       "switch dashboard",
     ],
     answer:
-      "Your dashboard is assigned based on your role (VLC Lead, Finance Lead/CFO, Executive Director, HR Lead, MEAL Lead, SuperAdmin or Staff). After sign-in you're routed automatically. SuperAdmins can reassign dashboards from User Management. You can switch theme (light/dark) using the toggle in the top-right corner.",
+      "Your dashboard is assigned from your role and department, so it is one of the dashboards in the current build — for example Regular Staff, VLC Lead, Finance Lead/CFO, HR Lead, MEAL Lead, Executive Director, Executive Assistant, Regional Field Trainer, ICT & Marketing, Enrollment & Recruitment or Super Admin. After sign-in you are routed automatically, and the Super Admin can reassign a dashboard from User Management. Ask me about any dashboard and I will list the applications it currently has.",
   },
   {
     keywords: ["role", "roles", "permission", "access", "who can", "authority", "authorize"],
     answer:
-      "EMIS uses role-based access. Common roles: VLC Lead, Finance Lead (CFO), Executive Director, HR Lead, MEAL Lead, SuperAdmin and Staff. Permissions are enforced server-side — for example, only an authorized financial approver can approve/reject requisitions, and a request creator cannot approve their own request. SuperAdmins manage roles and assignments from the SuperAdmin Dashboard → Roles.",
+      "EMIS uses role-based access. Each person has one account, and the Super Admin assigns the role, department and reporting relationships that decide which dashboard and records they can open. Permissions are enforced on the server — for example only an authorised financial approver can approve or reject a requisition, and nobody can approve their own request. The roles that exist are the ones configured in the current build; ask me about a specific role and I will explain what it can do. Role changes are made only by the Super Admin.",
   },
   {
     keywords: ["notification", "notify", "email notification", "in-app notification", "alert"],
@@ -134,12 +140,12 @@ export const emisKnowledgeBase: EmisKbEntry[] = [
   {
     keywords: ["hr", "human resources", "grievance", "contract", "payroll", "hr workspace"],
     answer:
-      "The HR Workspace (HR Lead Dashboard) covers staff verification, contracts, leave management, grievances, attendance, payroll and HR forms. Staff access HR forms and leave from their own dashboard. Grievances marked confidential are restricted to authorized HR users.",
+      "The HR Lead Dashboard is the organisation-wide HR workspace: employee records, attendance review, leave requests and balances, HR forms, grievances, onboarding, performance, exit management, recruitment and training. The applications it currently has are listed on its launcher — ask me “what is in the HR dashboard” and I will list them. Staff raise HR forms and leave from their own dashboard, and grievances marked confidential are restricted to authorised HR users.",
   },
   {
     keywords: ["meal", "monitoring evaluation", "data collection", "meal lead"],
     answer:
-      "The MEAL Lead Dashboard supports data collection, executive reports and messaging. MEAL Leads collect field data, generate monitoring & evaluation reports, and coordinate with the Executive Director. Open the MEAL module from your dashboard launcher.",
+      "The MEAL Lead Dashboard covers monitoring, evaluation, accountability and learning: results framework, indicators, data collection, beneficiaries, field monitoring, evaluations, accountability and lessons learned, plus reporting to the Executive Director. Its current applications are listed on the dashboard launcher — ask me “what is in the MEAL dashboard” for the exact list.",
   },
   {
     keywords: [
@@ -151,7 +157,7 @@ export const emisKnowledgeBase: EmisKbEntry[] = [
       "system config",
     ],
     answer:
-      "SuperAdmins manage the whole organization from the SuperAdmin Dashboard: user management, roles & permissions, departments, invitations, QR management, org settings and system maintenance. To invite a user, open Invitations, enter the email and role, and send the invite link.",
+      "The Super Admin Dashboard is where the organisation is configured: user management, departments, roles and permissions, invitations, reporting relationships, workflows, audit, QR attendance locations, Jira integration, organisation settings and system maintenance. Its current applications are listed on the launcher. To invite a user, open Invitations, enter the email and role, and send the invite link.",
   },
   {
     keywords: ["document", "attachment", "upload file", "download attachment", "pdf"],
@@ -166,7 +172,7 @@ export const emisKnowledgeBase: EmisKbEntry[] = [
   {
     keywords: ["vlc", "vlc lead", "vlc dashboard", "volunteer", "community lead"],
     answer:
-      "The VLC Lead Dashboard is the home for VLC (Volunteer/Community) Leads. It includes Finance Requests, Team Tasks, Task Reports, Leave Requests, Attendance, and Policies. VLC Leads submit financial requisitions that route to the CFO, assign tasks to their team, and submit reports up the chain.",
+      "The VLC Lead Dashboard is the home for the Virtual Learning Community lead: finance requests to the CFO, team tasks and task reports, leave requests, attendance, policies, and the programme workspace for programmes, work plans, activities, field reports, trainings, deliverables and performance. Its current applications are listed on the launcher — ask me “what is in the VLC dashboard” for the exact list.",
   },
   {
     keywords: ["sign in", "login", "log in", "sign out", "log out", "authentication"],
