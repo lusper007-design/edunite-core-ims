@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/jira-webhook")({
 
         const { data: config } = await db
           .from("emis_jira_config")
-          .select("webhook_secret, sync_enabled, status_map")
+          .select("webhook_secret, sync_enabled, inbound_enabled, status_map")
           .eq("id", "default")
           .maybeSingle();
         const secret = String(config?.["webhook_secret"] ?? "");
@@ -66,6 +66,9 @@ export const Route = createFileRoute("/api/jira-webhook")({
         }
         if (config?.["sync_enabled"] !== true) {
           return json({ ok: true, ignored: "synchronisation disabled" });
+        }
+        if (config?.["inbound_enabled"] !== true) {
+          return json({ ok: true, ignored: "two-way synchronisation disabled" });
         }
 
         let payload: Record<string, unknown>;
@@ -86,7 +89,7 @@ export const Route = createFileRoute("/api/jira-webhook")({
 
         const { error: seenError } = await db
           .from("emis_jira_webhook_events")
-          .insert({ event_id: eventId, issue_key: key, status: "received" });
+          .insert({ event_id: eventId, issue_key: key, status: "received", payload });
         if (seenError) {
           if (seenError.code === "23505") return json({ ok: true, ignored: "duplicate delivery" });
           return json({ error: "Could not record delivery" }, 500);
@@ -106,6 +109,16 @@ export const Route = createFileRoute("/api/jira-webhook")({
               processed_at: new Date().toISOString(),
             })
             .eq("event_id", eventId);
+          // Keep the connection health row current so administrators can see
+          // webhook activity without reading the event log.
+          await db
+            .from("emis_jira_config")
+            .update({
+              last_webhook_at: new Date().toISOString(),
+              last_webhook_status: status,
+              last_webhook_error: status === "failed" ? message.slice(0, 500) : null,
+            })
+            .eq("id", "default");
           return json(body, httpStatus);
         };
 

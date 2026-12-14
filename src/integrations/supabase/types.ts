@@ -2749,6 +2749,7 @@ export type Database = {
           default_issue_type: string
           default_project_key: string | null
           id: string
+          inbound_enabled: boolean
           last_test_at: string | null
           last_test_message: string | null
           last_test_ok: boolean | null
@@ -2756,6 +2757,10 @@ export type Database = {
           status_map: NonNullable<Json>
           sync_enabled: boolean
           updated_at: string
+          webhook_failures: number
+          webhook_last_event_at: string | null
+          webhook_last_message: string | null
+          webhook_last_status: string | null
           webhook_secret: string | null
         }
         ComputedFields: never
@@ -2766,6 +2771,7 @@ export type Database = {
           default_issue_type?: string
           default_project_key?: string | null
           id?: string
+          inbound_enabled?: boolean
           last_test_at?: string | null
           last_test_message?: string | null
           last_test_ok?: boolean | null
@@ -2773,6 +2779,10 @@ export type Database = {
           status_map?: NonNullable<Json>
           sync_enabled?: boolean
           updated_at?: string
+          webhook_failures?: number
+          webhook_last_event_at?: string | null
+          webhook_last_message?: string | null
+          webhook_last_status?: string | null
           webhook_secret?: string | null
         }
         Update: {
@@ -2782,6 +2792,7 @@ export type Database = {
           default_issue_type?: string
           default_project_key?: string | null
           id?: string
+          inbound_enabled?: boolean
           last_test_at?: string | null
           last_test_message?: string | null
           last_test_ok?: boolean | null
@@ -2789,6 +2800,10 @@ export type Database = {
           status_map?: NonNullable<Json>
           sync_enabled?: boolean
           updated_at?: string
+          webhook_failures?: number
+          webhook_last_event_at?: string | null
+          webhook_last_message?: string | null
+          webhook_last_status?: string | null
           webhook_secret?: string | null
         }
         Relationships: []
@@ -2991,31 +3006,70 @@ export type Database = {
           },
         ]
       }
-      emis_jira_webhook_events: {
+      emis_jira_user_map: {
         Row: {
-          event_id: string
-          issue_key: string | null
-          message: string | null
-          processed_at: string | null
-          received_at: string
-          status: string
+          jira_account_id: string | null
+          jira_email: string | null
+          staff_id: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
+          jira_account_id?: string | null
+          jira_email?: string | null
+          staff_id: string
+          updated_at?: string
+        }
+        Update: {
+          jira_account_id?: string | null
+          jira_email?: string | null
+          staff_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emis_jira_user_map_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: true
+            referencedRelation: "emis_staff"
+            referencedColumns: ["staff_id"]
+          },
+        ]
+      }
+      emis_jira_webhook_events: {
+        Row: {
+          attempts: number
+          event_id: string
+          issue_key: string | null
+          message: string | null
+          payload: Json | null
+          processed_at: string | null
+          received_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
           event_id: string
           issue_key?: string | null
           message?: string | null
+          payload?: Json | null
           processed_at?: string | null
           received_at?: string
           status?: string
+          updated_at?: string
         }
         Update: {
+          attempts?: number
           event_id?: string
           issue_key?: string | null
           message?: string | null
+          payload?: Json | null
           processed_at?: string | null
           received_at?: string
           status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -7618,7 +7672,7 @@ export type Database = {
           p_issue_key: string
           p_remote_updated?: string
         }
-        Returns: string
+        Returns: Json
       }
       emis_jira_claim_pending: {
         Args: { p_limit?: number }
