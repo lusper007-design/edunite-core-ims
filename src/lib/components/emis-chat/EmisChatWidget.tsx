@@ -14,6 +14,14 @@ import {
 import { findAnswer, findAnswerMatch } from "./emis-answer-engine";
 import { askEmisAssistant } from "../../emis-assistant.functions";
 import {
+  type AssistantChat,
+  appendAssistantMessages,
+  createAssistantChat,
+  deleteAssistantChat,
+  importAssistantChat,
+  listAssistantChats,
+} from "../../assistant-chats.functions";
+import {
   type ChatMessage,
   type Conversation,
   MAX_CONVERSATIONS,
@@ -25,13 +33,17 @@ import {
   newId,
   saveConversations,
   titleFromMessage,
+  welcomeText,
 } from "./chat-history";
 
 /** A local knowledge-base hit this strong is answered without a round trip. */
 const INSTANT_ANSWER_SCORE = 3;
 
 type SpeechResultLike = { isFinal: boolean; 0: { transcript: string } };
-type SpeechEventLike = { resultIndex: number; results: { length: number } & Record<number, SpeechResultLike> };
+type SpeechEventLike = {
+  resultIndex: number;
+  results: { length: number } & Record<number, SpeechResultLike>;
+};
 type SpeechErrorLike = { error?: string };
 
 type SpeechRecognitionLike = {
@@ -46,6 +58,29 @@ type SpeechRecognitionLike = {
 };
 
 type Turn = { role: "user" | "assistant"; text: string };
+
+/** Map a stored conversation onto the widget's local shape. */
+function toConversation(chat: AssistantChat): Conversation {
+  const created = new Date(chat.createdAt).getTime();
+  const createdAt = Number.isFinite(created) ? created : Date.now();
+  const updated = new Date(chat.updatedAt).getTime();
+  const messages: ChatMessage[] = chat.messages.map((m) => ({
+    id: m.id,
+    role: m.role,
+    text: m.body,
+    ts: new Date(m.createdAt).getTime() || createdAt,
+  }));
+  return {
+    id: chat.id,
+    title: chat.title,
+    createdAt,
+    updatedAt: Number.isFinite(updated) ? updated : createdAt,
+    messages:
+      messages.length > 0
+        ? messages
+        : [{ id: WELCOME_MESSAGE_ID, role: "assistant", text: welcomeText(), ts: createdAt }],
+  };
+}
 
 export function EmisChatWidget() {
   const askAssistant = useServerFn(askEmisAssistant);
@@ -62,7 +97,7 @@ export function EmisChatWidget() {
   const threadRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
-  // Restore saved conversations once, on the client only.
+  // Paint the cached conversations immediately, then reconcile with Cloud.
   useEffect(() => {
     const saved = loadConversations();
     const list = saved.length > 0 ? saved : [createConversation()];
@@ -75,6 +110,49 @@ export function EmisChatWidget() {
     if (!loadedRef.current) return;
     saveConversations(conversations);
   }, [conversations]);
+
+  // Cloud is the source of truth so history survives a new device or browser.
+  useEffect(() => {
+    let cancelled = false;
+    const sync = async () => {
+      try {
+        const stored = await listAssistantChats();
+        if (cancelled) return;
+        if (stored.length > 0) {
+          const mapped = stored.map(toConversation);
+          setConversations(mapped);
+          setActiveId((prev) => (mapped.some((c) => c.id === prev) ? prev : (mapped[0]?.id ?? "")));
+          return;
+        }
+        // Nothing stored yet: keep this browser's earlier chats by uploading them.
+        const local = loadConversations()
+          .map((chat) => ({
+            title: chat.title,
+            messages: chat.messages
+              .filter((m) => m.id !== WELCOME_MESSAGE_ID)
+              .slice(-200)
+              .map((m) => ({ role: m.role, body: m.text })),
+          }))
+          .filter((chat) => chat.messages.length > 0)
+          .slice(0, 10);
+        for (const chat of local) {
+          await importAssistantChat({ data: chat });
+        }
+        if (cancelled || local.length === 0) return;
+        const uploaded = await listAssistantChats();
+        if (cancelled || uploaded.length === 0) return;
+        const mapped = uploaded.map(toConversation);
+        setConversations(mapped);
+        setActiveId(mapped[0]?.id ?? "");
+      } catch {
+        // Offline or signed out: the cached conversation stays usable.
+      }
+    };
+    void sync();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const active = useMemo(
     () => conversations.find((c) => c.id === activeId) ?? conversations[0],
@@ -101,6 +179,11 @@ export function EmisChatWidget() {
   );
 
   const appendMessage = (convId: string, message: ChatMessage) => {
+    const current = conversations.find((c) => c.id === convId);
+    const alreadyTitled = current?.messages.some((m) => m.role === "user") ?? false;
+    const nextTitle =
+      alreadyTitled || message.role !== "user" ? current?.title : titleFromMessage(message.text);
+
     setConversations((prev) =>
       prev.map((c) => {
         if (c.id !== convId) return c;
@@ -113,6 +196,15 @@ export function EmisChatWidget() {
         };
       }),
     );
+
+    // Persist to Cloud so the thread survives refresh, logout and new devices.
+    void appendAssistantMessages({
+      data: {
+        chatId: convId,
+        ...(nextTitle ? { title: nextTitle } : {}),
+        messages: [{ role: message.role, body: message.text }],
+      },
+    }).catch(() => {});
   };
 
   const speak = (value: string) => {
@@ -146,9 +238,7 @@ export function EmisChatWidget() {
       appendMessage(convId, {
         id: newId(),
         role: "assistant",
-        text:
-          fallback ||
-          "I couldn't reach the assistant just now. Please try again in a moment.",
+        text: fallback || "I couldn't reach the assistant just now. Please try again in a moment.",
         ts: Date.now(),
       });
     } finally {
@@ -240,6 +330,7 @@ export function EmisChatWidget() {
     setText("");
     setNote("");
     setTyping(false);
+    void createAssistantChat({ data: { id: fresh.id, title: fresh.title } }).catch(() => {});
   };
 
   const openConversation = (id: string) => {
@@ -250,10 +341,12 @@ export function EmisChatWidget() {
 
   const deleteConversation = (id: string) => {
     const next = conversations.filter((c) => c.id !== id);
+    void deleteAssistantChat({ data: { id } }).catch(() => {});
     if (next.length === 0) {
       const fresh = createConversation();
       setConversations([fresh]);
       setActiveId(fresh.id);
+      void createAssistantChat({ data: { id: fresh.id, title: fresh.title } }).catch(() => {});
       return;
     }
     setConversations(next);
@@ -326,7 +419,8 @@ export function EmisChatWidget() {
                   <span className="emis-chat-hist-main">
                     <span className="emis-chat-hist-title">{conversation.title}</span>
                     <span className="emis-chat-hist-meta">
-                      {formatWhen(conversation.updatedAt)} · {messageCountLabel(conversation.messages.length)}
+                      {formatWhen(conversation.updatedAt)} ·{" "}
+                      {messageCountLabel(conversation.messages.length)}
                     </span>
                   </span>
                   <button
@@ -400,7 +494,9 @@ export function EmisChatWidget() {
                   className="emis-chat-input"
                   rows={1}
                   value={text}
-                  placeholder={listening ? "Listening… speak your question" : chatWidgetCopy.placeholder}
+                  placeholder={
+                    listening ? "Listening… speak your question" : chatWidgetCopy.placeholder
+                  }
                   onChange={(event) => setText(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && !event.shiftKey) {

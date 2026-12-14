@@ -32,6 +32,19 @@ export function newId(): string {
   return `${Date.now().toString(36)}-${rand}`;
 }
 
+/**
+ * Conversations are stored server-side, so a new chat needs a real UUID up
+ * front. The browser generates it and the server accepts it as the primary key.
+ */
+export function newChatId(): string {
+  const scope = globalThis.crypto;
+  if (scope && typeof scope.randomUUID === "function") return scope.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const value = Math.floor(Math.random() * 16);
+    return (c === "x" ? value : (value & 0x3) | 0x8).toString(16);
+  });
+}
+
 export function welcomeText(): string {
   return "Hi! I'm EMIS, your Edunite2Serve assistant. Ask me about requisitions, invoices, reports, tasks, attendance, leave, roles or any dashboard — or tap the microphone and speak your question.";
 }
@@ -39,13 +52,11 @@ export function welcomeText(): string {
 export function createConversation(): Conversation {
   const now = Date.now();
   return {
-    id: newId(),
+    id: newChatId(),
     title: "New chat",
     createdAt: now,
     updatedAt: now,
-    messages: [
-      { id: WELCOME_MESSAGE_ID, role: "assistant", text: welcomeText(), ts: now },
-    ],
+    messages: [{ id: WELCOME_MESSAGE_ID, role: "assistant", text: welcomeText(), ts: now }],
   };
 }
 
