@@ -7635,10 +7635,13 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
-      emis_executive_task_exclusions: { Args: never; Returns: string[] }
       emis_current_staff_id: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      emis_executive_task_exclusions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       emis_field_is_national_coordinator: {
         Args: { _uid: string }
