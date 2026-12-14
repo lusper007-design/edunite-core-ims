@@ -33,8 +33,17 @@ export const Route = createFileRoute("/api/gemini-models")({
           .join("")
           .trim();
         return new Response(
-          JSON.stringify({ ok: res.ok, status: res.status, model, text, error: body.error?.message }),
-          { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } },
+          JSON.stringify({
+            ok: res.ok,
+            status: res.status,
+            model,
+            text,
+            error: body.error?.message,
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json", "cache-control": "no-store" },
+          },
         );
       },
     },
