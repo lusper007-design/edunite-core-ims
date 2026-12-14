@@ -1038,6 +1038,14 @@ export type Database = {
           requesting_employee: string | null
           required_completion_date: string | null
           responsible_officer: string | null
+          signature_hash: string | null
+          signature_image: string | null
+          signature_name: string | null
+          signature_provider: string | null
+          signature_reference: string | null
+          signature_title: string | null
+          signed_at: string | null
+          signed_by_staff_id: string | null
           status: string
           supporting_docs: NonNullable<Json>
           title: string
@@ -1080,6 +1088,14 @@ export type Database = {
           requesting_employee?: string | null
           required_completion_date?: string | null
           responsible_officer?: string | null
+          signature_hash?: string | null
+          signature_image?: string | null
+          signature_name?: string | null
+          signature_provider?: string | null
+          signature_reference?: string | null
+          signature_title?: string | null
+          signed_at?: string | null
+          signed_by_staff_id?: string | null
           status?: string
           supporting_docs?: NonNullable<Json>
           title: string
@@ -1121,6 +1137,14 @@ export type Database = {
           requesting_employee?: string | null
           required_completion_date?: string | null
           responsible_officer?: string | null
+          signature_hash?: string | null
+          signature_image?: string | null
+          signature_name?: string | null
+          signature_provider?: string | null
+          signature_reference?: string | null
+          signature_title?: string | null
+          signed_at?: string | null
+          signed_by_staff_id?: string | null
           status?: string
           supporting_docs?: NonNullable<Json>
           title?: string
@@ -1206,6 +1230,66 @@ export type Database = {
             foreignKeyName: "emis_development_plans_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: true
+            referencedRelation: "emis_staff"
+            referencedColumns: ["staff_id"]
+          },
+        ]
+      }
+      emis_document_signatures: {
+        Row: {
+          decision: string | null
+          document_hash: string | null
+          id: string
+          provider: string
+          provider_reference: string | null
+          record_id: string
+          record_reference: string | null
+          record_type: string
+          signature_image: string
+          signature_type: string
+          signed_at: string
+          signer_name: string
+          signer_staff_id: string
+          signer_title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          decision?: string | null
+          document_hash?: string | null
+          id?: string
+          provider?: string
+          provider_reference?: string | null
+          record_id: string
+          record_reference?: string | null
+          record_type: string
+          signature_image: string
+          signature_type?: string
+          signed_at?: string
+          signer_name: string
+          signer_staff_id: string
+          signer_title?: string | null
+        }
+        Update: {
+          decision?: string | null
+          document_hash?: string | null
+          id?: string
+          provider?: string
+          provider_reference?: string | null
+          record_id?: string
+          record_reference?: string | null
+          record_type?: string
+          signature_image?: string
+          signature_type?: string
+          signed_at?: string
+          signer_name?: string
+          signer_staff_id?: string
+          signer_title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emis_document_signatures_signer_staff_id_fkey"
+            columns: ["signer_staff_id"]
+            isOneToOne: false
             referencedRelation: "emis_staff"
             referencedColumns: ["staff_id"]
           },
@@ -1575,6 +1659,14 @@ export type Database = {
           resource_needs: string
           reviewed_at: string | null
           reviewed_by: string | null
+          signature_hash: string | null
+          signature_image: string | null
+          signature_name: string | null
+          signature_provider: string | null
+          signature_reference: string | null
+          signature_title: string | null
+          signed_at: string | null
+          signed_by_staff_id: string | null
           source_report_ids: NonNullable<Json>
           status: string
           title: string
@@ -1597,6 +1689,14 @@ export type Database = {
           resource_needs?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          signature_hash?: string | null
+          signature_image?: string | null
+          signature_name?: string | null
+          signature_provider?: string | null
+          signature_reference?: string | null
+          signature_title?: string | null
+          signed_at?: string | null
+          signed_by_staff_id?: string | null
           source_report_ids?: NonNullable<Json>
           status?: string
           title: string
@@ -1618,6 +1718,14 @@ export type Database = {
           resource_needs?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          signature_hash?: string | null
+          signature_image?: string | null
+          signature_name?: string | null
+          signature_provider?: string | null
+          signature_reference?: string | null
+          signature_title?: string | null
+          signed_at?: string | null
+          signed_by_staff_id?: string | null
           source_report_ids?: NonNullable<Json>
           status?: string
           title?: string
@@ -7671,6 +7779,10 @@ export type Database = {
         Returns: boolean
       }
       emis_can_edit_work_id: { Args: { p_work_id: string }; Returns: boolean }
+      emis_can_read_signed_document: {
+        Args: { p_id: string; p_type: string }
+        Returns: boolean
+      }
       emis_can_read_work: {
         Args: {
           p_assignee: string
@@ -7704,6 +7816,10 @@ export type Database = {
       emis_current_staff_id: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      emis_document_signature: {
+        Args: { p_id: string; p_type: string }
+        Returns: Json
       }
       emis_executive_task_exclusions: {
         Args: Record<PropertyKey, never>
@@ -7840,6 +7956,21 @@ export type Database = {
       }
       emis_reporting_workspace: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      emis_sign_document: {
+        Args: {
+          p_decision?: string
+          p_hash?: string
+          p_id: string
+          p_image: string
+          p_name?: string
+          p_provider?: string
+          p_provider_reference?: string
+          p_signature_type?: string
+          p_title?: string
+          p_type: string
+        }
         Returns: Json
       }
       emis_task_comment: {
